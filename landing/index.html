@@ -3,414 +3,170 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
 <title>Blunder Tutor — Stop Repeating the Same Chess Mistakes</title>
-<meta name="description" content="Your chess blunders, turned into puzzles. Free, self-hosted, open-source.">
+<meta name="description" content="Your own chess blunders, found by Stockfish and drilled as puzzles until the right move sticks. Free, self-hosted, open source.">
 
-<!-- Open Graph -->
 <meta property="og:title" content="Blunder Tutor — Stop Repeating the Same Chess Mistakes">
-<meta property="og:description" content="Import your games, find your blunders with Stockfish, practice them as puzzles. Free & self-hosted.">
+<meta property="og:description" content="Import your Lichess and Chess.com games, find your blunders with Stockfish, drill them as puzzles. Free and self-hosted.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="images/main-screen.png">
+<meta property="og:image" content="shots/og.png">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/jost-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 
-<!-- Analytics -->
 <script defer data-domain="blundertutor.com" src="https://analytics.mrlokans.work/js/script.js"></script>
 </head>
 <body>
 
-<!-- NAV -->
-<nav>
-  <a href="#" class="nav-logo">
-    <span class="logo-block"></span>
-    BLUNDER TUTOR
-  </a>
-  <div class="nav-links">
-    <a href="https://blunders-demo.mrlokans.work/" target="_blank" rel="noopener">DEMO</a>
-    <a href="#method">METHOD</a>
-    <a href="#deploy">DEPLOY</a>
-    <a href="https://github.com/MrLokans/chess-blunder-trainer" class="nav-gh" target="_blank" rel="noopener">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      SOURCE
-    </a>
-  </div>
-</nav>
+<a class="skip" href="#main">Skip to content</a>
 
-<!-- HERO -->
-<section class="hero">
-  <div class="hero-left">
-    <div class="hero-overline">OPEN SOURCE · AGPL-3.0 · SELF-HOSTED</div>
-    <h1>
-      <span class="h1-top">STOP</span>
-      <span class="h1-mid">REPEATING</span>
-      <span class="h1-bot">THE SAME<br>BLUNDERS</span>
-    </h1>
-    <p class="hero-desc">Import your games from Lichess and Chess.com. Stockfish 19 finds the positions where you failed. Drill them as puzzles until the right move is reflex.</p>
-    <div class="hero-cta">
-      <a href="https://blunders-demo.mrlokans.work/" class="btn-red" target="_blank" rel="noopener">TRY LIVE DEMO</a>
-      <a href="#deploy" class="btn-wire">DEPLOY NOW</a>
-    </div>
-    <a href="https://github.com/MrLokans/chess-blunder-trainer" class="hero-source-link" target="_blank" rel="noopener">View source on GitHub ↗</a>
-  </div>
-  <div class="hero-right">
-    <div class="hero-screenshot">
-      <img src="images/main-screen.png" alt="Blunder Tutor trainer interface" width="2536" height="1638" loading="eager">
-    </div>
-  </div>
-</section>
+<header class="nav">
+  <a href="#" class="brand"><span class="brand-mark" aria-hidden="true"></span>Blunder Tutor</a>
+  <nav aria-label="Primary">
+    <a href="#loop">How it works</a>
+    <a href="#compare">Compare</a>
+    <a href="#self-host">Self-host</a>
+    <a href="https://github.com/MrLokans/chess-blunder-trainer" rel="noopener">Source</a>
+  </nav>
+</header>
 
-<!-- BLACK DIVIDER BAR -->
-<div class="divider-bar"></div>
+<main id="main">
 
-<!-- INTERFACE CAROUSEL -->
-<section class="carousel-section">
-  <div class="product-label">
-    <span class="label-line"></span>
-    <span class="label-text">THE INTERFACE</span>
-    <span class="label-line"></span>
-  </div>
-  <div class="carousel" id="carousel">
-    <div class="carousel-track" id="carouselTrack">
-      <div class="carousel-slide">
-        <a href="images/main-screen.png" class="carousel-img-wrap lightbox-trigger"><img src="images/main-screen.png" alt="Puzzle trainer" loading="eager"></a>
-        <div class="carousel-caption">TRAINER</div>
-      </div>
-      <div class="carousel-slide">
-        <a href="images/dashboard-main.png" class="carousel-img-wrap lightbox-trigger"><img src="images/dashboard-main.png" alt="Dashboard overview" loading="lazy"></a>
-        <div class="carousel-caption">DASHBOARD</div>
-      </div>
-      <div class="carousel-slide">
-        <a href="images/dashboard-accuracy.png" class="carousel-img-wrap lightbox-trigger"><img src="images/dashboard-accuracy.png" alt="Accuracy analytics" loading="lazy"></a>
-        <div class="carousel-caption">ACCURACY</div>
-      </div>
-      <div class="carousel-slide">
-        <a href="images/dashboard-game-type-and-opening.png" class="carousel-img-wrap lightbox-trigger"><img src="images/dashboard-game-type-and-opening.png" alt="Openings breakdown" loading="lazy"></a>
-        <div class="carousel-caption">OPENINGS</div>
-      </div>
-      <div class="carousel-slide">
-        <a href="images/dashboard-phase-and-color.png" class="carousel-img-wrap lightbox-trigger"><img src="images/dashboard-phase-and-color.png" alt="Game phase analytics" loading="lazy"></a>
-        <div class="carousel-caption">PHASE</div>
-      </div>
-      <div class="carousel-slide">
-        <a href="images/dashboard-difficulty-and-critical-moments.png" class="carousel-img-wrap lightbox-trigger"><img src="images/dashboard-difficulty-and-critical-moments.png" alt="Difficulty distribution" loading="lazy"></a>
-        <div class="carousel-caption">DIFFICULTY</div>
-      </div>
-      <div class="carousel-slide">
-        <a href="images/dashboard-resilience-and-tactics.png" class="carousel-img-wrap lightbox-trigger"><img src="images/dashboard-resilience-and-tactics.png" alt="Tactics patterns" loading="lazy"></a>
-        <div class="carousel-caption">TACTICS</div>
-      </div>
-    </div>
-    <button class="carousel-btn carousel-prev" aria-label="Previous slide">&#8592;</button>
-    <button class="carousel-btn carousel-next" aria-label="Next slide">&#8594;</button>
-  </div>
-  <div class="carousel-dots" id="carouselDots"></div>
-</section>
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title">You played <em class="miss">Nc3</em>. <em class="best">Qd8</em> was checkmate. <br>Blunder Tutor brings it back until you see it.</h1>
 
-<!-- PROBLEM -->
-<section class="problem-section">
-  <div class="problem-grid">
-    <div class="problem-shape" aria-hidden="true">
-      <svg viewBox="0 0 120 200" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="60" cy="50" r="40" fill="none" stroke="#1A1918" stroke-width="4"/>
-        <rect x="20" y="100" width="80" height="12" fill="#D03020"/>
-        <rect x="40" y="120" width="40" height="40" fill="#2050C8"/>
-        <line x1="60" y1="165" x2="60" y2="195" stroke="#1A1918" stroke-width="3"/>
-        <circle cx="60" cy="195" r="6" fill="#1A1918"/>
-      </svg>
+  <div class="hero-body">
+    <figure class="twin twin-miss">
+      <div class="board" data-board="miss" role="img" aria-label="After 6. Nc3: the knight develops and the game goes on."><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light hl"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark hl"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="pieces"><img class="piece" src="pieces/bR.svg" alt="" style="left:87.5%;top:0.0%"><img class="piece" src="pieces/bN.svg" alt="" style="left:75.0%;top:0.0%"><img class="piece" src="pieces/bB.svg" alt="" style="left:62.5%;top:0.0%"><img class="piece" src="pieces/bK.svg" alt="" style="left:50.0%;top:0.0%"><img class="piece" src="pieces/bB.svg" alt="" style="left:25.0%;top:0.0%"><img class="piece" src="pieces/bN.svg" alt="" style="left:12.5%;top:0.0%"><img class="piece" src="pieces/bR.svg" alt="" style="left:0.0%;top:0.0%"><img class="piece" src="pieces/bP.svg" alt="" style="left:87.5%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:75.0%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:62.5%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:25.0%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:12.5%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:0.0%;top:12.5%"><img class="piece" src="pieces/bQ.svg" alt="" style="left:25.0%;top:25.0%"><img class="piece" src="pieces/wB.svg" alt="" style="left:75.0%;top:37.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:50.0%;top:37.5%"><img class="piece" src="pieces/wP.svg" alt="" style="left:50.0%;top:50.0%"><img class="piece" src="pieces/wN.svg" alt="" style="left:62.5%;top:62.5%"><img class="piece" src="pieces/wN.svg" alt="" style="left:25.0%;top:62.5%"><img class="piece" src="pieces/wP.svg" alt="" style="left:87.5%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:75.0%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:62.5%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:25.0%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:12.5%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:0.0%;top:75.0%"><img class="piece" src="pieces/wR.svg" alt="" style="left:87.5%;top:87.5%"><img class="piece" src="pieces/wB.svg" alt="" style="left:62.5%;top:87.5%"><img class="piece" src="pieces/wK.svg" alt="" style="left:50.0%;top:87.5%"><img class="piece" src="pieces/wQ.svg" alt="" style="left:37.5%;top:87.5%"><img class="piece" src="pieces/wR.svg" alt="" style="left:0.0%;top:87.5%"></div></div>
+      <figcaption>
+        <span class="twin-label">Your move</span>
+        <span class="twin-move">6. Nc3??</span>
+        <span class="eval settled" data-eval="miss">+2.09</span>
+      </figcaption>
+    </figure>
+
+    <figure class="twin twin-best">
+      <div class="board" data-board="best" role="img" aria-label="After 6. Qd8: checkmate. The bishop on g5 guards d8 and e7, and the black king has no square."><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light hl"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark hl"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="pieces"><img class="piece" src="pieces/bR.svg" alt="" style="left:87.5%;top:0.0%"><img class="piece" src="pieces/bN.svg" alt="" style="left:75.0%;top:0.0%"><img class="piece" src="pieces/bB.svg" alt="" style="left:62.5%;top:0.0%"><img class="piece" src="pieces/bK.svg" alt="" style="left:50.0%;top:0.0%"><img class="piece" src="pieces/wQ.svg" alt="" style="left:37.5%;top:0.0%"><img class="piece" src="pieces/bB.svg" alt="" style="left:25.0%;top:0.0%"><img class="piece" src="pieces/bN.svg" alt="" style="left:12.5%;top:0.0%"><img class="piece" src="pieces/bR.svg" alt="" style="left:0.0%;top:0.0%"><img class="piece" src="pieces/bP.svg" alt="" style="left:87.5%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:75.0%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:62.5%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:25.0%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:12.5%;top:12.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:0.0%;top:12.5%"><img class="piece" src="pieces/bQ.svg" alt="" style="left:25.0%;top:25.0%"><img class="piece" src="pieces/wB.svg" alt="" style="left:75.0%;top:37.5%"><img class="piece" src="pieces/bP.svg" alt="" style="left:50.0%;top:37.5%"><img class="piece" src="pieces/wP.svg" alt="" style="left:50.0%;top:50.0%"><img class="piece" src="pieces/wN.svg" alt="" style="left:62.5%;top:62.5%"><img class="piece" src="pieces/wP.svg" alt="" style="left:87.5%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:75.0%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:62.5%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:25.0%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:12.5%;top:75.0%"><img class="piece" src="pieces/wP.svg" alt="" style="left:0.0%;top:75.0%"><img class="piece" src="pieces/wR.svg" alt="" style="left:87.5%;top:87.5%"><img class="piece" src="pieces/wB.svg" alt="" style="left:62.5%;top:87.5%"><img class="piece" src="pieces/wK.svg" alt="" style="left:50.0%;top:87.5%"><img class="piece" src="pieces/wN.svg" alt="" style="left:12.5%;top:87.5%"><img class="piece" src="pieces/wR.svg" alt="" style="left:0.0%;top:87.5%"></div></div>
+      <figcaption>
+        <span class="twin-label">Best move</span>
+        <span class="twin-move">6. Qd8#</span>
+        <span class="eval settled" data-eval="best">Mate</span>
+      </figcaption>
+    </figure>
+
+    <div class="pitch">
+      <p>Import your Lichess and Chess.com games. Stockfish 19 finds the moves that cost you. Each one comes back as a puzzle until the right move is reflex.</p>
+      <a class="btn btn-primary" href="https://blunders-demo.mrlokans.work/" rel="noopener">Try the live demo</a>
+      <div class="pitch-host">
+        <p>Or run it yourself:</p>
+        <button class="copy-chip" type="button" data-copy="docker run -p 8000:8000 -v $(pwd)/data:/app/data ghcr.io/mrlokans/blunder-tutor:latest"><code>docker run -p 8000:8000 -v $(pwd)/data:/app/data ghcr.io/mrlokans/blunder-tutor:latest</code><span class="copy-chip-label" aria-hidden="true">Copy</span></button>
+        <span class="copy-status" role="status" aria-live="polite"></span>
+      </div>
+      <p class="fine">Free · self-hosted · AGPL-3.0 · 7 languages</p>
     </div>
-    <div class="problem-text">
-      <div class="section-label">THE PROBLEM</div>
-      <h2>YOU ALREADY KNOW WHERE YOU WENT WRONG.</h2>
-      <p>You reviewed the game. The engine flagged the blunder. You nodded, closed the tab, played another game. A week later — same pattern, same mistake, same frustration.</p>
-      <p>Lichess analysis doesn't let you drill positions. Chess.com review is paywalled. Neither builds a persistent library of your mistakes. The feedback loop has a gap.</p>
-      <p class="problem-bold">This tool fills it.</p>
-    </div>
+  </div>
+
+  <div class="hero-foot">
+    <p class="source">A real miss from the demo database: King’s Knight Opening, 3-minute game on Chess.com, move 6.</p>
+    <button class="replay-toggle" type="button" aria-pressed="false" hidden>Pause replay</button>
   </div>
 </section>
 
-<!-- METHOD -->
-<section class="method-section" id="method">
-  <div class="section-label">METHOD</div>
-  <div class="method-grid">
-    <div class="method-card">
-      <div class="method-shape">
-        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-          <rect x="0" y="0" width="80" height="80" fill="#D03020"/>
-          <rect x="20" y="20" width="40" height="40" fill="#1A1918"/>
-        </svg>
-      </div>
-      <div class="method-num">01</div>
-      <h3>IMPORT</h3>
-      <p>Lichess or Chess.com username. Both at once. Full history, all time controls. Public API — no credentials.</p>
-    </div>
-    <div class="method-card">
-      <div class="method-shape">
-        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="40" cy="40" r="40" fill="#2050C8"/>
-          <circle cx="40" cy="40" r="16" fill="#1A1918"/>
-        </svg>
-      </div>
-      <div class="method-num">02</div>
-      <h3>ANALYZE</h3>
-      <p>Your games are analyzed with Stockfish, openings detected, blunders marked and explained.</p>
-    </div>
-    <div class="method-card">
-      <div class="method-shape">
-        <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="40,0 80,80 0,80" fill="#E8B820"/>
-          <polygon points="40,30 60,70 20,70" fill="#1A1918"/>
-        </svg>
-      </div>
-      <div class="method-num">03</div>
-      <h3>DRILL</h3>
-      <p>Each blunder becomes a puzzle. Filter by opening, game phase, difficulty. Eval bar, best-move arrows, hints. Track accuracy over time.</p>
-    </div>
+<section class="loop" id="loop" aria-labelledby="loop-title">
+  <div class="section-head">
+    <h2 id="loop-title">Every blunder comes back until you get it right.</h2>
+    <p>Reviewing a game shows you the mistake once. Blunder Tutor keeps the position and asks you again, on a schedule, until you stop missing it.</p>
+  </div>
+
+  <div class="loop-body">
+    <ol class="steps">
+      <li><span class="step-name">Import</span><p>Enter a Lichess or Chess.com username, or both. Full history, every time control, through the public APIs. No passwords.</p></li>
+      <li><span class="step-name">Analyse</span><p>Stockfish 19 checks every move in the background. Openings, game phase and the tactic you missed get tagged automatically.</p></li>
+      <li><span class="step-name">Drill</span><p>Each blunder becomes a puzzle from your own game. Miss it, and you see your move beside the best one, with the refutation.</p></li>
+      <li><span class="step-name">Repeat</span><p>Spaced repetition brings missed positions back to your inbox until the right move is the one you reach for.</p></li>
+    </ol>
+    <figure class="shot">
+      <picture>
+        <source media="(max-width: 760px)" srcset="shots/trainer-result-mobile.webp" width="910" height="1190">
+        <img src="shots/trainer-result.webp" width="2880" height="1800" loading="lazy" alt="The trainer after a wrong move: the board on the left, and on the right 'Not quite' with two small boards comparing your move with the best move.">
+      </picture>
+      <figcaption>The trainer after a miss. Demo data.</figcaption>
+    </figure>
   </div>
 </section>
 
-<!-- COMPARISON -->
-<section class="comp-section">
-  <div class="section-label">COMPARISON</div>
-  <div class="comp-blocks">
-    <div class="comp-col">
-      <div class="comp-header">
-        <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#1A1918"/></svg>
-        <h3>LICHESS</h3>
-      </div>
-      <ul>
-        <li class="yes">Finds blunders</li>
-        <li class="no">Can't drill them</li>
-        <li class="no">No blunder library</li>
-        <li class="yes">Free</li>
-        <li class="no">Lichess only</li>
-        <li class="no">No data control</li>
-      </ul>
-    </div>
-    <div class="comp-col">
-      <div class="comp-header">
-        <svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" fill="#1A1918"/></svg>
-        <h3>CHESS.COM</h3>
-      </div>
-      <ul>
-        <li class="yes">Finds blunders</li>
-        <li class="no">Can't drill them</li>
-        <li class="no">No blunder library</li>
-        <li class="no">Review paywalled</li>
-        <li class="no">Chess.com only</li>
-        <li class="no">No data control</li>
-      </ul>
-    </div>
-    <div class="comp-col highlight">
-      <div class="comp-header">
-        <svg width="14" height="14" viewBox="0 0 14 14"><rect width="14" height="14" fill="#D03020"/></svg>
-        <h3>BLUNDER TUTOR</h3>
-      </div>
-      <ul>
-        <li class="yes">Finds blunders</li>
-        <li class="yes">Drills as puzzles</li>
-        <li class="yes">Full blunder library</li>
-        <li class="yes">Free</li>
-        <li class="yes">Both platforms</li>
-        <li class="yes">Self-hosted / your data</li>
-      </ul>
-    </div>
+<section class="patterns" aria-labelledby="patterns-title">
+  <div class="section-head">
+    <h2 id="patterns-title">See which mistakes keep coming back.</h2>
+    <p>The dashboard tells you whether you are actually improving, where your blunders come from (phase, opening, colour, time control, tactic) and which pattern to train next.</p>
+  </div>
+  <figure class="shot shot-wide">
+    <picture>
+      <source media="(max-width: 760px)" srcset="shots/dashboard-mobile.webp" width="1000" height="510">
+      <img src="shots/dashboard.webp" width="2880" height="1560" loading="lazy" alt="The dashboard: a bar chart of blunders per game across blocks of 20 games, the verdict 'Worse than when you started, 2.0 to 2.8', and a side column suggesting to train hanging pieces.">
+    </picture>
+    <figcaption>The dashboard on the demo player's 315 games. It doesn't flatter anyone.</figcaption>
+  </figure>
+</section>
+
+<section class="compare" id="compare" aria-labelledby="compare-title">
+  <div class="section-head">
+    <h2 id="compare-title">The review tools show you a blunder once. This one keeps asking.</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col"><span class="sr-only">Feature</span></th><th scope="col">Lichess</th><th scope="col">Chess.com</th><th scope="col" class="us">Blunder Tutor</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Finds your blunders</th><td>Yes</td><td>Yes</td><td class="us">Yes</td></tr>
+        <tr><th scope="row">Lets you retry a missed move</th><td>Yes</td><td>Yes</td><td class="us">Yes</td></tr>
+        <tr><th scope="row">Keeps a library of your mistakes across games</th><td class="no">No</td><td class="no">No</td><td class="us">Yes</td></tr>
+        <tr><th scope="row">Brings missed positions back on a schedule</th><td class="no">No</td><td class="no">No</td><td class="us">Yes</td></tr>
+        <tr><th scope="row">Unlimited free game review</th><td>Yes</td><td class="no">Members only</td><td class="us">Yes</td></tr>
+        <tr><th scope="row">Imports from both sites</th><td class="no">Lichess only</td><td class="no">Chess.com only</td><td class="us">Yes</td></tr>
+        <tr><th scope="row">Your data stays on your machine</th><td class="no">No</td><td class="no">No</td><td class="us">Yes</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
-
-
-<!-- DEPLOY -->
-<section class="deploy-section" id="deploy">
-  <div class="deploy-inner">
-    <div class="deploy-left">
-      <div class="section-label light">DEPLOY</div>
-      <h2>ONE COMMAND.<br>LOCAL EXECUTION.<br>YOUR DATA.</h2>
-      <p>Docker. Nothing leaves your machine. No accounts, no tracking.</p>
-      <div class="deploy-links">
-        <a href="https://github.com/MrLokans/chess-blunder-trainer/blob/main/docs/DOCKER.md" target="_blank" rel="noopener">Docker Compose guide ↗</a>
-        <a href="https://github.com/MrLokans/chess-blunder-trainer" target="_blank" rel="noopener">Full source ↗</a>
-      </div>
+<section class="self-host" id="self-host" aria-labelledby="host-title">
+  <div class="host-inner">
+    <div class="host-copy">
+      <h2 id="host-title">One command. Your games never leave your machine.</h2>
+      <p>Runs in Docker with Stockfish included. No accounts, no tracking, nothing to pay. Open <span class="mono">localhost:8000</span>, enter your username, and start drilling.</p>
+      <p class="host-links">
+        <a href="https://github.com/MrLokans/chess-blunder-trainer/blob/main/docs/DOCKER.md" rel="noopener">Docker Compose guide</a>
+        <a href="https://github.com/MrLokans/chess-blunder-trainer" rel="noopener">Source on GitHub</a>
+      </p>
     </div>
-    <div class="deploy-right">
-      <div class="terminal">
-        <div class="terminal-bar"><span class="td"></span><span class="td"></span><span class="td"></span></div>
-        <pre><em class="tc"># run it</em>
-<em class="tp">$</em> docker run -p 8000:8000 \
-    -v $(pwd)/data:/app/data \
-    ghcr.io/mrlokans/blunder-tutor:latest
-
-<em class="tc"># localhost:8000 → username → drill</em></pre>
-        <button class="copy-btn">COPY</button>
-      </div>
+    <div class="command">
+      <pre id="cmd"><code>docker run -p 8000:8000 \
+  -v $(pwd)/data:/app/data \
+  ghcr.io/mrlokans/blunder-tutor:latest</code></pre>
+      <button class="btn btn-invert" type="button" data-copy="docker run -p 8000:8000 -v $(pwd)/data:/app/data ghcr.io/mrlokans/blunder-tutor:latest">Copy command</button>
+      <span class="copy-status" role="status" aria-live="polite"></span>
     </div>
+    <p class="host-demo">Want to look around first? <a class="btn btn-invert" href="https://blunders-demo.mrlokans.work/" rel="noopener">Try the live demo</a></p>
   </div>
 </section>
 
-<!-- STATUS -->
-<section class="status-section">
-  <div class="section-label">STATUS</div>
-  <div class="status-grid">
-    <div class="status-col">
-      <div class="status-header"><div class="status-dot green"></div>OPERATIONAL</div>
-      <div class="status-item">Lichess & Chess.com import</div>
-      <div class="status-item">Stockfish 19 analysis</div>
-      <div class="status-item">Puzzle trainer + filters</div>
-      <div class="status-item">Analytics dashboard</div>
-      <div class="status-item">Background sync</div>
-      <div class="status-item">Multi-language (7 locales)</div>
-      <div class="status-item">Board & piece customization</div>
-      <div class="status-item">Spaced repetition</div>
-    </div>
-    <div class="status-col">
-      <div class="status-header"><div class="status-dot gray"></div>PLANNED</div>
-      <div class="status-item">Traps detection</div>
-      <div class="status-item">Pattern clustering</div>
-      <div class="status-item">Hosted version</div>
-    </div>
-  </div>
-</section>
+</main>
 
-<!-- LIGHTBOX -->
-<div class="lightbox" id="lightbox">
-  <button class="lightbox-close" aria-label="Close">&times;</button>
-  <img class="lightbox-img" id="lightboxImg" src="" alt="">
-</div>
-
-<!-- FOOTER -->
-<footer>
-  <div class="footer-inner">
-    <div class="footer-left">
-      <span class="footer-block"></span>
-      <span class="footer-name">BLUNDER TUTOR</span>
-      <span class="footer-license">AGPL-3.0</span>
-    </div>
-    <div class="footer-right">
-      <a href="https://blunders-demo.mrlokans.work/" target="_blank" rel="noopener">TRY DEMO</a>
-      <a href="https://github.com/MrLokans/chess-blunder-trainer" target="_blank" rel="noopener">GITHUB</a>
-      <a href="https://github.com/MrLokans/chess-blunder-trainer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
-      <a href="https://github.com/MrLokans/chess-blunder-trainer/blob/main/docs/DOCKER.md" target="_blank" rel="noopener">DOCS</a>
-    </div>
-  </div>
+<footer class="foot">
+  <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Blunder Tutor</span>
+  <nav aria-label="Footer">
+    <a href="https://blunders-demo.mrlokans.work/" rel="noopener">Live demo</a>
+    <a href="https://github.com/MrLokans/chess-blunder-trainer" rel="noopener">GitHub</a>
+    <a href="https://github.com/MrLokans/chess-blunder-trainer/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+    <a href="https://mrlokans.work/posts/building-self-hosted-chess-blunder-trainer/" rel="noopener">How it was built</a>
+  </nav>
+  <span class="fine">AGPL-3.0</span>
 </footer>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  // Copy button
-  const copyBtn = document.querySelector('.copy-btn');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText('docker run -p 8000:8000 -v $(pwd)/data:/app/data ghcr.io/mrlokans/blunder-tutor:latest').then(() => {
-        copyBtn.textContent = 'COPIED';
-        setTimeout(() => { copyBtn.textContent = 'COPY'; }, 2000);
-      });
-    });
-  }
-
-  // Lightbox
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightboxImg');
-  let wasSwiping = false;
-  document.querySelectorAll('.lightbox-trigger').forEach(a => {
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (wasSwiping) { wasSwiping = false; return; }
-      lightboxImg.src = a.href;
-      lightboxImg.alt = a.querySelector('img')?.alt || '';
-      lightbox.classList.add('active');
-      document.body.style.overflow = 'hidden';
-    });
-  });
-  lightbox.addEventListener('click', (e) => {
-    if (e.target === lightbox || e.target.classList.contains('lightbox-close')) {
-      lightbox.classList.remove('active');
-      document.body.style.overflow = '';
-    }
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && lightbox.classList.contains('active')) {
-      lightbox.classList.remove('active');
-      document.body.style.overflow = '';
-    }
-  });
-
-  // Carousel
-  const track = document.getElementById('carouselTrack');
-  const dotsWrap = document.getElementById('carouselDots');
-  const slides = track.querySelectorAll('.carousel-slide');
-  const total = slides.length;
-  let current = 0;
-
-  for (let i = 0; i < total; i++) {
-    const dot = document.createElement('button');
-    dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
-    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1));
-    dot.addEventListener('click', () => goTo(i));
-    dotsWrap.appendChild(dot);
-  }
-  const dots = dotsWrap.querySelectorAll('.carousel-dot');
-
-  function goTo(idx) {
-    current = ((idx % total) + total) % total;
-    track.style.transform = 'translateX(-' + (current * 100) + '%)';
-    dots.forEach((d, i) => d.classList.toggle('active', i === current));
-  }
-
-  document.querySelector('.carousel-prev').addEventListener('click', () => goTo(current - 1));
-  document.querySelector('.carousel-next').addEventListener('click', () => goTo(current + 1));
-
-  // Touch / pointer swipe
-  let startX = 0, deltaX = 0, dragging = false;
-  const carousel = document.getElementById('carousel');
-
-  carousel.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    dragging = true;
-    startX = e.clientX;
-    deltaX = 0;
-    track.classList.add('dragging');
-    carousel.setPointerCapture(e.pointerId);
-  });
-
-  carousel.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    deltaX = e.clientX - startX;
-    const base = -(current * 100);
-    const pct = (deltaX / carousel.offsetWidth) * 100;
-    track.style.transform = 'translateX(' + (base + pct) + '%)';
-  });
-
-  carousel.addEventListener('pointerup', (e) => {
-    if (!dragging) return;
-    dragging = false;
-    track.classList.remove('dragging');
-    if (Math.abs(deltaX) > 5) wasSwiping = true;
-    const threshold = carousel.offsetWidth * 0.15;
-    if (deltaX < -threshold) goTo(current + 1);
-    else if (deltaX > threshold) goTo(current - 1);
-    else goTo(current);
-  });
-
-  carousel.addEventListener('pointercancel', () => {
-    dragging = false;
-    track.classList.remove('dragging');
-    goTo(current);
-  });
-
-  // Keyboard navigation when carousel is focused
-  carousel.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') goTo(current - 1);
-    else if (e.key === 'ArrowRight') goTo(current + 1);
-  });
-
-  // Intersection observer for animations
-  const obs = new IntersectionObserver((entries) => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); }});
-  }, { threshold: 0.08 });
-  document.querySelectorAll('.method-card, .comp-blocks, .deploy-inner, .status-grid, .problem-grid').forEach(el => obs.observe(el));
-});
-</script>
+<script src="replay.js" defer></script>
 </body>
 </html>
