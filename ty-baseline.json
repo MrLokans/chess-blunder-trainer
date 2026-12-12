@@ -1,14 +1,6 @@
 {
   "version": 0,
   "files": {
-    "scripts/profile_bulk_analysis.py": [
-      {
-        "rule": "missing-attribute",
-        "startColumn": 18,
-        "endColumn": 35,
-        "lineCount": 1
-      }
-    ],
     "tests/auth/conftest.py": [
       {
         "rule": "invalid-generator-return-type",

@@ -271,6 +271,7 @@ async def _run_single_benchmark(
         profiler.wall_start()
 
         try:
+            batch = []
             for game_id in game_ids:
 
                 async def process_game(
@@ -293,9 +294,9 @@ async def _run_single_benchmark(
                             async with lock:
                                 results["failed"] += 1
 
-                coordinator.submit(process_game)
+                batch.append(process_game)
 
-            await coordinator.drain()
+            await coordinator.run_all(batch)
         finally:
             await coordinator.shutdown()
 
