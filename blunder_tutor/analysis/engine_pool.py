@@ -53,7 +53,10 @@ async def _quit(engine: chess.engine.UciProtocol) -> None:
         _close(engine)
 
 
-_SENTINEL = object()
+# None in the queue tells one worker to stop.
+type _EngineTask = tuple[
+    Callable[[chess.engine.UciProtocol], Awaitable[Any]], asyncio.Future
+]
 
 
 def _emit_engine_telemetry(outcome: str, elapsed_ms: float) -> None:
@@ -63,20 +66,25 @@ def _emit_engine_telemetry(outcome: str, elapsed_ms: float) -> None:
     distribution("engine.analyse.duration_ms", elapsed_ms)
 
 
+def _current_task_cancelling() -> bool:
+    task = asyncio.current_task()
+    return task is not None and task.cancelling() > 0
+
+
 def _cancel_work_if_cancelled(work: asyncio.Future, caller: asyncio.Future) -> None:
     if caller.cancelled():
         work.cancel()
 
 
 async def _next_item(
-    queue: asyncio.Queue[object],
-) -> tuple[Any, asyncio.Future] | None:
+    queue: asyncio.Queue[_EngineTask | None],
+) -> _EngineTask | None:
     while True:
         try:
             item = await queue.get()
         except asyncio.CancelledError:
             return None
-        if item is _SENTINEL:
+        if item is None:
             queue.task_done()
             return None
         if not item[1].cancelled():
@@ -100,7 +108,7 @@ class EnginePool:
         cpu_count = os.cpu_count() or 1
         self._threads_per_engine = threads_per_engine or max(1, cpu_count // size)
         self._hash_mb = hash_mb or DEFAULT_ENGINE_HASH_MB
-        self._queue: asyncio.Queue[object] = asyncio.Queue()
+        self._queue: asyncio.Queue[_EngineTask | None] = asyncio.Queue()
         self._engines: list[chess.engine.UciProtocol] = []
         self._workers: list[asyncio.Task] = []
         self._shutting_down = False
@@ -128,7 +136,7 @@ class EnginePool:
         self._shutting_down = True
 
         for _ in self._workers:
-            self._queue.put_nowait(_SENTINEL)
+            self._queue.put_nowait(None)
 
         if self._workers:
             await asyncio.gather(*self._workers, return_exceptions=True)
@@ -225,7 +233,7 @@ class EnginePool:
             if not future.done():
                 future.cancel()
             # Only the worker's own cancellation (shutdown) stops the worker.
-            return engine, not asyncio.current_task().cancelling()
+            return engine, not _current_task_cancelling()
         except Exception as exc:
             outcome = "error"
             if not future.cancelled():

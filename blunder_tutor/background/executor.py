@@ -54,21 +54,22 @@ class JobExecutor:
         self._running_tasks: dict[str, asyncio.Task] = {}
         self._queue: asyncio.Queue | None = None
 
-    async def subscribe(self) -> None:
+    async def subscribe(self) -> asyncio.Queue:
         """Must be awaited before anyone publishes a job request, or events published
         during startup are dropped."""
         if self._queue is None:
             self._queue = await self._event_bus.subscribe(
                 EventType.JOB_EXECUTION_REQUESTED
             )
+        return self._queue
 
     async def run(self) -> None:
-        await self.subscribe()
+        queue = await self.subscribe()
         logger.info("JobExecutor started, listening for job execution requests")
 
         while not self._shutdown:
             try:
-                event = await asyncio.wait_for(self._queue.get(), timeout=1.0)
+                event = await asyncio.wait_for(queue.get(), timeout=1.0)
                 await self._handle_execution_request(event)
             except TimeoutError:
                 continue

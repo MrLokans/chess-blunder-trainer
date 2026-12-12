@@ -1,39 +1,11 @@
 {
   "version": 0,
   "files": {
-    "blunder_tutor/analysis/engine_pool.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 15,
-        "endColumn": 22,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-explicit-return",
-        "startColumn": 19,
-        "endColumn": 23,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 31,
-        "endColumn": 64,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/analysis/pipeline/steps/stockfish.py": [
       {
         "rule": "no-matching-overload",
         "startColumn": 22,
         "endColumn": 79,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/background/executor.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 47,
-        "endColumn": 62,
         "lineCount": 1
       }
     ],
