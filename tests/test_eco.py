@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+
 import chess
 import pytest
 
@@ -164,5 +166,5 @@ class TestTranspositions:
 class TestECOClassification:
     def test_frozen_dataclass(self):
         eco = ECOClassification(code="C50", name="Italian Game", moves="1. e4 e5")
-        with pytest.raises(AttributeError):
-            eco.code = "C51"
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            eco.__setattr__("code", "C51")

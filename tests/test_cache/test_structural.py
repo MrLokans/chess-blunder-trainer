@@ -27,7 +27,9 @@ class _CachedRoute:
 
 def _tag_kw(call: ast.Call) -> str | None:
     for kw in call.keywords:
-        if kw.arg == "tag" and isinstance(kw.value, ast.Constant):
+        if kw.arg != "tag" or not isinstance(kw.value, ast.Constant):
+            continue
+        if isinstance(kw.value.value, str):
             return kw.value.value
     return None
 

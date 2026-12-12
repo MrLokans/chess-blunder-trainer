@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import os
+from collections.abc import AsyncGenerator
 from datetime import timedelta
 from pathlib import Path
 
@@ -48,7 +49,7 @@ DEFAULT_PASSWORD = "password123"
 
 
 @pytest.fixture
-async def auth_db(tmp_path: Path) -> AuthDb:
+async def auth_db(tmp_path: Path) -> AsyncGenerator[AuthDb]:
     """Return a connected :class:`AuthDb` against a fresh, migrated
     ``auth.sqlite3`` in the test's temp dir."""
     path = tmp_path / "auth.sqlite3"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from unittest.mock import AsyncMock
 
 import pytest
@@ -12,26 +13,25 @@ from blunder_tutor.trainer import BlunderFilter, BlunderPuzzle, Trainer
 
 
 def _make_puzzle(**overrides) -> BlunderPuzzle:
-    defaults = {
-        "game_id": "g1",
-        "ply": 10,
-        "blunder_uci": "e2e4",
-        "blunder_san": "e4",
-        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        "source": "lichess",
-        "username": "testuser",
-        "eval_before": 50,
-        "eval_after": -200,
-        "cp_loss": 250,
-        "player_color": "white",
-        "best_move_uci": "d2d4",
-        "best_move_san": "d4",
-        "best_line": "d4 Nf6 Nc3",
-        "best_move_eval": 30,
-        "game_phase": 1,
-    }
-    defaults.update(overrides)
-    return BlunderPuzzle(**defaults)
+    base = BlunderPuzzle(
+        game_id="g1",
+        ply=10,
+        blunder_uci="e2e4",
+        blunder_san="e4",
+        fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        source="lichess",
+        username="testuser",
+        eval_before=50,
+        eval_after=-200,
+        cp_loss=250,
+        player_color="white",
+        best_move_uci="d2d4",
+        best_move_san="d4",
+        best_line="d4 Nf6 Nc3",
+        best_move_eval=30,
+        game_phase=1,
+    )
+    return dataclasses.replace(base, **overrides)
 
 
 def _make_analysis() -> PositionAnalysis:
