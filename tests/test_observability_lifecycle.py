@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from blunder_tutor.observability import sentry_init
 from blunder_tutor.observability.config import ObservabilityConfig
 from blunder_tutor.web.app import create_app
-from blunder_tutor.web.app_lifecycle import _run_shutdown, _run_startup
+from blunder_tutor.web.app_lifecycle import Background, _run_shutdown, _run_startup
 from blunder_tutor.web.config import AppConfig
 from tests.helpers.engine import mock_engine_context
 
@@ -105,19 +105,22 @@ class TestStartupExceptionPropagation:
             assert init_mock.call_count == 1
 
 
-def _stub_started_app() -> FastAPI:
-    """An app as `_run_startup` would leave it. `_run_shutdown` only reads `app.state`,
-    so mocks there are enough to exercise the cleanup order and the `try/finally`
-    guard around `shutdown_observability`."""
+def _stub_started_app() -> tuple[FastAPI, Background]:
+    """An app and background as `_run_startup` would leave them. Mocks are enough to
+    exercise the cleanup order and the `try/finally` guard around
+    `shutdown_observability`."""
     app = FastAPI()
-    app.state.broadcast_task = asyncio.ensure_future(asyncio.sleep(0))
-    app.state.cache_invalidator = MagicMock(stop=AsyncMock())
-    app.state.job_executor = MagicMock(shutdown=AsyncMock())
-    app.state.scheduler = MagicMock(shutdown=MagicMock())
     app.state.work_coordinator = MagicMock(shutdown=AsyncMock())
-    app.state.settings_repo = None
     app.state.auth = None
-    return app
+    background = Background(
+        job_executor=MagicMock(shutdown=AsyncMock()),
+        scheduler=MagicMock(shutdown=MagicMock()),
+        broadcast_task=asyncio.ensure_future(asyncio.sleep(0)),
+        cache_invalidator=MagicMock(
+            stop=AsyncMock(side_effect=RuntimeError("cleanup boom"))
+        ),
+    )
+    return app, background
 
 
 class TestShutdownExceptionGuard:
@@ -131,11 +134,8 @@ class TestShutdownExceptionGuard:
         what upholds the contract.
         """
         monkeypatch.setattr(sentry_init, "active", True)
-        app = _stub_started_app()
-        app.state.cache_invalidator.stop = AsyncMock(
-            side_effect=RuntimeError("cleanup boom")
-        )
+        app, background = _stub_started_app()
         with patch.object(sentry_init.sentry_sdk, "flush") as flush_mock:
             with pytest.raises(RuntimeError, match="cleanup boom"):
-                await _run_shutdown(app)
+                await _run_shutdown(app, background)
             assert flush_mock.call_count == 1

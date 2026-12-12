@@ -37,11 +37,15 @@ from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import EventType, JobExecutionRequestEvent
 from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.utils.time import now_iso
+from blunder_tutor.web.app import create_app
+from blunder_tutor.web.app_lifecycle import _run_shutdown, _run_startup
 from blunder_tutor.web.bypass_auth import LOCAL_USER_ID
+from blunder_tutor.web.config import AppConfig
 from tests.auth.conftest import (
     DEFAULT_PASSWORD,
     signup_via_http,
 )
+from tests.helpers.engine import mock_engine_context
 
 VALID_PGN = """[Event "Test"]
 [Site "Test"]
@@ -97,12 +101,16 @@ def _assert_job_in_exactly_one_db(job_id: str, db_a: Path, db_b: Path) -> None:
 
 
 class TestBackgroundWiring:
-    async def test_executor_and_scheduler_constructed_in_credentials_mode(
-        self, credentials_app: FastAPI
+    async def test_startup_runs_the_scheduler_in_credentials_mode(
+        self, credentials_config: AppConfig
     ):
-        assert credentials_app.state.job_executor is not None
-        assert credentials_app.state.scheduler is not None
-        assert credentials_app.state.scheduler.scheduler.running
+        with mock_engine_context():
+            app = create_app(credentials_config)
+            background = await _run_startup(app)
+            try:
+                assert background.scheduler.scheduler.running
+            finally:
+                await _run_shutdown(app, background)
 
 
 class TestImportPgnRunsToCompletion:

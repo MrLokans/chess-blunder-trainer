@@ -21,7 +21,7 @@ from blunder_tutor.auth import (
 )
 from blunder_tutor.auth import hashers as _hashers_module
 from blunder_tutor.web.app import create_app
-from blunder_tutor.web.config import config_factory
+from blunder_tutor.web.config import AppConfig, config_factory
 from tests.helpers.auth import TEST_BCRYPT_COST, build_test_auth_service
 from tests.helpers.engine import mock_engine_context
 
@@ -60,8 +60,7 @@ async def auth_db(tmp_path: Path) -> AsyncGenerator[AuthDb]:
     await db.close()
 
 
-@contextlib.asynccontextmanager
-async def _booted_credentials_app(tmp_path: Path, monkeypatch, *, max_users: str):
+def _credentials_config(tmp_path: Path, monkeypatch, *, max_users: str) -> AppConfig:
     monkeypatch.setenv("AUTH_MODE", "credentials")
     monkeypatch.setenv("SECRET_KEY", "x" * 64)
     monkeypatch.setenv("MAX_USERS", max_users)
@@ -77,8 +76,17 @@ async def _booted_credentials_app(tmp_path: Path, monkeypatch, *, max_users: str
     monkeypatch.setenv("AUTH_BCRYPT_COST", str(TEST_BCRYPT_COST))
 
     ns = argparse.Namespace(engine_path="/fake/stockfish", depth=20)
-    config = config_factory(ns, dict(os.environ))
+    return config_factory(ns, dict(os.environ))
 
+
+@pytest.fixture
+def credentials_config(tmp_path: Path, monkeypatch) -> AppConfig:
+    return _credentials_config(tmp_path, monkeypatch, max_users="1")
+
+
+@contextlib.asynccontextmanager
+async def _booted_credentials_app(tmp_path: Path, monkeypatch, *, max_users: str):
+    config = _credentials_config(tmp_path, monkeypatch, max_users=max_users)
     with mock_engine_context():
         app = create_app(config)
         async with app.router.lifespan_context(app):

@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import Coroutine, MutableMapping
 from contextlib import asynccontextmanager, suppress
+from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
 from pathlib import Path
@@ -57,6 +58,17 @@ from blunder_tutor.web.throttle import create_engine_throttle
 from blunder_tutor.web.vite import vite_asset
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class Background:
+    """What startup starts and shutdown stops; no request reads it, so it stays out of
+    `app.state`."""
+
+    job_executor: JobExecutor
+    scheduler: BackgroundScheduler
+    broadcast_task: asyncio.Task
+    cache_invalidator: CacheInvalidator
 
 
 async def _list_users_none_mode() -> list[auth_pkg.UserId]:
@@ -187,24 +199,21 @@ async def _fail_interrupted_jobs(app: FastAPI) -> None:
             log.warning("Marked %d interrupted job(s) as failed in %s", failed, db_path)
 
 
-def _wire_background(app: FastAPI) -> None:
-    config: AppConfig = app.state.config
-    event_bus = app.state.event_bus
-    work_coordinator = app.state.work_coordinator
-    resolver: DbPathResolver = app.state.db_path_resolver
-    list_users = _user_lister(app)
-
-    app.state.job_executor = JobExecutor(
-        event_bus=event_bus,
-        db_path_resolver=resolver,
-        engine_path=config.engine_path,
-        work_coordinator=work_coordinator,
+def _build_job_executor(app: FastAPI) -> JobExecutor:
+    return JobExecutor(
+        event_bus=app.state.event_bus,
+        db_path_resolver=app.state.db_path_resolver,
+        engine_path=app.state.config.engine_path,
+        work_coordinator=app.state.work_coordinator,
     )
-    app.state.scheduler = BackgroundScheduler(
-        event_bus=event_bus,
-        engine_path=config.engine_path,
-        list_users=list_users,
-        db_path_resolver=resolver,
+
+
+def _build_scheduler(app: FastAPI) -> BackgroundScheduler:
+    return BackgroundScheduler(
+        event_bus=app.state.event_bus,
+        engine_path=app.state.config.engine_path,
+        list_users=_user_lister(app),
+        db_path_resolver=app.state.db_path_resolver,
     )
 
 
@@ -224,14 +233,13 @@ async def scan_orphans(users: auth_pkg.UserRepo, users_dir: Path) -> None:
 
 
 async def _seed_locale_cache(app: FastAPI) -> None:
-    settings_repo = app.state.settings_repo
-    if settings_repo is None:
+    config: AppConfig = app.state.config
+    # None-mode only: credentials mode resolves settings per request, so the locale
+    # cache starts empty there.
+    if config.auth.mode != AUTH_MODE_NONE:
         return
-    # None-mode only: single global SettingsRepository on the legacy DB.
-    # Credentials mode resolves settings per-request, so this warm-up is
-    # skipped and the locale cache starts empty.
-    scheduler_settings = await settings_repo.get_all_settings()
-    saved_locale = scheduler_settings.get("locale")
+    async with SettingsRepository.from_config(config) as settings_repo:
+        saved_locale = await settings_repo.read_setting("locale")
     if saved_locale:
         app.state.locale_cache.set(LOCAL_USER_ID, saved_locale)
 
@@ -259,7 +267,7 @@ def _supervise(name: str, coro: Coroutine[Any, Any, None]) -> asyncio.Task:
     return task
 
 
-async def _run_startup(app: FastAPI) -> None:  # noqa: WPS217 — ordered startup sequence; splitting it hides the ordering constraints.
+async def _run_startup(app: FastAPI) -> Background:  # noqa: WPS217 — ordered startup sequence; splitting it hides the ordering constraints.
     # First, so any later startup exception is captured by Sentry.
     config: AppConfig = app.state.config
     init_observability(config.observability)
@@ -274,26 +282,33 @@ async def _run_startup(app: FastAPI) -> None:  # noqa: WPS217 — ordered startu
     await _seed_locale_cache(app)
     await _fail_interrupted_jobs(app)
 
-    _wire_background(app)
-    app.state.scheduler.start()
+    job_executor = _build_job_executor(app)
+    scheduler = _build_scheduler(app)
+    scheduler.start()
 
     # Subscribe before yield so events published during requests don't race the
     # subscription.
-    await app.state.job_executor.subscribe()
+    await job_executor.subscribe()
 
-    app.state.broadcast_task = _supervise(
+    broadcast_task = _supervise(
         "ws-broadcast", app.state.connection_manager.start_broadcasting()
     )
-    asyncio.create_task(app.state.job_executor.run())
-    await app.state.cache_invalidator.start()
+    asyncio.create_task(job_executor.run())
+    cache_invalidator = CacheInvalidator(
+        cache=app.state.cache, event_bus=app.state.event_bus
+    )
+    await cache_invalidator.start()
+    return Background(
+        job_executor=job_executor,
+        scheduler=scheduler,
+        broadcast_task=broadcast_task,
+        cache_invalidator=cache_invalidator,
+    )
 
 
 async def _close_storage(app: FastAPI) -> None:
     # After executor/scheduler shutdown, which is what abandons in-flight opens.
     await settle_abandoned_connections()
-    settings_repo = app.state.settings_repo
-    if settings_repo is not None:
-        await settings_repo.close()
     # AuthDb owns the shared connection. Providers hold no resources, so `AuthService`
     # has no close.
     if app.state.auth is not None:
@@ -301,24 +316,24 @@ async def _close_storage(app: FastAPI) -> None:
         await auth_db.close()
 
 
-async def _run_cleanup(app: FastAPI) -> None:
+async def _run_cleanup(app: FastAPI, background: Background) -> None:
     # Cancelling runs the broadcaster's finally, which closes the coalescer;
     # `_on_supervised_exit` stays silent on cancel.
-    broadcast_task = app.state.broadcast_task
+    broadcast_task = background.broadcast_task
     broadcast_task.cancel()
     with suppress(asyncio.CancelledError):
         await broadcast_task
-    await app.state.cache_invalidator.stop()
-    await app.state.job_executor.shutdown()
-    app.state.scheduler.shutdown()
+    await background.cache_invalidator.stop()
+    await background.job_executor.shutdown()
+    background.scheduler.shutdown()
     coordinator: WorkCoordinator = app.state.work_coordinator
     await coordinator.shutdown()
     await _close_storage(app)
 
 
-async def _run_shutdown(app: FastAPI) -> None:
+async def _run_shutdown(app: FastAPI, background: Background) -> None:
     try:  # noqa: WPS501 — bare try/finally is intentional: re-raise the original cleanup failure but still flush Sentry.
-        await _run_cleanup(app)
+        await _run_cleanup(app, background)
     finally:
         # In `finally` so a failure in earlier cleanup still flushes buffered events;
         # the flush has its own 2s timeout.
@@ -327,9 +342,9 @@ async def _run_shutdown(app: FastAPI) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await _run_startup(app)
+    background = await _run_startup(app)
     yield
-    await _run_shutdown(app)
+    await _run_shutdown(app, background)
 
 
 def _register_template_globals(
@@ -366,9 +381,6 @@ def _init_caches(app: FastAPI, config: AppConfig) -> None:
         InMemoryCacheBackend() if config.cache.enabled else NullCacheBackend()
     )
     app.state.cache = cache_backend
-    app.state.cache_invalidator = CacheInvalidator(
-        cache=cache_backend, event_bus=app.state.event_bus
-    )
 
     # Always present so middleware never lazy-inits.
     app.state.setup_completed_cache = PerUserCache[bool]()
@@ -399,19 +411,12 @@ def _init_rate_limiters(app: FastAPI, config: AppConfig) -> None:
 def _init_state(app: FastAPI, config: AppConfig) -> None:
     if config.auth.mode == AUTH_MODE_NONE:
         run_migrations(config.data.db_path)
-        settings = SettingsRepository.from_config(config=config)
-    else:
-        settings = None
 
     app.state.config = config
     app.state.work_coordinator = WorkCoordinator(engine_path=config.engine_path)
     app.state.event_bus = EventBus()
     _init_caches(app, config)
     app.state.connection_manager = ConnectionManager(app.state.event_bus)
-
-    app.state.job_executor = None
-    app.state.scheduler = None
-    app.state.settings_repo = settings
 
     app.state.auth = None
 
