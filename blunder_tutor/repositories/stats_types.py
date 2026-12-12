@@ -6,16 +6,14 @@ from __future__ import annotations
 
 import dataclasses
 
+from pydantic import ConfigDict
 
-def _docstring_config() -> dict[str, bool]:
-    # A fresh dict per class: pydantic reads only the class's own attribute, and a
-    # module-level dict would be a shared mutable constant.
-    return {"use_attribute_docstrings": True}
+_DOCSTRINGS = ConfigDict(use_attribute_docstrings=True)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class PhaseBlunderItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     phase: str
     """opening, middlegame, endgame or unknown."""
@@ -33,7 +31,7 @@ class BlundersByPhase:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class ECOBlunderItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     eco_code: str
     """ECO opening code, e.g. B20 or C50."""
@@ -55,7 +53,7 @@ class BlundersByECO:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class ColorBlunderItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     color: str
     """white, black or unknown."""
@@ -72,7 +70,10 @@ class ColorBlunderItem:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class ColorDateBlunderItem:
-    date: str
+    __pydantic_config__ = _DOCSTRINGS
+
+    date: str | None
+    """Game date, YYYY-MM-DD; null when the end time could not be parsed."""
     color: str
     count: int
 
@@ -86,7 +87,7 @@ class BlundersByColor:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class TacticalPatternItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     pattern: str
     """Pattern label (Fork, Pin, ...), "Unknown" or "Not Classified"."""
@@ -104,7 +105,7 @@ class BlundersByTacticalPattern:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class GameTypeBlunderItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     game_type: str
     """ultrabullet, bullet, blitz, rapid, classical, correspondence or unknown."""
@@ -127,7 +128,7 @@ class BlundersByGameType:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class DifficultyBlunderItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     difficulty: str
     """easy, medium, hard or unscored."""
@@ -163,7 +164,10 @@ class GameBreakdownItem:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class DateBlunderCount:
-    date: str
+    __pydantic_config__ = _DOCSTRINGS
+
+    date: str | None
+    """Game date, YYYY-MM-DD; null when the end time could not be parsed."""
     count: int
 
 
@@ -184,7 +188,7 @@ class AnalysisProgress:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class GamesByDateItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     date: str
     game_count: int
@@ -194,7 +198,7 @@ class GamesByDateItem:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class GamesByHourItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     hour: int
     """Hour of day, 0-23, in the requested timezone."""
@@ -205,7 +209,7 @@ class GamesByHourItem:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class CollapseDistributionItem:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     move_range: str
     """Move-number bucket of the first blunder, e.g. 1-5, 6-10 or 41+."""
@@ -214,7 +218,7 @@ class CollapseDistributionItem:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class CollapsePointResponse:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     avg_collapse_move: int | None
     """Average move number of the first blunder; null when no game has one."""
@@ -226,7 +230,7 @@ class CollapsePointResponse:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class ConversionResilienceResponse:
-    __pydantic_config__ = _docstring_config()
+    __pydantic_config__ = _DOCSTRINGS
 
     conversion_rate: float
     """Percentage of games with a winning position that the user won."""

@@ -209,10 +209,7 @@ class AnalysisRepository(BaseDbRepository):
             (game_id,),
         ) as cursor:
             rows = await cursor.fetchall()
-        return [
-            PhaseBackfillMove(ply=row["ply"], move_number=row["move_number"])
-            for row in rows
-        ]
+        return [_row_to_phase_backfill_move(row) for row in rows]
 
     async def update_moves_phases_batch(
         self, updates: list[tuple[int, str, int]]
@@ -318,10 +315,7 @@ class AnalysisRepository(BaseDbRepository):
             (game_id,),
         ) as cursor:
             rows = await cursor.fetchall()
-        return [
-            TacticsBackfillBlunder(ply=row["ply"], best_move_uci=row["best_move_uci"])
-            for row in rows
-        ]
+        return [_row_to_tactics_backfill_blunder(row) for row in rows]
 
     async def update_moves_tactics_batch(
         self, updates: Sequence[tuple[int, str, str, int]]
@@ -382,6 +376,14 @@ class AnalysisRepository(BaseDbRepository):
             if not game_types_set
             or int(classify_game_type(row["time_control"])) in game_types_set
         ]
+
+
+def _row_to_phase_backfill_move(row: aiosqlite.Row) -> PhaseBackfillMove:
+    return PhaseBackfillMove(ply=row["ply"], move_number=row["move_number"])
+
+
+def _row_to_tactics_backfill_blunder(row: aiosqlite.Row) -> TacticsBackfillBlunder:
+    return TacticsBackfillBlunder(ply=row["ply"], best_move_uci=row["best_move_uci"])
 
 
 def _row_to_game_move(row: aiosqlite.Row) -> GameMove:
