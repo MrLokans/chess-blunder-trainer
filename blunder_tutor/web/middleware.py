@@ -123,7 +123,7 @@ DEMO_ALLOWED_MUTATIONS: tuple[tuple[str, re.Pattern], ...] = (
 
 class DemoModeMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if not getattr(request.app.state, "demo_mode", False):
+        if not request.app.state.config.demo_mode:
             return await call_next(request)
 
         method = request.method
@@ -153,7 +153,7 @@ _SETUP_EXEMPT_PATHS = AUTH_UI_PATHS | frozenset(
 
 class SetupCheckMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if getattr(request.app.state, "demo_mode", False):
+        if request.app.state.config.demo_mode:
             return await call_next(request)
 
         if any(request.url.path.startswith(path) for path in _SETUP_EXEMPT_PATHS):
@@ -198,8 +198,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault(
             "Referrer-Policy", "strict-origin-when-cross-origin"
         )
-        auth_config = getattr(request.app.state, "auth_config", None)
-        if auth_config is not None and is_https_request(request, auth_config):
+        if is_https_request(request, request.app.state.config.auth):
             response.headers.setdefault(
                 "Strict-Transport-Security",
                 "max-age=31536000; includeSubDomains",

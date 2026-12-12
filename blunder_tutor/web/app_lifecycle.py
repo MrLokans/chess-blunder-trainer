@@ -9,7 +9,6 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-import chess.engine
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -269,7 +268,7 @@ async def _run_startup(app: FastAPI) -> None:  # noqa: WPS217 — ordered startu
     await coordinator.start()
 
     # Must precede executor/scheduler: the multi-user `UserLister` needs the AuthDb.
-    if app.state.auth_mode == AUTH_MODE_CREDENTIALS:
+    if config.auth.mode == AUTH_MODE_CREDENTIALS:
         await _bootstrap_auth(app)
 
     await _seed_locale_cache(app)
@@ -362,12 +361,6 @@ def _init_templates(app: FastAPI, config: AppConfig) -> Jinja2Templates:
     return templates
 
 
-def _engine_limit(config: AppConfig) -> chess.engine.Limit:
-    if config.engine.time_limit is not None:
-        return chess.engine.Limit(time=config.engine.time_limit)
-    return chess.engine.Limit(depth=config.engine.depth)
-
-
 def _init_caches(app: FastAPI, config: AppConfig) -> None:
     cache_backend = (
         InMemoryCacheBackend() if config.cache.enabled else NullCacheBackend()
@@ -411,7 +404,6 @@ def _init_state(app: FastAPI, config: AppConfig) -> None:
         settings = None
 
     app.state.config = config
-    app.state.limit = _engine_limit(config)
     app.state.work_coordinator = WorkCoordinator(engine_path=config.engine_path)
     app.state.event_bus = EventBus()
     _init_caches(app, config)
@@ -421,8 +413,6 @@ def _init_state(app: FastAPI, config: AppConfig) -> None:
     app.state.scheduler = None
     app.state.settings_repo = settings
 
-    app.state.auth_mode = config.auth.mode
-    app.state.auth_config = config.auth
     app.state.auth = None
 
     if config.auth.mode == AUTH_MODE_NONE:
@@ -430,7 +420,6 @@ def _init_state(app: FastAPI, config: AppConfig) -> None:
         none_db_path = config.data.db_path
         app.state.db_path_resolver = lambda _user_id: none_db_path
 
-    app.state.demo_mode = config.demo_mode
     app.state.engine_throttle = create_engine_throttle(config)
     _init_rate_limiters(app, config)
 

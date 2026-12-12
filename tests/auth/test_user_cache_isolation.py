@@ -22,6 +22,7 @@ from blunder_tutor.auth import (
 from blunder_tutor.auth.fastapi import get_user_context, set_user_context
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.web.auth_hooks import resolve_user_db_path
+from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.middleware import (
     LocaleMiddleware,
     SetupCheckMiddleware,
@@ -73,7 +74,7 @@ class TestDbPathFor:
 
 
 @pytest.fixture
-async def two_user_app(auth_db: AuthDb, tmp_path: Path):
+async def two_user_app(auth_db: AuthDb, tmp_path: Path, test_config: AppConfig):
     """Build a minimal app with AuthMiddleware + SetupCheckMiddleware +
     LocaleMiddleware + two registered users (A completes setup, B does
     not). Returns (app, user_a, token_a, user_b, token_b, service).
@@ -108,8 +109,7 @@ async def two_user_app(auth_db: AuthDb, tmp_path: Path):
     )
 
     app = FastAPI()
-    app.state.auth_mode = "credentials"
-    app.state.demo_mode = False
+    app.state.config = test_config
     app.state.db_path_resolver = partial(resolve_user_db_path, users_dir)
     # SetupCheckMiddleware + LocaleMiddleware expect these:
     app.state.i18n = None

@@ -84,7 +84,6 @@ def _build_concurrent_app(tmp_path, features_by_path):
     # `credentials` mode with no per-request user context makes
     # `_db_path_for` return `None`, skipping the DB-backed locale lookup
     # so the test doesn't need a real settings DB.
-    app.state.auth_mode = "credentials"
     app.state.auth = None  # no AuthMiddleware in this stack; snapshot
     # short-circuits via the credentials-mode + no-ctx branch.
     app.state.setup_completed_cache = PerUserCache[bool]()

@@ -13,8 +13,8 @@ class AuthResources:
     """`app.state.auth` is None under `AUTH_MODE=none`; readers must check before
     dereferencing.
 
-    Holds `Storage` (not the raw `AuthDb`); `AuthConfig` lives on
-    `app.state.auth_config` because it exists in both modes."""
+    Holds `Storage` (not the raw `AuthDb`); `AuthConfig` lives on `app.state.config`
+    because it exists in both modes."""
 
     storage: SqliteStorage
     service: AuthService

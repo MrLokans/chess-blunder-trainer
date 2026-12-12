@@ -84,7 +84,7 @@ get_data_management_repository = _repo_dep(DataManagementRepository)
 async def get_profile_repository(  # noqa: WPS463 — FastAPI DI factory, not a getter; yields the repo into the request scope.
     request: Request,
 ) -> AsyncGenerator[ProfileRepository]:
-    if getattr(request.app.state, "demo_mode", False):
+    if request.app.state.config.demo_mode:
         yield get_demo_profile_repository()
         return
     db_path = get_db_path(request)
@@ -108,8 +108,14 @@ def get_work_coordinator(request: Request) -> WorkCoordinator:
     return request.app.state.work_coordinator
 
 
+def engine_limit(config: AppConfig) -> chess.engine.Limit:
+    if config.engine.time_limit is not None:
+        return chess.engine.Limit(time=config.engine.time_limit)
+    return chess.engine.Limit(depth=config.engine.depth)
+
+
 def get_engine_limit(request: Request) -> chess.engine.Limit:
-    return request.app.state.limit
+    return engine_limit(request.app.state.config)
 
 
 def get_analysis_service(

@@ -2,7 +2,7 @@
 
 Exercises every demo-allowed mutation against the in-memory
 `InMemoryProfileRepository` to confirm:
-1. The DI swap fires when `app.state.demo_mode = True`.
+1. The DI swap fires when `config.demo_mode` is True.
 2. The middleware allowlist no longer 403s the profile endpoints.
 3. Mutations succeed and round-trip through the in-memory store.
 4. Seeded profiles are visible on first read.
