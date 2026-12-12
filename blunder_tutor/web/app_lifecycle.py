@@ -421,15 +421,11 @@ def _init_state(app: FastAPI, config: AppConfig) -> None:
     app.state.scheduler = None
     app.state.settings_repo = settings
 
-    # `none_mode_db_path` is set only when `auth.mode == "none"`, so reads in
-    # credentials mode raise AttributeError rather than silently hit the wrong DB;
-    # `tests/test_none_mode_db_path_isolation.py` guards the call sites.
     app.state.auth_mode = config.auth.mode
     app.state.auth_config = config.auth
     app.state.auth = None
 
     if config.auth.mode == AUTH_MODE_NONE:
-        app.state.none_mode_db_path = config.data.db_path
         # Single-user topology: every request resolves to the legacy DB.
         none_db_path = config.data.db_path
         app.state.db_path_resolver = lambda _user_id: none_db_path
