@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
+from blunder_tutor.auth import UserId
 from blunder_tutor.events import websocket_manager as ws_module
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import (
@@ -15,6 +16,7 @@ from blunder_tutor.events.event_types import (
     StatsEvent,
 )
 from blunder_tutor.events.websocket_manager import ConnectionManager
+from tests.helpers.factories import make_event
 from tests.helpers.observability import patch_facade
 
 
@@ -125,7 +127,7 @@ class TestCoalescingIntegration:
         async def record(event: Event) -> None:
             sent.append(event)
 
-        cm.broadcast_event = record  # type: ignore[method-assign]
+        cm.broadcast_event = record
         task = asyncio.create_task(cm.start_broadcasting())
         await asyncio.sleep(0)  # let start_broadcasting subscribe
         return sent, task
@@ -144,7 +146,7 @@ class TestCoalescingIntegration:
 
         for i in range(50):
             await bus.publish(
-                Event.create(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
+                make_event(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
             )
         await asyncio.sleep(_PAST_WINDOW)
         await self._stop(task)
@@ -159,7 +161,7 @@ class TestCoalescingIntegration:
 
         for i in range(5):
             await bus.publish(
-                Event.create(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
+                make_event(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
             )
         # window 0 → immediate pass-through; yield until the loop drains
         # the queue rather than sleeping a fixed wall-clock interval.
@@ -217,7 +219,7 @@ class TestBroadcastResilience:
         await bus.publish(
             _PoisonToDictEvent(type=EventType.JOB_COMPLETED, data={}, timestamp="t")
         )
-        await bus.publish(Event.create(EventType.JOB_COMPLETED, {"ok": True}))
+        await bus.publish(make_event(EventType.JOB_COMPLETED, {"ok": True}))
         await self._drain(lambda: ws.send_json.await_count >= 1)
         await self._stop(task)
 
@@ -238,12 +240,12 @@ class TestBroadcastResilience:
                 raise RuntimeError("flush boom")
             delivered.append(event)
 
-        cm.broadcast_event = flaky  # type: ignore[method-assign]
+        cm.broadcast_event = flaky
         task = asyncio.create_task(cm.start_broadcasting())
         await asyncio.sleep(0)
 
-        await bus.publish(Event.create(EventType.JOB_COMPLETED, {"n": 1}))
-        await bus.publish(Event.create(EventType.JOB_COMPLETED, {"n": 2}))
+        await bus.publish(make_event(EventType.JOB_COMPLETED, {"n": 1}))
+        await bus.publish(make_event(EventType.JOB_COMPLETED, {"n": 2}))
         await self._drain(lambda: bool(delivered))
         await self._stop(task)
 
@@ -269,7 +271,7 @@ class TestBroadcastResilience:
                 raise RuntimeError("delivery check boom")
             return real_should_deliver(conn_id, event_type, target_user)
 
-        cm._should_deliver = flaky_should_deliver  # type: ignore[method-assign]
+        cm._should_deliver = flaky_should_deliver
 
         await cm.broadcast_event(
             Event(type=EventType.JOB_COMPLETED, data={}, timestamp="t")
@@ -311,7 +313,9 @@ class TestJobEventScoping:
         await cm.subscribe(conn, [EventType.JOB_EXECUTION_REQUESTED.value])
 
         await cm.broadcast_event(
-            JobExecutionRequestEvent.create("j1", "import", "bob", username="x")
+            JobExecutionRequestEvent.create_execution_request(
+                "j1", "import", UserId("bob"), username="x"
+            )
         )
 
         ws.send_json.assert_not_awaited()

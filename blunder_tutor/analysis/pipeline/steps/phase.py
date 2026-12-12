@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import chess
+import chess.pgn
 
 from blunder_tutor.analysis.phase import classify_phase
 from blunder_tutor.analysis.pipeline.context import StepResult

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -14,7 +14,7 @@ RESTRICTIVE_UMASK = 0o77
 
 
 @contextmanager
-def restrict_umask() -> Iterator[None]:
+def restrict_umask() -> Generator[None]:
     """Tighten the umask to 0o77 for the body so created files land 0o600/0o700, closing
     the window between `sqlite3.connect()` creating the file and a follow-up chmod."""
     previous = os.umask(RESTRICTIVE_UMASK)

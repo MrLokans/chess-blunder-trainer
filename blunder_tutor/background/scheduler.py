@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import timedelta
-from typing import Annotated
 
 import sentry_sdk
 from apscheduler.executors.asyncio import AsyncIOExecutor
@@ -45,11 +44,11 @@ UserLister = Callable[[], Awaitable[list[UserId]]]
 @inject
 async def _maybe_dispatch_sync_for_user(  # noqa: WPS211 — FastDepends @inject; each repo is a parameter the framework resolves.
     event_bus: EventBus,
-    settings_repo: Annotated[SettingsRepository, Depends(get_settings_repository)],
-    job_service: Annotated[JobService, Depends(get_job_service)],
-    profile_repo: Annotated[SqliteProfileRepository, Depends(get_profile_repository)],
-    job_repo: Annotated[JobRepository, Depends(get_job_repository)],
     user_id: UserId,
+    settings_repo: SettingsRepository = Depends(get_settings_repository),
+    job_service: JobService = Depends(get_job_service),
+    profile_repo: SqliteProfileRepository = Depends(get_profile_repository),
+    job_repo: JobRepository = Depends(get_job_repository),
 ) -> None:
     """The global `auto_sync_enabled` is the kill-switch. Per-profile lookups are N+1 on
     purpose to keep repository boundaries clean; fold them into
@@ -71,7 +70,7 @@ async def _maybe_dispatch_sync_for_user(  # noqa: WPS211 — FastDepends @inject
             username=candidate.username,
             source=candidate.platform,
         )
-        event = JobExecutionRequestEvent.create(
+        event = JobExecutionRequestEvent.create_execution_request(
             job_id=job_id,
             job_type=JOB_TYPE_SYNC,
             user_id=user_id,
@@ -94,16 +93,16 @@ async def _is_game_sync_due(
     return not active and _is_sync_due(last_attempt_at, interval_hours)
 
 
-def _is_feature_enabled(settings: dict[str, str | None], feature_key: str) -> bool:
+def _is_feature_enabled(settings: Mapping[str, str | None], feature_key: str) -> bool:
     return settings.get(f"feature_{feature_key}") != "false"
 
 
 @inject
 async def _maybe_dispatch_stats_sync_for_user(
     event_bus: EventBus,
-    settings_repo: Annotated[SettingsRepository, Depends(get_settings_repository)],
-    profile_repo: Annotated[SqliteProfileRepository, Depends(get_profile_repository)],
     user_id: UserId,
+    settings_repo: SettingsRepository = Depends(get_settings_repository),
+    profile_repo: SqliteProfileRepository = Depends(get_profile_repository),
 ) -> None:
     """Fire-and-forget: no `background_jobs` row."""
     settings = await settings_repo.get_all_settings()
@@ -117,7 +116,7 @@ async def _maybe_dispatch_stats_sync_for_user(
         if not _is_sync_due(candidate.last_stats_attempt_at, interval_hours):
             continue
         synthetic_job_id = f"stats_sync-{user_id}-{candidate.profile_id}"
-        event = JobExecutionRequestEvent.create(
+        event = JobExecutionRequestEvent.create_execution_request(
             job_id=synthetic_job_id,
             job_type=JOB_TYPE_STATS_SYNC,
             user_id=user_id,

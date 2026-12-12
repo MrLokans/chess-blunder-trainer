@@ -64,7 +64,7 @@ async def _list_users_none_mode() -> list[auth_pkg.UserId]:
     return [LOCAL_USER_ID]
 
 
-async def _list_users_credentials_mode(users_repo) -> list[auth_pkg.UserId]:  # type: ignore[no-untyped-def]
+async def _list_users_credentials_mode(users_repo) -> list[auth_pkg.UserId]:
     return [u.id for u in await users_repo.list_all()]
 
 
@@ -169,7 +169,7 @@ async def _bootstrap_auth(app: FastAPI) -> None:
     await scan_orphans(storage.users, users_dir)
 
 
-def _user_lister(app: FastAPI):  # type: ignore[no-untyped-def]
+def _user_lister(app: FastAPI):
     if app.state.config.auth.mode == AUTH_MODE_CREDENTIALS:
         assert app.state.auth is not None  # set by _bootstrap_auth
         return partial(_list_users_credentials_mode, app.state.auth.storage.users)

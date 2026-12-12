@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Self
@@ -33,7 +33,7 @@ class AuthDb:
         return await self.connect()
 
     @asynccontextmanager
-    async def write(self) -> AsyncIterator[aiosqlite.Connection]:
+    async def write(self) -> AsyncGenerator[aiosqlite.Connection]:
         async with self._write_lock:
             conn = await self.connect()
             try:
@@ -44,7 +44,7 @@ class AuthDb:
                 raise
 
     @asynccontextmanager
-    async def transaction(self) -> AsyncIterator[aiosqlite.Connection]:
+    async def transaction(self) -> AsyncGenerator[aiosqlite.Connection]:
         async with self._write_lock:
             conn = await self.connect()
             await conn.execute("BEGIN IMMEDIATE")

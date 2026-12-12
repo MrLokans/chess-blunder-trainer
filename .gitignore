@@ -46,8 +46,9 @@ docs/superpowers/
 docs/research/
 docs/agents/
 
-# Agents stuff
-.claude
+# Agents stuff (project-wide Claude Code settings are tracked)
+.claude/*
+!.claude/settings.json
 .agents
 .pi
 .codegraph

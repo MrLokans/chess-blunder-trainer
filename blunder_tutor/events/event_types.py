@@ -33,10 +33,6 @@ class Event:
     data: dict[str, Any]
     timestamp: str
 
-    @classmethod
-    def create(cls, event_type: EventType, data: dict[str, Any]) -> Event:
-        return cls(type=event_type, data=data, timestamp=now_iso())
-
     def to_dict(self) -> dict:
         return asdict(self)
 
@@ -152,7 +148,7 @@ class CacheEvent(Event):
 @dataclass
 class JobExecutionRequestEvent(Event):
     @classmethod
-    def create(
+    def create_execution_request(
         cls,
         job_id: str,
         job_type: str,

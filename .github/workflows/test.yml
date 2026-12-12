@@ -19,10 +19,29 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.2
 
       - name: Install dependencies
-        run: uv sync --all-extras
+        run: uv sync --locked --all-extras
 
       - name: Run ruff lint and format check
         run: make lint/be
+
+      - name: Type-check Python with ty
+        # Fails on diagnostics not in ty-baseline.json (EPIC-23 shrinks it to empty).
+        run: make typecheck/be TY_ARGS="--output-format github"
+
+      - name: Check ty baseline is not stale
+        # A fix must also remove its baseline entry.
+        run: |
+          make typecheck/be-baseline
+          git diff --exit-code ty-baseline.json
+
+      - name: Check ty baseline only shrinks
+        # Regenerating the baseline also absorbs new diagnostics; compare with the base.
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin "$GITHUB_BASE_REF"
+          if git show FETCH_HEAD:ty-baseline.json > "$RUNNER_TEMP/base-ty-baseline.json"; then
+            uv run python scripts/check_ty_baseline.py "$RUNNER_TEMP/base-ty-baseline.json" ty-baseline.json
+          fi
 
       - name: Run wemake-python-styleguide
         # Merge-blocking. Baseline reached zero violations in TREK-79
@@ -51,7 +70,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.2
 
       - name: Install dependencies
-        run: uv sync --all-extras
+        run: uv sync --locked --all-extras
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -147,7 +166,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.2
 
       - name: Install Python dependencies
-        run: uv sync --all-extras
+        run: uv sync --locked --all-extras
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -196,7 +215,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.2
 
       - name: Install Python dependencies
-        run: uv sync --all-extras
+        run: uv sync --locked --all-extras
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

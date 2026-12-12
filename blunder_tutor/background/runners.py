@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Annotated, Any
+from typing import Any
 
 from fast_depends import Depends, inject
 
@@ -53,26 +53,15 @@ from blunder_tutor.services.job_service import JobService
 
 logger = logging.getLogger(__name__)
 
-JobServiceDep = Annotated[JobService, Depends(get_job_service)]
-SettingsRepoDep = Annotated[SettingsRepository, Depends(get_settings_repository)]
-GameRepoDep = Annotated[GameRepository, Depends(get_game_repository)]
-AnalysisRepoDep = Annotated[AnalysisRepository, Depends(get_analysis_repository)]
-EventBusDep = Annotated[EventBus, Depends(get_event_bus)]
-GameAnalyzerDep = Annotated[GameAnalyzer, Depends(get_game_analyzer)]
-DataManagementRepoDep = Annotated[
-    DataManagementRepository, Depends(get_data_management_repository)
-]
-ProfileRepoDep = Annotated[SqliteProfileRepository, Depends(get_profile_repository)]
-
 
 @inject
 async def run_import_job(  # noqa: WPS211 — FastDepends @inject signature; each dependency is a parameter, the framework resolves them.
     job_id: str,
-    job_service: JobServiceDep,
-    settings_repo: SettingsRepoDep,
-    game_repo: GameRepoDep,
-    profile_repo: ProfileRepoDep,
-    event_bus: EventBusDep,
+    job_service: JobService = Depends(get_job_service),
+    settings_repo: SettingsRepository = Depends(get_settings_repository),
+    game_repo: GameRepository = Depends(get_game_repository),
+    profile_repo: SqliteProfileRepository = Depends(get_profile_repository),
+    event_bus: EventBus = Depends(get_event_bus),
     source: str | None = None,
     username: str | None = None,
     max_games: int | None = None,
@@ -102,11 +91,11 @@ async def run_import_job(  # noqa: WPS211 — FastDepends @inject signature; eac
 @inject
 async def run_sync_job(
     job_id: str,
-    job_service: JobServiceDep,
-    settings_repo: SettingsRepoDep,
-    game_repo: GameRepoDep,
-    profile_repo: ProfileRepoDep,
-    event_bus: EventBusDep,
+    job_service: JobService = Depends(get_job_service),
+    settings_repo: SettingsRepository = Depends(get_settings_repository),
+    game_repo: GameRepository = Depends(get_game_repository),
+    profile_repo: SqliteProfileRepository = Depends(get_profile_repository),
+    event_bus: EventBus = Depends(get_event_bus),
     profile_id: int | None = None,
 ) -> dict[str, Any]:
     ctx = get_context()
@@ -127,10 +116,10 @@ async def run_sync_job(
 @inject
 async def run_analyze_job(  # noqa: WPS211 — FastDepends @inject signature; each dependency is a parameter, the framework resolves them.
     job_id: str,
-    job_service: JobServiceDep,
-    game_repo: GameRepoDep,
-    analysis_repo: AnalysisRepoDep,
-    analyzer: GameAnalyzerDep,
+    job_service: JobService = Depends(get_job_service),
+    game_repo: GameRepository = Depends(get_game_repository),
+    analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
+    analyzer: GameAnalyzer = Depends(get_game_analyzer),
     game_ids: list[str] | None = None,
     source: str | None = None,
     username: str | None = None,
@@ -158,9 +147,9 @@ async def run_analyze_job(  # noqa: WPS211 — FastDepends @inject signature; ea
 @inject
 async def run_backfill_phases_job(
     job_id: str,
-    job_service: JobServiceDep,
-    analysis_repo: AnalysisRepoDep,
-    game_repo: GameRepoDep,
+    job_service: JobService = Depends(get_job_service),
+    analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
+    game_repo: GameRepository = Depends(get_game_repository),
 ) -> dict[str, Any]:
     ctx = get_context()
     job = BackfillPhasesJob(
@@ -175,9 +164,9 @@ async def run_backfill_phases_job(
 @inject
 async def run_backfill_eco_job(
     job_id: str,
-    job_service: JobServiceDep,
-    analysis_repo: AnalysisRepoDep,
-    game_repo: GameRepoDep,
+    job_service: JobService = Depends(get_job_service),
+    analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
+    game_repo: GameRepository = Depends(get_game_repository),
     force: bool = False,
 ) -> dict[str, Any]:
     ctx = get_context()
@@ -193,8 +182,10 @@ async def run_backfill_eco_job(
 @inject
 async def run_delete_all_data_job(
     job_id: str,
-    job_service: JobServiceDep,
-    data_management_repo: DataManagementRepoDep,
+    job_service: JobService = Depends(get_job_service),
+    data_management_repo: DataManagementRepository = Depends(
+        get_data_management_repository
+    ),
 ) -> dict[str, Any]:
     job = DeleteAllDataJob(
         job_service=job_service,
@@ -206,9 +197,9 @@ async def run_delete_all_data_job(
 @inject
 async def run_backfill_tactics_job(
     job_id: str,
-    job_service: JobServiceDep,
-    analysis_repo: AnalysisRepoDep,
-    game_repo: GameRepoDep,
+    job_service: JobService = Depends(get_job_service),
+    analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
+    game_repo: GameRepository = Depends(get_game_repository),
 ) -> dict[str, Any]:
     job = BackfillTacticsJob(
         job_service=job_service,
@@ -221,9 +212,9 @@ async def run_backfill_tactics_job(
 @inject
 async def run_backfill_traps_job(
     job_id: str,
-    job_service: JobServiceDep,
-    game_repo: GameRepoDep,
-    event_bus: EventBusDep,
+    job_service: JobService = Depends(get_job_service),
+    game_repo: GameRepository = Depends(get_game_repository),
+    event_bus: EventBus = Depends(get_event_bus),
 ) -> dict[str, Any]:
     ctx = get_context()
     async with TrapRepository(db_path=ctx.db_path) as trap_repo:
@@ -244,7 +235,7 @@ async def run_backfill_traps_job(
 async def run_stats_sync_job(
     job_id: str,
     profile_id: int,
-    profile_repo: ProfileRepoDep,
+    profile_repo: SqliteProfileRepository = Depends(get_profile_repository),
 ) -> dict[str, Any]:
     job = StatsSyncJob(profile_repo=profile_repo)
     return await job.execute(job_id=job_id, profile_id=profile_id)
@@ -254,10 +245,10 @@ async def run_stats_sync_job(
 async def run_import_pgn_job(
     job_id: str,
     game_id: str,
-    job_service: JobServiceDep,
-    game_repo: GameRepoDep,
-    analysis_repo: AnalysisRepoDep,
-    analyzer: GameAnalyzerDep,
+    job_service: JobService = Depends(get_job_service),
+    game_repo: GameRepository = Depends(get_game_repository),
+    analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
+    analyzer: GameAnalyzer = Depends(get_game_analyzer),
     username: str = "",
 ) -> dict[str, Any]:
     coordinator = get_work_coordinator()

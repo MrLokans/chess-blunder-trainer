@@ -1,29 +1,19 @@
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
+import chess
+import chess.engine
 import pytest
 
+from blunder_tutor.analysis import engine_pool
 from blunder_tutor.analysis.engine_pool import EnginePool, WorkCoordinator
+from tests.helpers.engine import make_pool_engine
 
-
-def _make_mock_engine(*, alive: bool = True) -> AsyncMock:
-    engine = AsyncMock()
-    engine.quit = AsyncMock()
-    engine.configure = AsyncMock()
-    # `chess.engine.UciProtocol.kill()` is sync; AsyncMock would yield an
-    # unawaited coroutine that engine_pool's broad try/except swallows.
-    engine.kill = MagicMock()
-    engine.options = {
-        "Threads": MagicMock(default=1, min=1, max=512),
-        "Hash": MagicMock(default=16, min=1, max=33554432),
-    }
-    rc = asyncio.Future()
-    if not alive:
-        rc.set_result(0)
-    engine.returncode = rc
-    return engine
+# Speaks the UCI handshake but never answers `go`: a real hung engine process.
+FAKE_STOCKFISH = Path(__file__).parents[1] / "e2e" / "fake-stockfish.sh"
 
 
 @pytest.fixture
@@ -32,7 +22,7 @@ def mock_popen_uci():
         engines = []
 
         async def create_engine(path):
-            engine = _make_mock_engine()
+            engine = make_pool_engine()
             engines.append(engine)
             return (MagicMock(), engine)
 
@@ -130,7 +120,7 @@ class TestEnginePool:
         assert used_engines[0] is engines[1]
         await pool.shutdown()
 
-    async def test_shutdown_quits_all_alive(self, mock_popen_uci):
+    async def test_shutdown_quits_and_closes_all_alive(self, mock_popen_uci):
         _, engines = mock_popen_uci
         pool = EnginePool("/fake/stockfish", 3)
         await pool.start()
@@ -138,6 +128,7 @@ class TestEnginePool:
 
         for engine in engines:
             engine.quit.assert_called_once()
+            engine.transport.close.assert_called_once()
 
     async def test_shutdown_skips_dead_engines(self, mock_popen_uci):
         _, engines = mock_popen_uci
@@ -158,7 +149,25 @@ class TestEnginePool:
         engines[0].quit.side_effect = Exception("process already dead")
         await pool.shutdown()
 
+        engines[0].transport.close.assert_called_once()
         engines[1].quit.assert_called_once()
+
+    async def test_shutdown_kills_engine_that_ignores_quit(
+        self, mock_popen_uci, monkeypatch: pytest.MonkeyPatch
+    ):
+        _, engines = mock_popen_uci
+        monkeypatch.setattr(engine_pool, "_QUIT_TIMEOUT_S", 0.05)
+        pool = EnginePool("/fake/stockfish", 1)
+        await pool.start()
+
+        async def never_exits():
+            await asyncio.sleep(999)
+
+        engines[0].quit.side_effect = never_exits
+        async with asyncio.timeout(1):
+            await pool.shutdown()
+
+        engines[0].transport.close.assert_called_once()
 
     async def test_sequential_jobs_reuse_engine(self, mock_popen_uci):
         mock, engines = mock_popen_uci
@@ -216,22 +225,52 @@ class TestEnginePool:
         assert future.cancelled()
         await pool.shutdown()
 
-    async def test_task_timeout_kills_and_respawns_engine(self, mock_popen_uci):
+    async def test_task_timeout_kills_engine_and_next_task_respawns(
+        self, mock_popen_uci
+    ):
         mock, engines = mock_popen_uci
         pool = EnginePool("/fake/stockfish", 1, task_timeout=0.05)
         await pool.start()
-        assert mock.call_count == 1
 
         async def hang_forever(engine):
             await asyncio.sleep(999)
 
+        async def work(engine):
+            return engine
+
         future = pool.submit(hang_forever)
         await pool.drain()
 
-        assert mock.call_count == 2
         with pytest.raises(TimeoutError):
             future.result()
-        engines[0].kill.assert_called_once()
+        engines[0].transport.close.assert_called_once()
+        assert mock.call_count == 1
+
+        assert await pool.submit(work) is engines[1]
+        assert mock.call_count == 2
+        await pool.shutdown()
+
+    async def test_failed_respawn_fails_the_task_not_the_worker(self, mock_popen_uci):
+        mock, _ = mock_popen_uci
+        pool = EnginePool("/fake/stockfish", 1, task_timeout=0.05)
+        await pool.start()
+        spawn = mock.side_effect
+
+        async def hang_forever(engine):
+            await asyncio.sleep(999)
+
+        async def work(engine):
+            return "ok"
+
+        pool.submit(hang_forever)
+        await pool.drain()
+
+        mock.side_effect = OSError("stockfish binary missing")
+        with pytest.raises(OSError, match="binary missing"):
+            await asyncio.wait_for(pool.submit(work), 1)
+
+        mock.side_effect = spawn
+        assert await asyncio.wait_for(pool.submit(work), 1) == "ok"
         await pool.shutdown()
 
     async def test_task_timeout_worker_continues_after_timeout(self, mock_popen_uci):
@@ -355,3 +394,31 @@ class TestWorkCoordinator:
         await coord.shutdown()
         for engine in engines:
             engine.quit.assert_called_once()
+
+
+class TestEnginePoolSubprocess:
+    async def test_timed_out_engine_process_is_killed(self):
+        pool = EnginePool(str(FAKE_STOCKFISH), 1, task_timeout=0.2)
+        await pool.start()
+        used: list[chess.engine.UciProtocol] = []
+
+        async def analyse(engine: chess.engine.UciProtocol) -> None:
+            used.append(engine)
+            await engine.analyse(chess.Board(), chess.engine.Limit(depth=1))
+
+        future = pool.submit(analyse)
+        await pool.drain()
+
+        with pytest.raises(TimeoutError):
+            future.result()
+        transport = used[0].transport
+        assert transport is not None
+        async with asyncio.timeout(5):
+            while transport.get_returncode() is None:
+                await asyncio.sleep(0.02)
+
+        async def engine_name(engine: chess.engine.UciProtocol) -> str:
+            return engine.id["name"]
+
+        assert await pool.submit(engine_name) == "fake-stockfish"
+        await pool.shutdown()

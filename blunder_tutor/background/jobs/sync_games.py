@@ -182,7 +182,7 @@ class SyncGamesJob(BaseJob):
             source=source,
             max_games=inserted,
         )
-        event = JobExecutionRequestEvent.create(
+        event = JobExecutionRequestEvent.create_execution_request(
             job_id=analyze_job_id,
             job_type=JOB_TYPE_ANALYZE,
             user_id=self.user_id,

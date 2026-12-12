@@ -95,3 +95,11 @@ name = "no AI co-author / agent identity"
 entry = "sh scripts/hooks/commit_msg_guard.sh"
 language = "system"
 stages = ["commit-msg"]
+
+[[repos.hooks]]
+id = "ty"
+name = "ty (python typecheck)"
+entry = "make typecheck/be"
+language = "system"
+pass_filenames = false
+types = ["python"]

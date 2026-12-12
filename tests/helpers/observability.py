@@ -9,7 +9,7 @@ the tests to the facade contract — exactly the regression we want to catch
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from types import ModuleType
 from typing import Any
@@ -35,7 +35,7 @@ class FacadeCallRecorder:
         self._span = span
 
     @contextmanager
-    def start_span(self, name: str, op: str | None = None) -> Iterator[MagicMock]:
+    def start_span(self, name: str, op: str | None = None) -> Generator[MagicMock]:
         self.spans.append({"name": name, "op": op})
         yield self._span
 

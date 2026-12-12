@@ -70,8 +70,8 @@ def _row_to_point(
     white_elo, black_elo = extract_player_elos(str(row["pgn_content"]))
     picked = _pick_side(
         profile_username=profile_username,
-        white=row.get("white"),  # type: ignore[arg-type]
-        black=row.get("black"),  # type: ignore[arg-type]
+        white=row.get("white"),
+        black=row.get("black"),
         white_elo=white_elo,
         black_elo=black_elo,
     )

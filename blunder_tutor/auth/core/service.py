@@ -12,6 +12,7 @@ from blunder_tutor.auth.core.protocols import (
     PasswordHasher,
     QuotaPolicy,
     Storage,
+    Transaction,
 )
 from blunder_tutor.auth.core.types import (
     CREDENTIALS_PROVIDER_NAME,
@@ -114,16 +115,16 @@ class AuthService:
         user_id = make_user_id()
         now = now_iso()
         try:
-            async with self._storage.transaction() as conn:
+            async with self._storage.transaction() as txn:
                 # `count()` runs inside the open `BEGIN IMMEDIATE` on the same
                 # connection, so concurrent signups serialize and the cap is a DB
                 # invariant.
                 count = await self._users.count()
                 if not self._quota.allow_signup(count):
                     raise UserCapReachedError()
-                await self._invite_policy.consume(conn, invite_code, count)
+                await self._invite_policy.consume(txn, invite_code, count)
                 await self._insert_user_with_credential(
-                    conn,
+                    txn,
                     user_id=user_id,
                     username=username,
                     email=email,
@@ -236,7 +237,7 @@ class AuthService:
 
     async def _insert_user_with_credential(
         self,
-        conn,
+        txn: Transaction,
         *,
         user_id: UserId,
         username: Username,
@@ -245,14 +246,14 @@ class AuthService:
         now: str,
     ) -> None:
         await self._users.insert_in_transaction(
-            conn,
+            txn,
             user_id=user_id,
             username=username,
             email=email,
             created_at=now,
         )
         await self._identities.insert_in_transaction(
-            conn,
+            txn,
             identity_id=make_identity_id(),
             user_id=user_id,
             provider=CREDENTIALS_PROVIDER_NAME,

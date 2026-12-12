@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import MagicMock
 
 import chess
 import chess.pgn
+
+from blunder_tutor.events.event_types import Event, EventType
+from blunder_tutor.utils.time import now_iso
 
 
 def make_blunder(
@@ -69,3 +73,7 @@ def make_mock_game(
     mock_game.board.side_effect = lambda: chess.Board()
     mock_game.mainline_moves.return_value = STANDARD_MOVES[:n_moves]
     return mock_game
+
+
+def make_event(event_type: EventType, data: dict[str, Any]) -> Event:
+    return Event(type=event_type, data=data, timestamp=now_iso())

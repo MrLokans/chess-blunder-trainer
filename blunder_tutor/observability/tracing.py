@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Any
 
@@ -26,7 +26,7 @@ class Span:
 
 
 @contextmanager
-def start_span(name: str, op: str | None = None) -> Iterator[Span]:
+def start_span(name: str, op: str | None = None) -> Generator[Span]:
     if not sentry_init.active:
         yield Span(None)
         return

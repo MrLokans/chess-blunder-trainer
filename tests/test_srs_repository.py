@@ -13,7 +13,7 @@ NOW_ISO = NOW.isoformat()
 def _card(game_id: str = "g1", ply: int = 10, **overrides: object) -> SrsCard:
     base = enroll(game_id, ply, NOW - timedelta(days=2))
     if overrides:
-        return replace(base, **overrides)  # type: ignore[arg-type]
+        return replace(base, **overrides)
     return base
 
 

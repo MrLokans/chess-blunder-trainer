@@ -323,7 +323,7 @@ class TestDeleteRaceGuard:
         shutil.rmtree(user_dir)
 
         event_bus: EventBus = credentials_app.state.event_bus
-        evt = JobExecutionRequestEvent.create(
+        evt = JobExecutionRequestEvent.create_execution_request(
             job_id="ghost-job-id",
             job_type="sync",
             user_id=UserId(user_id_str),

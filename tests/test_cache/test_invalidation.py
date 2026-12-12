@@ -9,13 +9,13 @@ from blunder_tutor.cache.invalidation import CacheInvalidator
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import (
     EloRatingEvent,
-    Event,
     EventType,
     JobEvent,
     StatsEvent,
     TrainingEvent,
     TrapsEvent,
 )
+from tests.helpers.factories import make_event
 
 
 class _RaiseOnceBackend(InMemoryCacheBackend):
@@ -132,7 +132,7 @@ class TestCacheInvalidator:
     ):
         await cache.set("k1", "v1", tags={"stats:alice"})
         await cache.set("k2", "v2", tags={"stats:default"})
-        event = Event.create(EventType.STATS_UPDATED, {"trigger": "job_completed"})
+        event = make_event(EventType.STATS_UPDATED, {"trigger": "job_completed"})
         await self._start_and_publish(invalidator, event_bus, event)
         assert await cache.get("k1") == "v1"
         assert await cache.get("k2") == "v2"
