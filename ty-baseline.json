@@ -9,50 +9,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/i18n/manager.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 28,
-        "endColumn": 33,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/web/app.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 37,
-        "endColumn": 41,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/web/config.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 37,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 12,
-        "endColumn": 34,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/web/middleware.py": [
-      {
-        "rule": "invalid-explicit-return",
-        "startColumn": 19,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-explicit-return",
-        "startColumn": 19,
-        "endColumn": 34,
-        "lineCount": 1
-      }
-    ],
     "scripts/profile_bulk_analysis.py": [
       {
         "rule": "missing-attribute",
