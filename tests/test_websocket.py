@@ -287,8 +287,8 @@ class TestJobEventScoping:
         cm = ConnectionManager(event_bus=MagicMock())
         alice_ws = _make_ws()
         bob_ws = _make_ws()
-        alice = await cm.connect(alice_ws, user_id="alice")
-        bob = await cm.connect(bob_ws, user_id="bob")
+        alice = await cm.connect(alice_ws, user_id=UserId("alice"))
+        bob = await cm.connect(bob_ws, user_id=UserId("bob"))
         job_types = [
             EventType.JOB_STATUS_CHANGED.value,
             EventType.JOB_PROGRESS_UPDATED.value,

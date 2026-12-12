@@ -17,6 +17,7 @@ from blunder_tutor.auth import (
     SessionConfig,
     SqliteStorage,
     Storage,
+    UserId,
     ValidationRules,
 )
 from blunder_tutor.web.auth_hooks import (
@@ -60,6 +61,7 @@ def build_test_auth_service(
 #: (12), cutting ~84% of auth-suite CPU. Production `BcryptHasher`
 #: instances pass no `cost` and inherit the library default.
 TEST_BCRYPT_COST = 4
+TEST_USER_ID = UserId("testuser")
 
 
 def _build_auth_service(

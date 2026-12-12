@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from blunder_tutor.auth import UserId
 from blunder_tutor.background import executor as executor_module
 from blunder_tutor.background.executor import JobExecutor
 from tests.helpers.observability import FacadeCallRecorder, patch_facade
@@ -48,7 +49,7 @@ class TestJobInstrumentation:
         await executor._execute_job(
             job_id="job-123",
             job_type=_TEST_JOB_KIND,
-            user_id="user-1",
+            user_id=UserId("user-1"),
             kwargs={},
         )
 
@@ -79,7 +80,7 @@ class TestJobInstrumentation:
             await executor._execute_job(
                 job_id="job-456",
                 job_type=_TEST_JOB_KIND,
-                user_id="user-2",
+                user_id=UserId("user-2"),
                 kwargs={},
             )
 
@@ -108,7 +109,7 @@ class TestJobInstrumentation:
             await executor._execute_job(
                 job_id="job-789",
                 job_type=_TEST_JOB_KIND,
-                user_id="user-3",
+                user_id=UserId("user-3"),
                 kwargs={},
             )
 
@@ -132,7 +133,7 @@ class TestJobInstrumentation:
         await executor._execute_job(
             job_id="abc-correlation",
             job_type=_TEST_JOB_KIND,
-            user_id="user-with-id",
+            user_id=UserId("user-with-id"),
             kwargs={},
         )
 

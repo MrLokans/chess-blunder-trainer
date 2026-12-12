@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from blunder_tutor.auth import (
+    CREDENTIALS_PROVIDER_NAME,
     AuthDb,
     BcryptHasher,
     CredentialsProvider,
@@ -41,7 +42,7 @@ async def _seed_user(
     await identities.insert(
         identity_id=make_identity_id(),
         user_id=uid,
-        provider="credentials",
+        provider=CREDENTIALS_PROVIDER_NAME,
         provider_subject=username,
         credential=_cheap_hash(password),
     )
@@ -117,7 +118,7 @@ class TestCredentialsProvider:
         await identities.insert(
             identity_id=make_identity_id(),
             user_id=uid,
-            provider="credentials",
+            provider=CREDENTIALS_PROVIDER_NAME,
             provider_subject="oauthonly",
             credential=None,
         )

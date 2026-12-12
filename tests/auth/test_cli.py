@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from blunder_tutor.auth import (
+    CREDENTIALS_PROVIDER_NAME,
     AuthDb,
     AuthService,
     SqliteStorage,
@@ -80,14 +81,14 @@ class TestResetPassword:
 
         assert (
             await service.authenticate(
-                "credentials",
+                CREDENTIALS_PROVIDER_NAME,
                 {"username": "alice", "password": "new-password-xyz"},
             )
             is not None
         )
         assert (
             await service.authenticate(
-                "credentials",
+                CREDENTIALS_PROVIDER_NAME,
                 {"username": "alice", "password": "password123"},
             )
             is None
@@ -191,7 +192,7 @@ class TestDeleteUser:
         assert not user_dir.exists()
         assert (
             await service.authenticate(
-                "credentials",
+                CREDENTIALS_PROVIDER_NAME,
                 {"username": "alice", "password": "password123"},
             )
             is None
