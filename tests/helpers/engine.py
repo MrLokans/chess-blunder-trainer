@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Generator
 from contextlib import contextmanager
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, create_autospec, patch
 
 import chess
 import chess.engine
@@ -29,6 +30,19 @@ def create_mock_engine() -> tuple[MagicMock, MagicMock]:
     mock_engine.returncode = rc_future
     mock_transport = MagicMock()
     return mock_transport, mock_engine
+
+
+def make_pool_engine() -> MagicMock:
+    # Autospecced so calling a method the real protocol lacks fails the test
+    # instead of passing silently (it once hid a non-existent `engine.kill()`).
+    engine = create_autospec(chess.engine.UciProtocol, instance=True)
+    engine.transport = create_autospec(asyncio.SubprocessTransport, instance=True)
+    engine.options = {
+        "Threads": MagicMock(default=1, min=1, max=512),
+        "Hash": MagicMock(default=16, min=1, max=33554432),
+    }
+    engine.returncode = asyncio.Future()
+    return engine
 
 
 @contextmanager

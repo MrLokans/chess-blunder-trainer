@@ -8,26 +8,14 @@ not exercise sentry_sdk semantics — Phase 1 already covers facade dispatch.
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from blunder_tutor.analysis import engine_pool
 from blunder_tutor.analysis.engine_pool import EnginePool
+from tests.helpers.engine import make_pool_engine
 from tests.helpers.observability import FacadeCallRecorder, patch_facade
-
-
-def _make_mock_engine() -> AsyncMock:
-    engine = AsyncMock()
-    engine.quit = AsyncMock()
-    engine.configure = AsyncMock()
-    engine.kill = MagicMock()
-    engine.options = {
-        "Threads": MagicMock(default=1),
-        "Hash": MagicMock(default=16),
-    }
-    engine.returncode = asyncio.Future()
-    return engine
 
 
 @pytest.fixture
@@ -35,7 +23,7 @@ def mock_popen_uci():
     with patch("blunder_tutor.analysis.engine_pool.chess.engine.popen_uci") as mock:
 
         async def create_engine(_path: str):
-            return MagicMock(), _make_mock_engine()
+            return MagicMock(), make_pool_engine()
 
         mock.side_effect = create_engine
         yield mock

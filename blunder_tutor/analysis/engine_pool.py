@@ -146,10 +146,9 @@ class EnginePool:
     ) -> chess.engine.UciProtocol:
         if engine in self._engines:
             self._engines.remove(engine)
-        try:
-            engine.kill()
-        except Exception:
-            logger.debug("Engine kill error", exc_info=True)
+        # A hung engine won't answer `quit`; closing the transport kills the process.
+        if engine.transport is not None:
+            engine.transport.close()
         return await self._spawn_engine()
 
     async def _worker(self, engine: chess.engine.UciProtocol) -> None:
