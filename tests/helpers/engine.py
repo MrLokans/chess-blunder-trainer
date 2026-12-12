@@ -39,8 +39,8 @@ def make_pool_engine() -> MagicMock:
     engine = create_autospec(chess.engine.UciProtocol, instance=True)
     transport = create_autospec(asyncio.SubprocessTransport, instance=True)
     transport.is_closing.return_value = False
-    transport.close.side_effect = lambda: setattr(
-        transport.is_closing, "return_value", True
+    transport.close.side_effect = lambda: transport.is_closing.configure_mock(
+        return_value=True
     )
     engine.transport = transport
     engine.options = {

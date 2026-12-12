@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import asyncio
-import types
 
 import pytest
-from fastapi import Request
+from fastapi import FastAPI, Request
 
 from blunder_tutor.auth import UserContext, UserId, Username
 from blunder_tutor.cache.backend import InMemoryCacheBackend
@@ -25,7 +24,8 @@ _OTHER_SCOPE = "22222222-2222-2222-2222-222222222222"
 
 
 def _make_request(scope: str, backend: InMemoryCacheBackend) -> Request:
-    app = types.SimpleNamespace(state=types.SimpleNamespace(cache=backend))
+    app = FastAPI()
+    app.state.cache = backend
     request = Request(
         {
             "type": "http",
