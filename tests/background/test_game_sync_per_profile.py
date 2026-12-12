@@ -271,13 +271,21 @@ class TestSyncPerProfile:
         rows = _read_game_rows(db_path)
         assert rows == [("g-sync", "lichess", "alice", target.id)]
 
-    async def test_stopped_while_pending_skips_fetch_and_auto_analysis(
+    async def test_stopped_while_pending_skips_fetch(
         self,
         profile_repo: SqliteProfileRepository,
         settings_repo: SettingsRepository,
         game_repo: GameRepository,
         job_service: JobService,
+        monkeypatch: pytest.MonkeyPatch,
     ):
+        async def _fetch_should_not_be_called(*_args, **_kwargs):
+            raise AssertionError("fetcher invoked for a job stopped while pending")
+
+        monkeypatch.setattr(
+            "blunder_tutor.background.jobs.sync_games.lichess.fetch",
+            _fetch_should_not_be_called,
+        )
         profile = await profile_repo.create("lichess", "alice", make_primary=True)
         job_id = await job_service.create_job(job_type=JOB_TYPE_SYNC)
         await job_service.update_job_status(job_id, JOB_STATUS_FAILED, "Cancelled")
