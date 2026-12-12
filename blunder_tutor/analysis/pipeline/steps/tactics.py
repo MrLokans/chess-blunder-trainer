@@ -12,6 +12,8 @@ from blunder_tutor.analysis.tactics import (
     PATTERN_LABELS,
     classify_blunder_tactics,
 )
+from blunder_tutor.constants import CLASSIFICATION_BLUNDER
+from blunder_tutor.repositories.analysis import AnalyzedMove
 
 if TYPE_CHECKING:
     from blunder_tutor.analysis.pipeline.context import StepContext
@@ -45,7 +47,7 @@ class TacticsClassifyStep(AnalysisStep):
         )
 
 
-def _scan_blunders(game: chess.pgn.Game, moves: list[dict]) -> list[dict]:
+def _scan_blunders(game: chess.pgn.Game, moves: list[AnalyzedMove]) -> list[dict]:
     tactics_data: list[dict] = []
     board = game.board()
     move_iter = iter(game.mainline_moves())
@@ -58,7 +60,7 @@ def _scan_blunders(game: chess.pgn.Game, moves: list[dict]) -> list[dict]:
 
         board_before = board.copy()
 
-        if move_data["classification"] == 3:
+        if move_data.classification == CLASSIFICATION_BLUNDER:
             tactics_data.append(_classify_blunder_at(board_before, move, move_data))
 
         board.push(move)
@@ -67,9 +69,9 @@ def _scan_blunders(game: chess.pgn.Game, moves: list[dict]) -> list[dict]:
 
 
 def _classify_blunder_at(
-    board_before: chess.Board, move: chess.Move, move_data: dict
+    board_before: chess.Board, move: chess.Move, move_data: AnalyzedMove
 ) -> dict:
-    best_move_uci = move_data.get("best_move_uci")
+    best_move_uci = move_data.best_move_uci
     best_move: chess.Move | None = None
     if best_move_uci:
         with contextlib.suppress(ValueError):
@@ -77,7 +79,7 @@ def _classify_blunder_at(
 
     result = classify_blunder_tactics(board_before, move, best_move)
     return {
-        "ply": move_data["ply"],
+        "ply": move_data.ply,
         "primary_pattern": result.primary_pattern.value,
         "primary_pattern_name": result.primary_pattern_name,
         "blunder_reason": result.blunder_reason,

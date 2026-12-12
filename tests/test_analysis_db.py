@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 from blunder_tutor.migrations import run_migrations
+from tests.helpers.factories import make_analyzed_move
 
 
 class TestEnsureSchema:
@@ -42,30 +43,30 @@ class TestAnalysisExists:
 class TestWriteAnalysis:
     async def test_write_basic_analysis(self, analysis_repo):
         moves = [
-            {
-                "ply": 1,
-                "move_number": 1,
-                "player": "white",
-                "uci": "e2e4",
-                "san": "e4",
-                "eval_before": 20,
-                "eval_after": 30,
-                "delta": -10,
-                "cp_loss": 0,
-                "classification": 0,
-            },
-            {
-                "ply": 2,
-                "move_number": 1,
-                "player": "black",
-                "uci": "e7e5",
-                "san": "e5",
-                "eval_before": -30,
-                "eval_after": 50,
-                "delta": -80,
-                "cp_loss": 80,
-                "classification": 1,
-            },
+            make_analyzed_move(
+                1,
+                move_number=1,
+                player=0,
+                uci="e2e4",
+                san="e4",
+                eval_before=20,
+                eval_after=30,
+                delta=-10,
+                cp_loss=0,
+                classification=0,
+            ),
+            make_analyzed_move(
+                2,
+                move_number=1,
+                player=1,
+                uci="e7e5",
+                san="e5",
+                eval_before=-30,
+                eval_after=50,
+                delta=-80,
+                cp_loss=80,
+                classification=1,
+            ),
         ]
 
         await analysis_repo.write_analysis(
@@ -82,33 +83,33 @@ class TestWriteAnalysis:
 
     async def test_write_replaces_existing(self, analysis_repo):
         moves1 = [
-            {
-                "ply": 1,
-                "move_number": 1,
-                "player": "white",
-                "uci": "e2e4",
-                "san": "e4",
-                "eval_before": 20,
-                "eval_after": 30,
-                "delta": -10,
-                "cp_loss": 0,
-                "classification": 0,
-            }
+            make_analyzed_move(
+                1,
+                move_number=1,
+                player=0,
+                uci="e2e4",
+                san="e4",
+                eval_before=20,
+                eval_after=30,
+                delta=-10,
+                cp_loss=0,
+                classification=0,
+            )
         ]
 
         moves2 = [
-            {
-                "ply": 1,
-                "move_number": 1,
-                "player": "white",
-                "uci": "d2d4",
-                "san": "d4",
-                "eval_before": 20,
-                "eval_after": 30,
-                "delta": -10,
-                "cp_loss": 0,
-                "classification": 0,
-            }
+            make_analyzed_move(
+                1,
+                move_number=1,
+                player=0,
+                uci="d2d4",
+                san="d4",
+                eval_before=20,
+                eval_after=30,
+                delta=-10,
+                cp_loss=0,
+                classification=0,
+            )
         ]
 
         await analysis_repo.write_analysis(
@@ -142,30 +143,30 @@ class TestWriteAnalysis:
 class TestFetchGameMoves:
     async def test_fetch_game_moves(self, analysis_repo):
         moves = [
-            {
-                "ply": 1,
-                "move_number": 1,
-                "player": "white",
-                "uci": "e2e4",
-                "san": "e4",
-                "eval_before": 20,
-                "eval_after": 30,
-                "delta": -10,
-                "cp_loss": 0,
-                "classification": 0,
-            },
-            {
-                "ply": 2,
-                "move_number": 1,
-                "player": "black",
-                "uci": "e7e5",
-                "san": "e5",
-                "eval_before": -30,
-                "eval_after": -20,
-                "delta": -10,
-                "cp_loss": 0,
-                "classification": 0,
-            },
+            make_analyzed_move(
+                1,
+                move_number=1,
+                player=0,
+                uci="e2e4",
+                san="e4",
+                eval_before=20,
+                eval_after=30,
+                delta=-10,
+                cp_loss=0,
+                classification=0,
+            ),
+            make_analyzed_move(
+                2,
+                move_number=1,
+                player=1,
+                uci="e7e5",
+                san="e5",
+                eval_before=-30,
+                eval_after=-20,
+                delta=-10,
+                cp_loss=0,
+                classification=0,
+            ),
         ]
 
         await analysis_repo.write_analysis(

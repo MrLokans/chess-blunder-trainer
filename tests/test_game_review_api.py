@@ -4,6 +4,8 @@ from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 
+from tests.helpers.factories import make_analyzed_move
+
 
 def test_review_endpoint_game_not_found(app: TestClient) -> None:
     resp = app.get("/api/games/nonexistent/review")
@@ -77,32 +79,32 @@ async def test_review_returns_analyzed_moves_with_labels(
         time_limit=1.0,
         thresholds={"inaccuracy": 50, "mistake": 100, "blunder": 200},
         moves=[
-            {
-                "ply": 1,
-                "move_number": 1,
-                "player": "white",
-                "uci": "e2e4",
-                "san": "e4",
-                "eval_before": 20,
-                "eval_after": 30,
-                "delta": 10,
-                "cp_loss": 0,
-                "classification": 0,
-            },
-            {
-                "ply": 2,
-                "move_number": 1,
-                "player": "black",
-                "uci": "e7e5",
-                "san": "e5",
-                "eval_before": 30,
-                "eval_after": -250,
-                "delta": -280,
-                "cp_loss": 280,
-                "classification": 3,
-                "best_move_uci": "d7d5",
-                "best_move_san": "d5",
-            },
+            make_analyzed_move(
+                1,
+                move_number=1,
+                player=0,
+                uci="e2e4",
+                san="e4",
+                eval_before=20,
+                eval_after=30,
+                delta=10,
+                cp_loss=0,
+                classification=0,
+            ),
+            make_analyzed_move(
+                2,
+                move_number=1,
+                player=1,
+                uci="e7e5",
+                san="e5",
+                eval_before=30,
+                eval_after=-250,
+                delta=-280,
+                cp_loss=280,
+                classification=3,
+                best_move_uci="d7d5",
+                best_move_san="d5",
+            ),
         ],
     )
 
@@ -192,18 +194,18 @@ async def test_review_falls_back_to_uci_when_san_missing(
         time_limit=1.0,
         thresholds={"inaccuracy": 50, "mistake": 100, "blunder": 200},
         moves=[
-            {
-                "ply": 1,
-                "move_number": 1,
-                "player": "white",
-                "uci": "e2e4",
-                "san": None,
-                "eval_before": 20,
-                "eval_after": 30,
-                "delta": 10,
-                "cp_loss": 0,
-                "classification": 0,
-            },
+            make_analyzed_move(
+                1,
+                move_number=1,
+                player=0,
+                uci="e2e4",
+                san=None,
+                eval_before=20,
+                eval_after=30,
+                delta=10,
+                cp_loss=0,
+                classification=0,
+            ),
         ],
     )
 

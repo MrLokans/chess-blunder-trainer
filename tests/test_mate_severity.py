@@ -42,7 +42,7 @@ class TestCpLossCapping:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["cp_loss"] == 300
+        assert result.data["moves"][0].cp_loss == 300
 
     async def test_cp_loss_capped_at_max(self):
         move = make_move_eval(
@@ -53,14 +53,14 @@ class TestCpLossCapping:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["cp_loss"] == MAX_CP_LOSS
+        assert result.data["moves"][0].cp_loss == MAX_CP_LOSS
 
     async def test_large_non_mate_loss_also_capped(self):
         move = make_move_eval(eval_before=5000, eval_after=-5000)
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["cp_loss"] == MAX_CP_LOSS
+        assert result.data["moves"][0].cp_loss == MAX_CP_LOSS
 
 
 class TestMissedMateDepth:
@@ -69,7 +69,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["missed_mate_depth"] is None
+        assert result.data["moves"][0].missed_mate_depth is None
 
     async def test_mate_before_records_depth(self):
         move = make_move_eval(
@@ -80,7 +80,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["missed_mate_depth"] == 3
+        assert result.data["moves"][0].missed_mate_depth == 3
 
     async def test_negative_mate_not_recorded(self):
         move = make_move_eval(
@@ -91,7 +91,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["missed_mate_depth"] is None
+        assert result.data["moves"][0].missed_mate_depth is None
 
     async def test_checkmate_delivered_no_missed_mate(self):
         move = make_move_eval(
@@ -103,8 +103,8 @@ class TestMissedMateDepth:
         step = MoveQualityStep()
         result = await step.execute(ctx)
         # Checkmate was delivered — not a missed mate
-        assert result.data["moves"][0]["missed_mate_depth"] is None
-        assert result.data["moves"][0]["cp_loss"] == 0
+        assert result.data["moves"][0].missed_mate_depth is None
+        assert result.data["moves"][0].cp_loss == 0
 
 
 class TestMateLostClassification:
@@ -126,8 +126,8 @@ class TestMateLostClassification:
         step = MoveQualityStep()
         result = await step.execute(ctx)
         m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("blunder")
-        assert m["missed_mate_depth"] == 2
+        assert m.classification == class_to_int("blunder")
+        assert m.missed_mate_depth == 2
 
     async def test_mate_lost_still_crushing_is_inaccuracy(self):
         move = make_move_eval(
@@ -139,7 +139,7 @@ class TestMateLostClassification:
         step = MoveQualityStep()
         result = await step.execute(ctx)
         m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("inaccuracy")
+        assert m.classification == class_to_int("inaccuracy")
 
     async def test_mate_lost_still_winning_is_mistake(self):
         move = make_move_eval(
@@ -151,7 +151,7 @@ class TestMateLostClassification:
         step = MoveQualityStep()
         result = await step.execute(ctx)
         m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("mistake")
+        assert m.classification == class_to_int("mistake")
 
     async def test_mate_lost_to_equal_is_blunder(self):
         move = make_move_eval(
@@ -163,7 +163,7 @@ class TestMateLostClassification:
         step = MoveQualityStep()
         result = await step.execute(ctx)
         m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("blunder")
+        assert m.classification == class_to_int("blunder")
 
 
 class TestFilteringWithMateDepth:

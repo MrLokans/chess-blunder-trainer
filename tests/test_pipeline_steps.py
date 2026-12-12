@@ -20,6 +20,8 @@ from blunder_tutor.constants import (
     MATE_SCORE_ANALYSIS,
     MATE_THRESHOLD,
 )
+from blunder_tutor.repositories.analysis import AnalyzedMove
+from tests.helpers.factories import make_analyzed_move
 
 
 def _make_score_mock(*, is_mate: bool, mate: int | None = None) -> MagicMock:
@@ -205,9 +207,9 @@ class TestMoveQualityStep:
         assert "moves" in result.data
         moves = result.data["moves"]
         assert len(moves) == 1
-        assert moves[0]["ply"] == 1
-        assert "cp_loss" in moves[0]
-        assert "classification" in moves[0]
+        assert moves[0].ply == 1
+        assert moves[0].cp_loss == 5
+        assert moves[0].classification == CLASSIFICATION_NORMAL
 
     async def test_execute_classifies_mate_created(self, mock_context):
         move_eval = _make_move_eval(
@@ -226,7 +228,7 @@ class TestMoveQualityStep:
 
         assert result.success is True
         # eval_before=200 ≥ -700 → BLUNDER per _classify_mate_created.
-        assert result.data["moves"][0]["classification"] == CLASSIFICATION_BLUNDER
+        assert result.data["moves"][0].classification == CLASSIFICATION_BLUNDER
 
     async def test_execute_classifies_mate_delayed(self, mock_context):
         move_eval = _make_move_eval(
@@ -246,9 +248,9 @@ class TestMoveQualityStep:
         assert result.success is True
         moves = result.data["moves"]
         # has_winning_mate_before AND has_losing_mate_after → mate_delayed → BLUNDER.
-        assert moves[0]["classification"] == CLASSIFICATION_BLUNDER
+        assert moves[0].classification == CLASSIFICATION_BLUNDER
         # has_winning_mate_before sets missed_mate_depth.
-        assert moves[0]["missed_mate_depth"] == 5
+        assert moves[0].missed_mate_depth == 5
 
     async def test_execute_records_checkmate_delivered_as_good(self, mock_context):
         move_eval = _make_move_eval(
@@ -267,8 +269,8 @@ class TestMoveQualityStep:
 
         assert result.success is True
         moves = result.data["moves"]
-        assert moves[0]["cp_loss"] == 0
-        assert moves[0]["classification"] == CLASSIFICATION_NORMAL
+        assert moves[0].cp_loss == 0
+        assert moves[0].classification == CLASSIFICATION_NORMAL
 
     async def test_execute_difficulty_none_when_board_missing(self, mock_context):
         move_eval = _make_move_eval(
@@ -286,7 +288,7 @@ class TestMoveQualityStep:
         result = await MoveQualityStep().execute(mock_context)
 
         assert result.success is True
-        assert result.data["moves"][0]["difficulty"] is None
+        assert result.data["moves"][0].difficulty is None
 
 
 class TestTacticsClassifyStep:
@@ -299,12 +301,10 @@ class TestTacticsClassifyStep:
         result.allowed_tactic = None
         return result
 
-    def _move_data(self, ply: int, classification: int) -> dict:
-        return {
-            "ply": ply,
-            "classification": classification,
-            "best_move_uci": "e2e4",
-        }
+    def _move_data(self, ply: int, classification: int) -> AnalyzedMove:
+        return make_analyzed_move(
+            ply, classification=classification, best_move_uci="e2e4"
+        )
 
     async def test_execute_fails_without_move_quality(self, mock_context):
         step = TacticsClassifyStep()

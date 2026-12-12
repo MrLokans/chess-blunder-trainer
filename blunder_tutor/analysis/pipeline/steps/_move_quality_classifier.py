@@ -8,6 +8,7 @@ import chess.engine
 
 from blunder_tutor.analysis.thresholds import winning_chances
 from blunder_tutor.constants import MATE_SCORE_ANALYSIS, MATE_THRESHOLD, MAX_CP_LOSS
+from blunder_tutor.repositories.analysis import AnalyzedMove
 
 if TYPE_CHECKING:
     from blunder_tutor.analysis.thresholds import Thresholds
@@ -129,22 +130,22 @@ def build_move_record(
     move_data: dict[str, Any],
     classification: MoveClassification,
     difficulty: int | None,
-) -> dict[str, Any]:
-    return {
-        "ply": move_data["ply"],
-        "move_number": move_data["move_number"],
-        "player": move_data["player"],
-        "uci": move_data["uci"],
-        "san": move_data["san"],
-        "eval_before": move_data["eval_before"],
-        "eval_after": move_data["eval_after"],
-        "delta": classification.delta,
-        "cp_loss": classification.cp_loss,
-        "classification": class_to_int(classification.label),
-        "best_move_uci": move_data["best_move_uci"],
-        "best_move_san": move_data["best_move_san"],
-        "best_line": move_data["best_line"],
-        "best_move_eval": move_data["best_move_eval"],
-        "difficulty": difficulty,
-        "missed_mate_depth": classification.missed_mate_depth,
-    }
+) -> AnalyzedMove:
+    return AnalyzedMove(
+        ply=move_data["ply"],
+        move_number=move_data["move_number"],
+        player=0 if move_data["player"] == "white" else 1,
+        uci=move_data["uci"],
+        san=move_data["san"],
+        eval_before=move_data["eval_before"],
+        eval_after=move_data["eval_after"],
+        delta=classification.delta,
+        cp_loss=classification.cp_loss,
+        classification=class_to_int(classification.label),
+        best_move_uci=move_data["best_move_uci"],
+        best_move_san=move_data["best_move_san"],
+        best_line=move_data["best_line"],
+        best_move_eval=move_data["best_move_eval"],
+        difficulty=difficulty,
+        missed_mate_depth=classification.missed_mate_depth,
+    )

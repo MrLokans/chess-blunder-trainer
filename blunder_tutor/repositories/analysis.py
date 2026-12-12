@@ -41,6 +41,29 @@ class MoveAnalysis:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
+class AnalyzedMove:
+    ply: int
+    move_number: int
+    player: int
+    uci: str
+    san: str | None
+    eval_before: int
+    eval_after: int
+    delta: int
+    cp_loss: int
+    classification: int
+    best_move_uci: str | None
+    best_move_san: str | None
+    best_line: str | None
+    best_move_eval: int | None
+    difficulty: int | None
+    missed_mate_depth: int | None
+    game_phase: int | None = None
+    tactical_pattern: int | None = None
+    tactical_reason: str | None = None
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
 class GameMove:
     ply: int
     move_number: int
@@ -87,7 +110,7 @@ class AnalysisRepository(BaseDbRepository):
         depth: int | None,
         time_limit: float | None,
         thresholds: dict[str, int],
-        moves: Iterable[dict[str, object]],
+        moves: Iterable[AnalyzedMove],
         eco_code: str | None = None,
         eco_name: str | None = None,
     ) -> None:
@@ -129,25 +152,25 @@ class AnalysisRepository(BaseDbRepository):
                 [
                     (
                         game_id,
-                        int(move["ply"]),
-                        int(move["move_number"]),
-                        0 if move["player"] == "white" else 1,
-                        str(move["uci"]),
-                        move.get("san"),
-                        int(move["eval_before"]),
-                        int(move["eval_after"]),
-                        int(move["delta"]),
-                        int(move["cp_loss"]),
-                        int(move["classification"]),
-                        move.get("best_move_uci"),
-                        move.get("best_move_san"),
-                        move.get("best_line"),
-                        move.get("best_move_eval"),
-                        move.get("game_phase"),
-                        move.get("tactical_pattern"),
-                        move.get("tactical_reason"),
-                        move.get("difficulty"),
-                        move.get("missed_mate_depth"),
+                        move.ply,
+                        move.move_number,
+                        move.player,
+                        move.uci,
+                        move.san,
+                        move.eval_before,
+                        move.eval_after,
+                        move.delta,
+                        move.cp_loss,
+                        move.classification,
+                        move.best_move_uci,
+                        move.best_move_san,
+                        move.best_line,
+                        move.best_move_eval,
+                        move.game_phase,
+                        move.tactical_pattern,
+                        move.tactical_reason,
+                        move.difficulty,
+                        move.missed_mate_depth,
                     )
                     for move in moves
                 ],

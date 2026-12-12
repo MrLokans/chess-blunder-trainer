@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from blunder_tutor.analysis.pipeline.context import StepResult
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
+from blunder_tutor.repositories.analysis import AnalyzedMove
 
 if TYPE_CHECKING:
     from blunder_tutor.analysis.pipeline.context import StepContext
@@ -38,24 +40,21 @@ class WriteAnalysisStep(AnalysisStep):
                 error="phase step not completed",
             )
 
-        moves = move_quality_result.data.get("moves", [])
+        moves: list[AnalyzedMove] = move_quality_result.data.get("moves", [])
         phases = {p["ply"]: p["phase"] for p in phase_result.data.get("phases", [])}  # noqa: WPS226 — `ply` is the dict-key projection across phases/tactics/moves; renaming would obscure the join.
 
         tactics_result = ctx.get_step_result("tactics")
-        tactics_map = {}
+        tactics_map: dict[int, tuple[int, str]] = {}
         if tactics_result and tactics_result.success:
             for t in tactics_result.data.get("tactics", []):
-                tactics_map[t["ply"]] = {
-                    "tactical_pattern": t.get("primary_pattern"),
-                    "tactical_reason": t.get("blunder_reason"),
-                }
+                tactics_map[t["ply"]] = (t["primary_pattern"], t["blunder_reason"])
 
-        for move in moves:
-            move["game_phase"] = phases.get(move["ply"])
-            tactic = tactics_map.get(move["ply"])
-            if tactic is not None:
-                move["tactical_pattern"] = tactic["tactical_pattern"]
-                move["tactical_reason"] = tactic["tactical_reason"]
+        moves = [
+            _with_phase_and_tactic(
+                move, phases.get(move.ply), tactics_map.get(move.ply)
+            )
+            for move in moves
+        ]
 
         eco_code = None
         eco_name = None
@@ -86,3 +85,14 @@ class WriteAnalysisStep(AnalysisStep):
             success=True,
             data={"moves_written": len(moves)},
         )
+
+
+def _with_phase_and_tactic(
+    move: AnalyzedMove, phase: int | None, tactic: tuple[int, str] | None
+) -> AnalyzedMove:
+    if tactic is None:
+        return dataclasses.replace(move, game_phase=phase)
+    pattern, reason = tactic
+    return dataclasses.replace(
+        move, game_phase=phase, tactical_pattern=pattern, tactical_reason=reason
+    )
