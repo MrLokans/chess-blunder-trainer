@@ -8,6 +8,7 @@ import pytest
 
 from blunder_tutor.analysis.pipeline.context import StepContext, StepResult
 from blunder_tutor.analysis.pipeline.executor import PipelineExecutor
+from blunder_tutor.analysis.pipeline.outputs import EcoOutput
 from blunder_tutor.analysis.pipeline.pipeline import (
     AnalysisPipeline,
     PipelineConfig,
@@ -373,13 +374,14 @@ class TestStepContext:
             thresholds=Thresholds(),
         )
 
-        result = StepResult(step_id="test_step", success=True, data={"key": "value"})
+        output = EcoOutput(eco_code="C20", eco_name="King's Pawn Game")
+        result = StepResult(step_id="test_step", success=True, output=output)
         ctx.add_step_result(result)
 
         retrieved = ctx.get_step_result("test_step")
         assert retrieved is not None
         assert retrieved.success is True
-        assert retrieved.data["key"] == "value"
+        assert retrieved.output_as(EcoOutput) == output
 
     def test_get_missing_step_result(self):
         ctx = StepContext(

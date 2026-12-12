@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import chess
 
 from blunder_tutor.analysis.pipeline.context import StepResult
+from blunder_tutor.analysis.pipeline.outputs import MoveQualityOutput, StockfishOutput
 from blunder_tutor.analysis.pipeline.steps._move_quality_classifier import (
     build_move_record,
     class_to_int,
@@ -85,17 +85,6 @@ def compute_difficulty(
     return min(score, 100)
 
 
-def _difficulty_for(
-    move_data: dict[str, Any], cp_loss: int, classification: int
-) -> int | None:
-    board = move_data.get("board")
-    if board is None:
-        return None
-    return compute_difficulty(
-        board, move_data["best_move_uci"], cp_loss, classification
-    )
-
-
 class MoveQualityStep(AnalysisStep):
     @property
     def step_id(self) -> str:
@@ -114,21 +103,24 @@ class MoveQualityStep(AnalysisStep):
                 error="Stockfish step not completed",
             )
 
-        moves = [
+        stockfish = stockfish_result.output_as(StockfishOutput)
+        move_evals = stockfish.move_evals if stockfish else ()
+        moves = tuple(
             build_move_record(
                 move_data,
                 classification := classify_move(move_data, ctx.thresholds),
-                _difficulty_for(
-                    move_data,
+                compute_difficulty(
+                    move_data.board,
+                    move_data.best_move_uci,
                     classification.cp_loss,
                     class_to_int(classification.label),
                 ),
             )
-            for move_data in stockfish_result.data.get("move_evals", [])
-        ]
+            for move_data in move_evals
+        )
 
         return StepResult(
             step_id=self.step_id,
             success=True,
-            data={"moves": moves, "analyzed_at": datetime.now(UTC).isoformat()},
+            output=MoveQualityOutput(moves=moves),
         )

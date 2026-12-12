@@ -8,6 +8,7 @@ import chess.engine
 import chess.pgn
 
 from blunder_tutor.analysis.pipeline.context import StepResult
+from blunder_tutor.analysis.pipeline.outputs import MoveEval, StockfishOutput
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
 from blunder_tutor.utils.chess_utils import score_to_cp
 
@@ -49,19 +50,25 @@ def _collect_positions(game: chess.pgn.Game) -> PositionWalk:
     return PositionWalk(positions=positions, moves=moves)
 
 
+@dataclass(frozen=True, slots=True)
+class _BestLine:
+    best_move_uci: str | None
+    best_move_san: str | None
+    best_line: str | None
+    best_move_eval: int | None
+
+
+_NO_BEST_LINE = _BestLine(None, None, None, None)
+
+
 def _pv_summary(
     board: chess.Board,
     info: chess.engine.InfoDict,
     eval_before: int,
-) -> dict:
+) -> _BestLine:
     pv = info.get("pv", [])
     if not pv:
-        return {
-            "best_move_uci": None,
-            "best_move_san": None,
-            "best_line": None,
-            "best_move_eval": None,
-        }
+        return _NO_BEST_LINE
 
     cursor = board.copy()
     line: list[str] = []
@@ -69,12 +76,12 @@ def _pv_summary(
         line.append(cursor.san(pv_move))
         cursor.push(pv_move)
 
-    return {
-        "best_move_uci": pv[0].uci(),
-        "best_move_san": board.san(pv[0]),
-        "best_line": " ".join(line),
-        "best_move_eval": eval_before,
-    }
+    return _BestLine(
+        best_move_uci=pv[0].uci(),
+        best_move_san=board.san(pv[0]),
+        best_line=" ".join(line),
+        best_move_eval=eval_before,
+    )
 
 
 def _eval_after(
@@ -95,7 +102,7 @@ def _build_move_eval(
     walk: PositionWalk,
     infos: list[chess.engine.InfoDict | None],
     idx: int,
-) -> dict:
+) -> MoveEval:
     meta = walk.moves[idx]
     board = walk.positions[idx]
     info_before = infos[idx]
@@ -105,19 +112,22 @@ def _build_move_eval(
         1 if meta.player == chess.WHITE else 2  # noqa: WPS509 — single parenthesized ternary inside arithmetic, no nesting.
     )
     eval_after = _eval_after(walk, infos, idx, meta.player)
-
-    return {
-        "ply": ply,
-        "move_number": meta.move_number,
-        "player": "white" if meta.player == chess.WHITE else "black",
-        "uci": meta.move.uci(),
-        "san": meta.san,
-        "eval_before": eval_before,
-        "eval_after": eval_after,
-        "info_before": info_before,
-        "board": board,
-        **_pv_summary(board, info_before, eval_before),
-    }
+    best = _pv_summary(board, info_before, eval_before)
+    return MoveEval(
+        ply=ply,
+        move_number=meta.move_number,
+        player=meta.player,
+        uci=meta.move.uci(),
+        san=meta.san,
+        eval_before=eval_before,
+        eval_after=eval_after,
+        score_before=info_before["score"],
+        board=board,
+        best_move_uci=best.best_move_uci,
+        best_move_san=best.best_move_san,
+        best_line=best.best_line,
+        best_move_eval=best.best_move_eval,
+    )
 
 
 async def _analyze_game(
@@ -126,7 +136,7 @@ async def _analyze_game(
     engine: chess.engine.UciProtocol,
     limit: chess.engine.Limit,
     info_flags: int,
-) -> list[dict]:
+) -> tuple[MoveEval, ...]:
     walk = _collect_positions(game)
     infos: list[chess.engine.InfoDict | None] = []
     for pos in walk.positions:
@@ -136,7 +146,7 @@ async def _analyze_game(
             infos.append(
                 await engine.analyse(pos, limit, game=game_id, info=info_flags)
             )
-    return [_build_move_eval(walk, infos, idx) for idx in range(len(walk.moves))]
+    return tuple(_build_move_eval(walk, infos, idx) for idx in range(len(walk.moves)))
 
 
 class StockfishAnalysisStep(AnalysisStep):
@@ -168,5 +178,5 @@ class StockfishAnalysisStep(AnalysisStep):
         return StepResult(
             step_id=self.step_id,
             success=True,
-            data={"move_evals": move_evals},
+            output=StockfishOutput(move_evals=move_evals),
         )

@@ -30,11 +30,7 @@ class TrapDetectionStep(AnalysisStep):
 
         game_info = await ctx.game_repo.get_game(ctx.game_id)
         if not game_info:
-            return StepResult(
-                step_id=self.step_id,
-                success=True,
-                data={"matches": [], "reason": "game_info_not_found"},
-            )
+            return StepResult(step_id=self.step_id, success=True)
 
         username = game_info.get("username", "")
         white = game_info.get("white", "")
@@ -45,11 +41,7 @@ class TrapDetectionStep(AnalysisStep):
         elif username and black and str(black).lower() == str(username).lower():
             user_color = chess.BLACK
         else:
-            return StepResult(
-                step_id=self.step_id,
-                success=True,
-                data={"matches": [], "reason": "user_color_unknown"},
-            )
+            return StepResult(step_id=self.step_id, success=True)
 
         matches = trap_db.match_game(board, user_color)
 
@@ -77,17 +69,4 @@ class TrapDetectionStep(AnalysisStep):
                 [m.trap_id for m in matches],
             )
 
-        return StepResult(
-            step_id=self.step_id,
-            success=True,
-            data={
-                "matches": [
-                    {
-                        "trap_id": m.trap_id,
-                        "match_type": m.match_type,
-                        "user_was_victim": m.user_was_victim,
-                    }
-                    for m in matches
-                ]
-            },
-        )
+        return StepResult(step_id=self.step_id, success=True)

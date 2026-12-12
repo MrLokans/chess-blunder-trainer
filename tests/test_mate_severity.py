@@ -19,7 +19,12 @@ from blunder_tutor.constants import (
 from blunder_tutor.repositories.analysis import MoveAnalysis
 from blunder_tutor.trainer import Trainer
 from tests.helpers.factories import make_blunder
-from tests.helpers.pipeline import make_mock_context, make_move_eval, make_pov_score
+from tests.helpers.pipeline import (
+    make_mock_context,
+    make_move_eval,
+    make_pov_score,
+    quality_moves,
+)
 
 
 class TestGetMateDepth:
@@ -42,7 +47,7 @@ class TestCpLossCapping:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0].cp_loss == 300
+        assert quality_moves(result)[0].cp_loss == 300
 
     async def test_cp_loss_capped_at_max(self):
         move = make_move_eval(
@@ -53,14 +58,14 @@ class TestCpLossCapping:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0].cp_loss == MAX_CP_LOSS
+        assert quality_moves(result)[0].cp_loss == MAX_CP_LOSS
 
     async def test_large_non_mate_loss_also_capped(self):
         move = make_move_eval(eval_before=5000, eval_after=-5000)
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0].cp_loss == MAX_CP_LOSS
+        assert quality_moves(result)[0].cp_loss == MAX_CP_LOSS
 
 
 class TestMissedMateDepth:
@@ -69,7 +74,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0].missed_mate_depth is None
+        assert quality_moves(result)[0].missed_mate_depth is None
 
     async def test_mate_before_records_depth(self):
         move = make_move_eval(
@@ -80,7 +85,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0].missed_mate_depth == 3
+        assert quality_moves(result)[0].missed_mate_depth == 3
 
     async def test_negative_mate_not_recorded(self):
         move = make_move_eval(
@@ -91,7 +96,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0].missed_mate_depth is None
+        assert quality_moves(result)[0].missed_mate_depth is None
 
     async def test_checkmate_delivered_no_missed_mate(self):
         move = make_move_eval(
@@ -103,8 +108,8 @@ class TestMissedMateDepth:
         step = MoveQualityStep()
         result = await step.execute(ctx)
         # Checkmate was delivered — not a missed mate
-        assert result.data["moves"][0].missed_mate_depth is None
-        assert result.data["moves"][0].cp_loss == 0
+        assert quality_moves(result)[0].missed_mate_depth is None
+        assert quality_moves(result)[0].cp_loss == 0
 
 
 class TestMateLostClassification:
@@ -125,7 +130,7 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("blunder")
         assert m.missed_mate_depth == 2
 
@@ -138,7 +143,7 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("inaccuracy")
 
     async def test_mate_lost_still_winning_is_mistake(self):
@@ -150,7 +155,7 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("mistake")
 
     async def test_mate_lost_to_equal_is_blunder(self):
@@ -162,7 +167,7 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("blunder")
 
 

@@ -7,6 +7,7 @@ import chess.pgn
 
 from blunder_tutor.analysis.phase import classify_phase
 from blunder_tutor.analysis.pipeline.context import StepResult
+from blunder_tutor.analysis.pipeline.outputs import PhaseOutput
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
 
 if TYPE_CHECKING:
@@ -34,14 +35,12 @@ class PhaseClassifyStep(AnalysisStep):
         return "phase"
 
     async def execute(self, ctx: StepContext) -> StepResult:
-        phases: list[dict] = []
-
-        for ply, move_number, board in _iter_moves_with_board(ctx.game):
-            phase = classify_phase(board, move_number)
-            phases.append({"ply": ply, "move_number": move_number, "phase": phase})
-
+        phase_by_ply = frozendict(
+            (ply, classify_phase(board, move_number))
+            for ply, move_number, board in _iter_moves_with_board(ctx.game)
+        )
         return StepResult(
             step_id=self.step_id,
             success=True,
-            data={"phases": phases},
+            output=PhaseOutput(phase_by_ply=phase_by_ply),
         )

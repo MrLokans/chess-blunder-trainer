@@ -9,7 +9,12 @@ from blunder_tutor.analysis.pipeline.steps._move_quality_classifier import (
 from blunder_tutor.analysis.pipeline.steps.move_quality import MoveQualityStep
 from blunder_tutor.analysis.thresholds import Thresholds, winning_chances
 from blunder_tutor.constants import MATE_SCORE_ANALYSIS
-from tests.helpers.pipeline import make_mock_context, make_move_eval, make_pov_score
+from tests.helpers.pipeline import (
+    make_mock_context,
+    make_move_eval,
+    make_pov_score,
+    quality_moves,
+)
 
 
 class TestWinningChances:
@@ -54,7 +59,7 @@ class TestAlreadyLostPositionNotBlunder:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("mistake")
 
     async def test_losing_to_mate_is_blunder_from_decent_position(self):
@@ -62,7 +67,7 @@ class TestAlreadyLostPositionNotBlunder:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("blunder")
 
     async def test_equal_to_large_loss_is_blunder(self):
@@ -70,7 +75,7 @@ class TestAlreadyLostPositionNotBlunder:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("blunder")
 
     async def test_deeply_lost_to_slightly_more_lost_not_blunder(self):
@@ -78,7 +83,7 @@ class TestAlreadyLostPositionNotBlunder:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification <= class_to_int("inaccuracy")
 
     async def test_within_mate_sequence_is_good(self):
@@ -90,5 +95,5 @@ class TestAlreadyLostPositionNotBlunder:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
+        m = quality_moves(result)[0]
         assert m.classification == class_to_int("good")

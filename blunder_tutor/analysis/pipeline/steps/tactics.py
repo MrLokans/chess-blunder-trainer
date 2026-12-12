@@ -7,11 +7,13 @@ import chess
 import chess.pgn
 
 from blunder_tutor.analysis.pipeline.context import StepResult
-from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
-from blunder_tutor.analysis.tactics import (
-    PATTERN_LABELS,
-    classify_blunder_tactics,
+from blunder_tutor.analysis.pipeline.outputs import (
+    BlunderTactic,
+    MoveQualityOutput,
+    TacticsOutput,
 )
+from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
+from blunder_tutor.analysis.tactics import classify_blunder_tactics
 from blunder_tutor.constants import CLASSIFICATION_BLUNDER
 from blunder_tutor.repositories.analysis import AnalyzedMove
 
@@ -37,18 +39,20 @@ class TacticsClassifyStep(AnalysisStep):
                 error="Move quality step not completed",
             )
 
-        moves = move_quality_result.data.get("moves", [])
-        tactics_data = _scan_blunders(ctx.game, moves)
+        quality = move_quality_result.output_as(MoveQualityOutput)
+        tactics = _scan_blunders(ctx.game, quality.moves if quality else ())
 
         return StepResult(
             step_id=self.step_id,
             success=True,
-            data={"tactics": tactics_data},
+            output=TacticsOutput(tactics=tactics),
         )
 
 
-def _scan_blunders(game: chess.pgn.Game, moves: list[AnalyzedMove]) -> list[dict]:
-    tactics_data: list[dict] = []
+def _scan_blunders(
+    game: chess.pgn.Game, moves: tuple[AnalyzedMove, ...]
+) -> tuple[BlunderTactic, ...]:
+    tactics_data: list[BlunderTactic] = []
     board = game.board()
     move_iter = iter(game.mainline_moves())
 
@@ -65,12 +69,12 @@ def _scan_blunders(game: chess.pgn.Game, moves: list[AnalyzedMove]) -> list[dict
 
         board.push(move)
 
-    return tactics_data
+    return tuple(tactics_data)
 
 
 def _classify_blunder_at(
     board_before: chess.Board, move: chess.Move, move_data: AnalyzedMove
-) -> dict:
+) -> BlunderTactic:
     best_move_uci = move_data.best_move_uci
     best_move: chess.Move | None = None
     if best_move_uci:
@@ -78,19 +82,8 @@ def _classify_blunder_at(
             best_move = chess.Move.from_uci(best_move_uci)
 
     result = classify_blunder_tactics(board_before, move, best_move)
-    return {
-        "ply": move_data.ply,
-        "primary_pattern": result.primary_pattern.value,
-        "primary_pattern_name": result.primary_pattern_name,
-        "blunder_reason": result.blunder_reason,
-        "missed_tactic": (
-            PATTERN_LABELS[result.missed_tactic.pattern]
-            if result.missed_tactic
-            else None
-        ),
-        "allowed_tactic": (
-            PATTERN_LABELS[result.allowed_tactic.pattern]
-            if result.allowed_tactic
-            else None
-        ),
-    }
+    return BlunderTactic(
+        ply=move_data.ply,
+        pattern=result.primary_pattern.value,
+        reason=result.blunder_reason,
+    )
