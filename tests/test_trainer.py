@@ -192,7 +192,7 @@ class TestRefutationLine:
             return_value=[make_blunder(game_id="game1", ply=5, game_phase=None)]
         )
         trainer.analysis.get_move_analysis = AsyncMock(
-            return_value={"best_line": "Nxe5 Nxe5 d4"}
+            return_value=make_blunder(game_id="game1", ply=6, best_line="Nxe5 Nxe5 d4")
         )
         trainer.games.load_game = AsyncMock(return_value=make_mock_game())
 

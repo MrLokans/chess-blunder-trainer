@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import random
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import chess
@@ -9,7 +10,7 @@ import chess
 from blunder_tutor.analysis.filtering import filter_blunders, puzzle_key
 from blunder_tutor.analysis.tactics import classify_blunder_tactics
 from blunder_tutor.errors import PuzzleNotFoundError
-from blunder_tutor.repositories.analysis import AnalysisRepository
+from blunder_tutor.repositories.analysis import AnalysisRepository, MoveAnalysis
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.repositories.puzzle_attempt_repository import PuzzleAttemptRepository
 from blunder_tutor.repositories.srs_repository import SrsRepository
@@ -115,7 +116,7 @@ class Trainer:
     async def _gather_candidates(
         self,
         criteria: BlunderFilter,
-    ) -> list[dict[str, object]]:
+    ) -> list[MoveAnalysis]:
         merged_game_side_map = await self.games.get_all_game_side_map()
         if not merged_game_side_map:
             raise ValueError("No games found.")
@@ -142,8 +143,8 @@ class Trainer:
 
     async def _filter_srs_enrolled(
         self,
-        candidates: list[dict[str, object]],
-    ) -> list[dict[str, object]]:
+        candidates: list[MoveAnalysis],
+    ) -> list[MoveAnalysis]:
         if self.srs is None or not candidates:
             return candidates
         enrolled = await self.srs.active_keys()
@@ -153,26 +154,26 @@ class Trainer:
 
     async def _filter_by_date(
         self,
-        candidates: list[dict[str, object]],
+        candidates: list[MoveAnalysis],
         start_date: str | None,
         end_date: str | None,
-    ) -> list[dict[str, object]]:
+    ) -> list[MoveAnalysis]:
         if not (start_date or end_date) or not candidates:
             return candidates
 
         kept = []
         for candidate in candidates:
-            game = await self.games.get_game(str(candidate["game_id"]))
+            game = await self.games.get_game(candidate.game_id)
             if game and _date_in_range(game.get("end_time_utc"), start_date, end_date):
                 kept.append(candidate)
         return kept
 
     async def _filter_recently_solved(
         self,
-        candidates: list[dict[str, object]],
+        candidates: list[MoveAnalysis],
         exclude_recently_solved: bool,
         spaced_repetition_days: int,
-    ) -> list[dict[str, object]]:
+    ) -> list[MoveAnalysis]:
         if not exclude_recently_solved or not candidates:
             return candidates
 
@@ -186,7 +187,7 @@ class Trainer:
 
     async def _compute_weights(
         self,
-        candidates: list[dict[str, object]],
+        candidates: list[MoveAnalysis],
     ) -> list[float]:
         failure_rates = await self.attempts.get_failure_rates_by_pattern()
         has_history = bool(failure_rates)
@@ -196,16 +197,16 @@ class Trainer:
         # The next ply was analysed from the position the blunder left, so its best
         # line is the opponent's refutation.
         next_move = await self.analysis.get_move_analysis(game_id, ply + 1)
-        return next_move.get("best_line") if next_move else None
+        return next_move.best_line if next_move else None
 
     async def _build_puzzle(
         self,
-        blunder: dict[str, object],
+        blunder: MoveAnalysis,
         game_id: str,
         ply: int,
     ) -> BlunderPuzzle:
-        blunder_uci = str(blunder["uci"])
-        best_move_uci = blunder.get("best_move_uci")
+        blunder_uci = blunder.uci
+        best_move_uci = blunder.best_move_uci
 
         game = await self.games.load_game(game_id)
         board = board_before_ply(game, ply)
@@ -222,23 +223,23 @@ class Trainer:
             game_id=game_id,
             ply=ply,
             blunder_uci=blunder_uci,
-            blunder_san=str(blunder.get("san") or blunder_uci),
+            blunder_san=blunder.san or blunder_uci,
             fen=board.fen(),
             source=source,
             username=username,
-            eval_before=int(blunder.get("eval_before", 0)),
-            eval_after=int(blunder.get("eval_after", 0)),
-            cp_loss=int(blunder.get("cp_loss", 0)),
-            player_color="white" if int(blunder["player"]) == 0 else "black",
+            eval_before=blunder.eval_before,
+            eval_after=blunder.eval_after,
+            cp_loss=blunder.cp_loss,
+            player_color="white" if blunder.player == 0 else "black",
             best_move_uci=best_move_uci,
-            best_move_san=blunder.get("best_move_san"),
-            best_line=blunder.get("best_line"),
-            best_move_eval=blunder.get("best_move_eval"),
-            game_phase=blunder.get("game_phase"),
-            tactical_pattern=blunder.get("tactical_pattern"),
-            tactical_reason=blunder.get("tactical_reason"),
-            difficulty=blunder.get("difficulty"),
-            missed_mate_depth=blunder.get("missed_mate_depth"),
+            best_move_san=blunder.best_move_san,
+            best_line=blunder.best_line,
+            best_move_eval=blunder.best_move_eval,
+            game_phase=blunder.game_phase,
+            tactical_pattern=blunder.tactical_pattern,
+            tactical_reason=blunder.tactical_reason,
+            difficulty=blunder.difficulty,
+            missed_mate_depth=blunder.missed_mate_depth,
             tactical_squares=_compute_tactical_squares(
                 board,
                 blunder_uci,
@@ -252,15 +253,15 @@ class Trainer:
 
 
 def _filter_by_difficulty(
-    candidates: list[dict[str, object]],
+    candidates: list[MoveAnalysis],
     difficulty_ranges: list[tuple[int, int]] | None,
-) -> list[dict[str, object]]:
+) -> list[MoveAnalysis]:
     if not difficulty_ranges or not candidates:
         return candidates
     return [
         b
         for b in candidates
-        if (d := b.get("difficulty")) is not None
+        if (d := b.difficulty) is not None
         and any(lo <= d <= hi for lo, hi in difficulty_ranges)
     ]
 
@@ -278,21 +279,21 @@ def _date_in_range(
 
 
 def _weight_for_blunder(
-    blunder: dict[str, object],
-    failure_rates: dict[object, float],
+    blunder: MoveAnalysis,
+    failure_rates: Mapping[int | None, float],
     has_history: bool,
 ) -> float:
-    weight = _mate_depth_multiplier(blunder.get("missed_mate_depth"))
+    weight = _mate_depth_multiplier(blunder.missed_mate_depth)
 
     if has_history:
-        pattern = blunder.get("tactical_pattern")
+        pattern = blunder.tactical_pattern
         if pattern is not None and pattern not in failure_rates:
             weight *= _WEIGHT_UNSEEN_PATTERN
         else:
             weight *= 1.0 + failure_rates.get(pattern, 0.0)
 
-    difficulty = blunder.get("difficulty")
-    if isinstance(difficulty, int):
+    difficulty = blunder.difficulty
+    if difficulty is not None:
         if difficulty <= _DIFFICULTY_EASY:
             weight *= _WEIGHT_EASY_DIFFICULTY
         elif difficulty >= _DIFFICULTY_HARD:
@@ -301,8 +302,8 @@ def _weight_for_blunder(
     return weight
 
 
-def _mate_depth_multiplier(missed_mate_depth: object) -> float:
-    if not isinstance(missed_mate_depth, int) or missed_mate_depth <= 0:
+def _mate_depth_multiplier(missed_mate_depth: int | None) -> float:
+    if missed_mate_depth is None or missed_mate_depth <= 0:
         return 1.0
     if missed_mate_depth <= _MATE_DEPTH_VERY_SHORT:
         return _WEIGHT_MATE_VERY_SHORT

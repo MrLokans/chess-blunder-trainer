@@ -9,6 +9,7 @@ import chess
 import chess.pgn
 
 from blunder_tutor.events.event_types import Event, EventType
+from blunder_tutor.repositories.analysis import MoveAnalysis
 from blunder_tutor.utils.time import now_iso
 
 
@@ -29,25 +30,27 @@ def make_blunder(
     tactical_pattern: int | None = None,
     tactical_reason: str | None = None,
     difficulty: int | None = None,
-) -> dict:
-    return {
-        "game_id": game_id,
-        "ply": ply,
-        "player": player,
-        "uci": uci,
-        "san": san,
-        "eval_before": eval_before,
-        "eval_after": eval_after,
-        "cp_loss": cp_loss,
-        "best_move_uci": best_move_uci,
-        "best_move_san": best_move_san,
-        "best_line": best_line,
-        "best_move_eval": best_move_eval,
-        "game_phase": game_phase,
-        "tactical_pattern": tactical_pattern,
-        "tactical_reason": tactical_reason,
-        "difficulty": difficulty,
-    }
+    missed_mate_depth: int | None = None,
+) -> MoveAnalysis:
+    return MoveAnalysis(
+        game_id=game_id,
+        ply=ply,
+        player=player,
+        uci=uci,
+        san=san,
+        eval_before=eval_before,
+        eval_after=eval_after,
+        cp_loss=cp_loss,
+        best_move_uci=best_move_uci,
+        best_move_san=best_move_san,
+        best_line=best_line,
+        best_move_eval=best_move_eval,
+        game_phase=game_phase,
+        tactical_pattern=tactical_pattern,
+        tactical_reason=tactical_reason,
+        difficulty=difficulty,
+        missed_mate_depth=missed_mate_depth,
+    )
 
 
 STANDARD_MOVES = [

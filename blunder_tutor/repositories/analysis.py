@@ -1,11 +1,43 @@
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Iterable
 from datetime import UTC, datetime
+
+import aiosqlite
 
 from blunder_tutor.constants import CLASSIFICATION_BLUNDER
 from blunder_tutor.repositories.base import BaseDbRepository
 from blunder_tutor.utils.time_control import classify_game_type
+
+_MOVE_ANALYSIS_COLUMNS = """
+    am.game_id, am.ply, am.player, am.uci, am.san,
+    am.eval_before, am.eval_after, am.cp_loss,
+    am.best_move_uci, am.best_move_san, am.best_line, am.best_move_eval,
+    am.game_phase, am.tactical_pattern, am.tactical_reason,
+    am.difficulty, am.missed_mate_depth
+"""
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class MoveAnalysis:
+    game_id: str
+    ply: int
+    player: int
+    uci: str
+    san: str | None
+    eval_before: int
+    eval_after: int
+    cp_loss: int
+    best_move_uci: str | None
+    best_move_san: str | None
+    best_line: str | None
+    best_move_eval: int | None
+    game_phase: int | None
+    tactical_pattern: int | None
+    tactical_reason: str | None
+    difficulty: int | None
+    missed_mate_depth: int | None
 
 
 class AnalysisRepository(BaseDbRepository):
@@ -94,18 +126,13 @@ class AnalysisRepository(BaseDbRepository):
                 ],
             )
 
-    async def get_move_analysis(
-        self, game_id: str, ply: int
-    ) -> dict[str, object] | None:
+    async def get_move_analysis(self, game_id: str, ply: int) -> MoveAnalysis | None:
         conn = await self.get_connection()
         async with conn.execute(
-            """
-            SELECT game_id, ply, player, uci, san, eval_before, eval_after, cp_loss,
-                   best_move_uci, best_move_san, best_line, best_move_eval,
-                   game_phase, tactical_pattern, tactical_reason,
-                   difficulty, missed_mate_depth
-            FROM analysis_moves
-            WHERE game_id = ? AND ply = ?
+            f"""
+            SELECT {_MOVE_ANALYSIS_COLUMNS}
+            FROM analysis_moves am
+            WHERE am.game_id = ? AND am.ply = ?
             """,
             (game_id, ply),
         ) as cursor:
@@ -114,7 +141,7 @@ class AnalysisRepository(BaseDbRepository):
         if not row:
             return None
 
-        return dict(row)
+        return _row_to_move_analysis(row)
 
     async def fetch_moves(self, game_id: str) -> list[dict[str, object]]:
         conn = await self.get_connection()
@@ -282,7 +309,7 @@ class AnalysisRepository(BaseDbRepository):
         tactical_patterns: list[int] | None = None,
         player_colors: list[int] | None = None,
         game_types: list[int] | None = None,
-    ) -> list[dict[str, object]]:
+    ) -> list[MoveAnalysis]:
         """`game_types` is filtered after fetch because game type is derived from
         `time_control`."""
         conn = await self.get_connection()
@@ -306,11 +333,7 @@ class AnalysisRepository(BaseDbRepository):
 
         where_clause = " AND ".join(conditions)
         query = f"""
-            SELECT am.game_id, am.ply, am.player, am.uci, am.san,
-                   am.eval_before, am.eval_after, am.cp_loss,
-                   am.best_move_uci, am.best_move_san, am.best_line, am.best_move_eval,
-                   am.game_phase, am.tactical_pattern, am.tactical_reason,
-                   g.time_control, am.difficulty, am.missed_mate_depth
+            SELECT {_MOVE_ANALYSIS_COLUMNS}, g.time_control
             FROM analysis_moves am
             JOIN game_index_cache g ON am.game_id = g.game_id
             WHERE {where_clause}
@@ -319,16 +342,32 @@ class AnalysisRepository(BaseDbRepository):
         async with conn.execute(query, params) as cursor:
             rows = await cursor.fetchall()
 
-        results = []
         game_types_set = set(game_types) if game_types else None
+        return [
+            _row_to_move_analysis(row)
+            for row in rows
+            if not game_types_set
+            or int(classify_game_type(row["time_control"])) in game_types_set
+        ]
 
-        for row in rows:
-            time_control = row["time_control"]
-            game_type = int(classify_game_type(time_control))
 
-            if game_types_set and game_type not in game_types_set:
-                continue
-
-            results.append({**dict(row), "game_type": game_type})
-
-        return results
+def _row_to_move_analysis(row: aiosqlite.Row) -> MoveAnalysis:
+    return MoveAnalysis(
+        game_id=row["game_id"],
+        ply=row["ply"],
+        player=row["player"],
+        uci=row["uci"],
+        san=row["san"],
+        eval_before=row["eval_before"],
+        eval_after=row["eval_after"],
+        cp_loss=row["cp_loss"],
+        best_move_uci=row["best_move_uci"],
+        best_move_san=row["best_move_san"],
+        best_line=row["best_line"],
+        best_move_eval=row["best_move_eval"],
+        game_phase=row["game_phase"],
+        tactical_pattern=row["tactical_pattern"],
+        tactical_reason=row["tactical_reason"],
+        difficulty=row["difficulty"],
+        missed_mate_depth=row["missed_mate_depth"],
+    )

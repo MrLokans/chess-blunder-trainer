@@ -68,10 +68,10 @@ class TestGetMoveAnalysis:
         )
         result = await analysis_repo.get_move_analysis("g1", 5)
         assert result is not None
-        assert result["ply"] == 5
-        assert result["cp_loss"] == 250
-        assert result["tactical_pattern"] == 1
-        assert result["difficulty"] == 45
+        assert result.ply == 5
+        assert result.cp_loss == 250
+        assert result.tactical_pattern == 1
+        assert result.difficulty == 45
 
     async def test_nonexistent(self, analysis_repo: AnalysisRepository):
         result = await analysis_repo.get_move_analysis("g1", 99)
@@ -111,8 +111,11 @@ class TestPhaseBackfill:
                 (1, "g1", 2),
             ]
         )
-        assert (await analysis_repo.get_move_analysis("g1", 1))["game_phase"] == 0
-        assert (await analysis_repo.get_move_analysis("g1", 2))["game_phase"] == 1
+        first = await analysis_repo.get_move_analysis("g1", 1)
+        second = await analysis_repo.get_move_analysis("g1", 2)
+        assert first is not None
+        assert second is not None
+        assert (first.game_phase, second.game_phase) == (0, 1)
 
 
 class TestEcoBackfill:
@@ -176,8 +179,9 @@ class TestUpdateMovesTacticsBatch:
         )
         r1 = await analysis_repo.get_move_analysis("g1", 1)
         r3 = await analysis_repo.get_move_analysis("g1", 3)
-        assert r1["tactical_pattern"] == 1
-        assert r3["tactical_pattern"] == 2
+        assert r1 is not None
+        assert r3 is not None
+        assert (r1.tactical_pattern, r3.tactical_pattern) == (1, 2)
 
 
 class TestFetchBlundersWithTactics:

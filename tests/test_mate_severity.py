@@ -16,7 +16,9 @@ from blunder_tutor.constants import (
     MATE_SCORE_ANALYSIS,
     MAX_CP_LOSS,
 )
+from blunder_tutor.repositories.analysis import MoveAnalysis
 from blunder_tutor.trainer import Trainer
+from tests.helpers.factories import make_blunder
 from tests.helpers.pipeline import make_mock_context, make_move_eval, make_pov_score
 
 
@@ -166,33 +168,29 @@ class TestMateLostClassification:
 
 class TestFilteringWithMateDepth:
     def test_short_mate_miss_always_valid(self):
-        blunder = {
-            "eval_before": MATE_SCORE_ANALYSIS,
-            "eval_after": 600,
-            "missed_mate_depth": 2,
-        }
+        blunder = make_blunder(
+            eval_before=MATE_SCORE_ANALYSIS, eval_after=600, missed_mate_depth=2
+        )
         assert is_valid_blunder(blunder)
 
     def test_long_mate_miss_filtered_if_still_winning(self):
-        blunder = {
-            "eval_before": MATE_SCORE_ANALYSIS,
-            "eval_after": 600,
-            "missed_mate_depth": 10,
-        }
+        blunder = make_blunder(
+            eval_before=MATE_SCORE_ANALYSIS, eval_after=600, missed_mate_depth=10
+        )
         # missed_mate_depth > threshold, so the short-mate bypass doesn't apply,
         # and eval_after >= STILL_WINNING_THRESHOLD filters it out
         assert not is_valid_blunder(blunder)
 
     def test_no_mate_depth_uses_standard_rules(self):
-        blunder = {"eval_before": 200, "eval_after": -100, "missed_mate_depth": None}
+        blunder = make_blunder(eval_before=200, eval_after=-100)
         assert is_valid_blunder(blunder)
 
     def test_mate_at_threshold_is_valid(self):
-        blunder = {
-            "eval_before": MATE_SCORE_ANALYSIS,
-            "eval_after": 600,
-            "missed_mate_depth": LONG_MATE_DEPTH_THRESHOLD,
-        }
+        blunder = make_blunder(
+            eval_before=MATE_SCORE_ANALYSIS,
+            eval_after=600,
+            missed_mate_depth=LONG_MATE_DEPTH_THRESHOLD,
+        )
         assert is_valid_blunder(blunder)
 
 
@@ -205,20 +203,8 @@ class TestTrainerWeightsWithMateDepth:
             analysis=MagicMock(),
         )
 
-    def _blunder(self, missed_mate_depth: int | None = None) -> dict:
-        return {
-            "game_id": "g1",
-            "ply": 10,
-            "player": 0,
-            "uci": "e2e4",
-            "san": "e4",
-            "eval_before": 50,
-            "eval_after": -200,
-            "cp_loss": 300,
-            "tactical_pattern": None,
-            "difficulty": None,
-            "missed_mate_depth": missed_mate_depth,
-        }
+    def _blunder(self, missed_mate_depth: int | None = None) -> MoveAnalysis:
+        return make_blunder(cp_loss=300, missed_mate_depth=missed_mate_depth)
 
     async def test_mate_in_1_gets_highest_boost(self, trainer):
         candidates = [
