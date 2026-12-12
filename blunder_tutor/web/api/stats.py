@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -30,7 +31,7 @@ OPENINGS_LIMIT_MAX = 50
 
 
 def _parse_string_list(
-    values: list[str] | None, mapping: dict[str, int]
+    values: list[str] | None, mapping: Mapping[str, int]
 ) -> list[int] | None:
     if not values:
         return None

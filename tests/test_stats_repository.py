@@ -255,6 +255,20 @@ class TestGetGamesByDate:
         assert result[0]["game_count"] == 1
         assert result[0]["avg_accuracy"] == pytest.approx(81.3, abs=0.1)
 
+    async def test_skips_games_without_end_time(self, stats_repo):
+        for game_id, end_time in (("g1", "2025-01-15T10:00:00Z"), ("g2", None)):
+            await insert_test_game(
+                stats_repo,
+                game_id,
+                "testuser",
+                "testuser",
+                "opp",
+                end_time_utc=end_time,
+            )
+            await insert_test_move(stats_repo, game_id, 1, 0)
+        result = await stats_repo.get_games_by_date()
+        assert [entry["date"] for entry in result] == ["2025-01-15"]
+
 
 class TestGetGamesByHour:
     async def test_empty(self, stats_repo):

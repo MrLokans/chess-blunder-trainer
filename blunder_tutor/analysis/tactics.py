@@ -31,7 +31,7 @@ DOUBLE_CHECK_MATERIAL_GAIN = 500
 MATE_THREAT_MATERIAL_GAIN = 10_000
 
 
-PATTERN_LABELS = frozendict(
+PATTERN_LABELS: frozendict[int, str] = frozendict(
     {
         TacticalPattern.NONE: "None",
         TacticalPattern.FORK: "Fork",
