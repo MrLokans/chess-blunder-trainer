@@ -4,18 +4,9 @@ Python is type-checked with [ty](https://docs.astral.sh/ty/), pinned in `pyproje
 
 ## Commands
 
-- `make typecheck/be`: the gate. Fails on any diagnostic not recorded in `ty-baseline.json`. Runs in the pre-commit hook, CI, and a Claude Code Stop hook (`scripts/hooks/stop_check.sh`, together with `typecheck/fe`) that blocks an agent's first attempt to finish while it fails.
+- `make typecheck/be`: the gate. Fails on any diagnostic. Runs in the pre-commit hook, CI, and a Claude Code Stop hook (`scripts/hooks/stop_check.sh`, together with `typecheck/fe`) that blocks an agent's first attempt to finish while it fails.
 - `make check`: lint, type checks and tests for everything. Run it before finishing a change.
-- `uv run ty check`: every diagnostic, baseline ignored. `uv run ty check | tail -1` prints the count.
 - `uv run ty check path/to/file.py`: diagnostics for the files you are working on.
-
-## The baseline
-
-`ty-baseline.json` lists the diagnostics that existed when ty was adopted (EPIC-23). It only shrinks, and is deleted once empty.
-
-- After fixing diagnostics, run `make typecheck/be-baseline` and commit the updated file. CI fails when the baseline still lists diagnostics that are gone.
-- Moving code can also require `make typecheck/be-baseline`, because entries are matched by file, rule and column.
-- CI fails a PR whose baseline gained entries for any file and rule compared with `main` (`scripts/check_ty_baseline.py`). Regenerating the baseline never makes a new diagnostic acceptable.
 
 ## No suppressions
 
