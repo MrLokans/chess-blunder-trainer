@@ -13,21 +13,25 @@ from blunder_tutor.web.middleware import LocaleMiddleware
 from blunder_tutor.web.per_user_cache import PerUserCache
 from blunder_tutor.web.template_context import (
     LOCALE_DISPLAY_NAMES,
+    LocaleContext,
     i18n_context,
+    set_locale_context,
 )
 from tests.helpers.http import make_request
 
 
 class TestI18nContextProcessor:
     def test_reads_from_request_state(self):
-        request = make_request(
-            state={
-                "t": lambda key, **_: f"t:{key}",
-                "locale": "ru",
-                "translations_json": '{"hello":"привет"}',
-                "features": {"trainer.tactics": True, "dashboard.traps": False},
-                "features_json": '{"trainer.tactics":true,"dashboard.traps":false}',
-            }
+        request = make_request()
+        set_locale_context(
+            request,
+            LocaleContext(
+                locale="ru",
+                t=lambda key, **_: f"t:{key}",
+                translations_json='{"hello":"привет"}',
+                features={"trainer.tactics": True, "dashboard.traps": False},
+                features_json='{"trainer.tactics":true,"dashboard.traps":false}',
+            ),
         )
 
         ctx = i18n_context(request)

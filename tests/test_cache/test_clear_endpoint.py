@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from blunder_tutor.auth import UserContext, UserId, Username
 from blunder_tutor.cache.backend import InMemoryCacheBackend
 from blunder_tutor.cache.invalidation import CACHE_TAGS
+from blunder_tutor.cache.scope import set_cache_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import EventType
 from blunder_tutor.repositories.job_repository import JobRepository
@@ -35,7 +36,7 @@ def _make_request(scope: str, backend: InMemoryCacheBackend) -> Request:
             "app": app,
         }
     )
-    request.state.user_scope = scope
+    set_cache_scope(request, scope)
     return request
 
 

@@ -10,6 +10,7 @@ from fastapi import Request
 
 from blunder_tutor.cache.backend import InMemoryCacheBackend, NullCacheBackend
 from blunder_tutor.cache.decorator import cached
+from blunder_tutor.cache.scope import set_cache_scope
 
 
 def _make_app(backend: object, ttl: int = 300) -> object:
@@ -32,7 +33,7 @@ def _make_request(
         "app": _make_app(backend, ttl),
     }
     request = Request(asgi_scope)
-    request.state.user_scope = scope
+    set_cache_scope(request, scope)
     return request
 
 

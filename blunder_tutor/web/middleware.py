@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from functools import partial
 
 from fastapi import Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -11,8 +12,13 @@ from starlette.requests import HTTPConnection
 from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.features import DEFAULTS
 from blunder_tutor.web.paths import AUTH_API_PREFIX, AUTH_UI_PATHS
-from blunder_tutor.web.request_helpers import _cache_key
+from blunder_tutor.web.request_helpers import _cache_key, set_user_db_path
 from blunder_tutor.web.settings_snapshot import get_settings_snapshot
+from blunder_tutor.web.template_context import (
+    DEFAULT_LOCALE_CONTEXT,
+    LocaleContext,
+    set_locale_context,
+)
 from blunder_tutor.web.tls import is_https_request
 
 
@@ -24,7 +30,7 @@ class UserDbPathMiddleware(BaseHTTPMiddleware):
         ctx = get_optional_user_context(request)
         if ctx is not None:
             resolver = request.app.state.db_path_resolver
-            request.state.user_db_path = resolver(ctx.user_id)
+            set_user_db_path(request, resolver(ctx.user_id))
         return await call_next(request)  # noqa: WPS204 — Starlette dispatch idiom; every middleware ends with this call.
 
 
@@ -219,26 +225,31 @@ def _match_accept_language(header: str, available) -> str | None:
 class LocaleMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         locale = await self._detect_locale(request)
-        request.state.locale = locale
 
         i18n = getattr(request.app.state, "i18n", None)
         if i18n is not None:
-            request.state.t = lambda key, **kwargs: i18n.t(locale, key, **kwargs)
-            request.state.translations_json = json.dumps(
-                i18n.get_all(locale), ensure_ascii=False
-            )
+            translate = partial(i18n.t, locale)
+            translations_json = json.dumps(i18n.get_all(locale), ensure_ascii=False)
         else:
-            request.state.t = lambda key, **_: key
-            request.state.translations_json = "{}"
+            translate = DEFAULT_LOCALE_CONTEXT.t
+            translations_json = "{}"
 
         path = request.url.path
         if not path.startswith(("/static", "/api/", "/health", "/favicon")):
             features = await self._load_features(request)
         else:
             features = {f.value: v for f, v in DEFAULTS.items()}
-        request.state.features = features
-        request.state.features_json = json.dumps(features)
 
+        set_locale_context(
+            request,
+            LocaleContext(
+                locale=locale,
+                t=translate,
+                translations_json=translations_json,
+                features=features,
+                features_json=json.dumps(features),
+            ),
+        )
         return await call_next(request)
 
     async def _load_features(self, request: Request) -> dict[str, bool]:

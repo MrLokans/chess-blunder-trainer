@@ -12,6 +12,7 @@ from fastapi import Request
 from pydantic import BaseModel
 
 from blunder_tutor.cache.backend import CacheBackend
+from blunder_tutor.cache.scope import get_cache_scope
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,7 @@ def _resolve_request_scope(
     if request is None:
         msg = f"@cached {where} requires a Request argument to resolve the scope"
         raise RuntimeError(msg)
-    scope = getattr(request.state, "user_scope", None)
+    scope = get_cache_scope(request)
     if scope is None:
         msg = (
             f"@cached {where}: request.state.user_scope is unset; the route "

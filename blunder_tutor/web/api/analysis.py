@@ -33,6 +33,7 @@ from blunder_tutor.web.dependencies import (
     SettingsRepoDep,
     SrsServiceDep,
 )
+from blunder_tutor.web.template_context import get_locale_context
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,7 @@ def _resolve_translator(request: Request) -> Callable[..., str]:
     i18n = getattr(request.app.state, "i18n", None)
     if i18n is None:
         return lambda key, **kw: key
-    return partial(i18n.t, getattr(request.state, "locale", "en"))
+    return partial(i18n.t, get_locale_context(request).locale)
 
 
 def _build_puzzle_response(

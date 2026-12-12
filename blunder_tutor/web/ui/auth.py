@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from blunder_tutor.auth import AuthService
 from blunder_tutor.auth.fastapi import clear_session_cookie, get_optional_user_context
 from blunder_tutor.repositories.settings import SettingsRepository
+from blunder_tutor.web.dependencies import get_db_path
 
 auth_ui_router = APIRouter()
 
@@ -66,9 +65,7 @@ async def setup_page(request: Request):
         if ctx is None or not ctx.is_authenticated:
             return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
-    db_path: Path = request.state.user_db_path
-
-    async with SettingsRepository(db_path=db_path) as settings_repo:
+    async with SettingsRepository(db_path=get_db_path(request)) as settings_repo:
         if await settings_repo.is_setup_completed():
             return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
 

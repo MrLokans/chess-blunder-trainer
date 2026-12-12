@@ -60,7 +60,7 @@ class TestNoneModeDbPathIsolation:
             "If this read is genuinely none-mode-only, add the file to "
             "tests/test_none_mode_db_path_isolation.py::ALLOWED_READERS with "
             "a comment naming the gate. Otherwise route through "
-            "request.state.user_db_path / the get_db_path dependency."
+            "the user_db_path request slot / the get_db_path dependency."
         )
 
     def test_legacy_db_path_name_is_extinct(self):

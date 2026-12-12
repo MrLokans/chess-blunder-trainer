@@ -2,7 +2,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from blunder_tutor.features import FEATURE_GROUPS, FEATURE_LABELS
-from blunder_tutor.web.template_context import LOCALE_DISPLAY_NAMES
+from blunder_tutor.web.template_context import (
+    LOCALE_DISPLAY_NAMES,
+    get_locale_context,
+)
 
 ui_router = APIRouter()
 
@@ -38,7 +41,8 @@ async def settings(request: Request) -> HTMLResponse:
         for group_label, group_features in FEATURE_GROUPS
     ]
 
-    features: dict[str, bool] = getattr(request.state, "features", {})
+    locale_context = get_locale_context(request)
+    features = locale_context.features
     feature_groups_data = [
         {
             "label": group_label,
@@ -60,7 +64,7 @@ async def settings(request: Request) -> HTMLResponse:
         for code in i18n.available_locales()
     ]
 
-    current_locale = getattr(request.state, "locale", "en")
+    current_locale = locale_context.locale
 
     return _page(
         request,

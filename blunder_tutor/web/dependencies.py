@@ -7,7 +7,7 @@ from fastapi import Depends, HTTPException, Request, Response, status
 
 from blunder_tutor.analysis.engine_pool import WorkCoordinator
 from blunder_tutor.auth.fastapi import get_user_context
-from blunder_tutor.cache.scope import user_scope
+from blunder_tutor.cache.scope import set_cache_scope, user_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.analysis import AnalysisRepository
 from blunder_tutor.repositories.base import BaseDbRepository
@@ -36,6 +36,7 @@ from blunder_tutor.services.rating_history import RatingHistoryService
 from blunder_tutor.services.srs_service import SrsService
 from blunder_tutor.trainer import Trainer
 from blunder_tutor.web.config import AppConfig
+from blunder_tutor.web.request_helpers import _db_path_for
 
 
 def _repo_dep[T: BaseDbRepository](cls: type[T]):
@@ -60,7 +61,7 @@ def get_event_bus(request: Request) -> EventBus:
 
 def get_db_path(request: Request) -> Path:
     """Missing means a misconfigured route: auth has already run."""
-    db_path = getattr(request.state, "user_db_path", None)
+    db_path = _db_path_for(request)
     if db_path is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized"
@@ -155,7 +156,7 @@ async def get_puzzle_service(
 
 
 async def set_request_scope(request: Request) -> None:
-    request.state.user_scope = user_scope(get_user_context(request))
+    set_cache_scope(request, user_scope(get_user_context(request)))
 
 
 ConfigDep = Annotated[AppConfig, Depends(get_config)]

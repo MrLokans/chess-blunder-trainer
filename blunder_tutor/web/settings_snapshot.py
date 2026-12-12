@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from blunder_tutor.core.request_slots import read_slot
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.web.request_helpers import _cache_key, _db_path_for
 
@@ -23,14 +24,18 @@ class SettingsSnapshot:
 _EMPTY = SettingsSnapshot(setup_completed=None, locale=None, features=None)
 
 
+def _store(request: Request, snapshot: SettingsSnapshot) -> None:
+    request.state.settings_snapshot = snapshot
+
+
 async def get_settings_snapshot(request: Request) -> SettingsSnapshot:
-    cached = getattr(request.state, "settings_snapshot", None)
+    cached = read_slot(request.state, "settings_snapshot", SettingsSnapshot)
     if cached is not None:
         return cached
 
     db_path = _db_path_for(request)
     if db_path is None:
-        request.state.settings_snapshot = _EMPTY
+        _store(request, _EMPTY)
         return _EMPTY
 
     try:
@@ -39,7 +44,7 @@ async def get_settings_snapshot(request: Request) -> SettingsSnapshot:
             locale = await repo.read_setting("locale")
             features = await repo.read_feature_flags()
     except Exception:
-        request.state.settings_snapshot = _EMPTY
+        _store(request, _EMPTY)
         return _EMPTY
 
     snapshot = SettingsSnapshot(
@@ -47,7 +52,7 @@ async def get_settings_snapshot(request: Request) -> SettingsSnapshot:
         locale=locale,
         features=features,
     )
-    request.state.settings_snapshot = snapshot
+    _store(request, snapshot)
 
     state = request.app.state
     key = _cache_key(request)

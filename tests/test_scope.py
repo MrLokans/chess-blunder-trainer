@@ -7,7 +7,7 @@ from fastapi import Request
 
 from blunder_tutor.auth import UserContext, UserId, Username
 from blunder_tutor.auth.fastapi import set_user_context
-from blunder_tutor.cache.scope import user_scope
+from blunder_tutor.cache.scope import get_cache_scope, user_scope
 from blunder_tutor.core.dependencies import DependencyContext
 from blunder_tutor.web.bypass_auth import LOCAL_USER_ID, LOCAL_USERNAME
 from blunder_tutor.web.dependencies import set_request_scope
@@ -62,7 +62,7 @@ class TestSetRequestScope:
 
         await set_request_scope(request)
 
-        assert request.state.user_scope == "u-xyz"
+        assert get_cache_scope(request) == "u-xyz"
 
     async def test_none_mode_request_scope_is_local_sentinel(self):
         request = _request()
@@ -70,4 +70,4 @@ class TestSetRequestScope:
 
         await set_request_scope(request)
 
-        assert request.state.user_scope == "_local"
+        assert get_cache_scope(request) == "_local"
