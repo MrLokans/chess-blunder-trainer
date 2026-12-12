@@ -1,13 +1,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 
 import chess
 
 from blunder_tutor.errors import IllegalMoveError
 from blunder_tutor.services.analysis_service import AnalysisService, PositionAnalysis
-from blunder_tutor.trainer import BlunderFilter, BlunderPuzzle, Trainer
+from blunder_tutor.trainer import BlunderFilter, BlunderPuzzle
 from blunder_tutor.utils.chess_utils import board_from_fen, format_eval
+
+
+class PuzzleSource(Protocol):
+    async def pick_random_blunder(
+        self, filters: BlunderFilter | None = None
+    ) -> BlunderPuzzle: ...
+
+    async def get_specific_blunder(self, game_id: str, ply: int) -> BlunderPuzzle: ...
 
 
 @dataclass
@@ -27,7 +36,7 @@ class GradedAttempt:
 
 
 class PuzzleService:
-    def __init__(self, trainer: Trainer, analysis_service: AnalysisService):
+    def __init__(self, trainer: PuzzleSource, analysis_service: AnalysisService):
         self.trainer = trainer
         self.analysis_service = analysis_service
 

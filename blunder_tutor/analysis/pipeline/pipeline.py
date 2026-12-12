@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
@@ -32,7 +33,7 @@ class AnalysisPipeline:
     def __init__(
         self,
         config: PipelineConfig,
-        available_steps: list[AnalysisStep],
+        available_steps: Iterable[AnalysisStep],
     ) -> None:
         self.config = config
         self._steps_by_id = {step.step_id: step for step in available_steps}
@@ -42,7 +43,7 @@ class AnalysisPipeline:
     def from_preset(
         cls,
         preset: PipelinePreset,
-        available_steps: list[AnalysisStep],
+        available_steps: Iterable[AnalysisStep],
         force_rerun: bool = False,
     ) -> AnalysisPipeline:
         config = PipelineConfig.from_preset(preset, force_rerun)

@@ -11,10 +11,10 @@ inspected.
 from __future__ import annotations
 
 import asyncio
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from blunder_tutor.observability import sentry_init
@@ -105,25 +105,19 @@ class TestStartupExceptionPropagation:
             assert init_mock.call_count == 1
 
 
-def _stub_started_app() -> SimpleNamespace:
-    """Minimal stand-in for an app whose `_run_startup` has completed.
-
-    `_run_shutdown` only reads attributes on `app.state`, so a
-    `SimpleNamespace` with the right surface is enough to exercise the
-    cleanup ordering and the `try/finally` guard around
-    `shutdown_observability`.
-    """
-    return SimpleNamespace(
-        state=SimpleNamespace(
-            broadcast_task=asyncio.ensure_future(asyncio.sleep(0)),
-            cache_invalidator=MagicMock(stop=AsyncMock()),
-            job_executor=MagicMock(shutdown=AsyncMock()),
-            scheduler=MagicMock(shutdown=MagicMock()),
-            work_coordinator=MagicMock(shutdown=AsyncMock()),
-            settings_repo=None,
-            auth=None,
-        ),
-    )
+def _stub_started_app() -> FastAPI:
+    """An app as `_run_startup` would leave it. `_run_shutdown` only reads `app.state`,
+    so mocks there are enough to exercise the cleanup order and the `try/finally`
+    guard around `shutdown_observability`."""
+    app = FastAPI()
+    app.state.broadcast_task = asyncio.ensure_future(asyncio.sleep(0))
+    app.state.cache_invalidator = MagicMock(stop=AsyncMock())
+    app.state.job_executor = MagicMock(shutdown=AsyncMock())
+    app.state.scheduler = MagicMock(shutdown=MagicMock())
+    app.state.work_coordinator = MagicMock(shutdown=AsyncMock())
+    app.state.settings_repo = None
+    app.state.auth = None
+    return app
 
 
 class TestShutdownExceptionGuard:

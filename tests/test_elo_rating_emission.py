@@ -18,6 +18,7 @@ from blunder_tutor.events.event_types import EventType
 from blunder_tutor.repositories.job_repository import JobRepository
 from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.services.job_service import JobService
+from tests.helpers.engine import fastapi_app
 from tests.helpers.seeding import insert_game_index_row
 
 _CTX_USER_ID = UserId("user-zoe")
@@ -142,7 +143,7 @@ class TestProfileDeleteEmitsEloRating:
     async def _capture_elo_event(
         self, app: TestClient, *, profile_id: int, detach: str
     ):
-        event_bus: EventBus = app.app.state.event_bus
+        event_bus: EventBus = fastapi_app(app).state.event_bus
         observer = await event_bus.subscribe(EventType.ELO_RATING_UPDATED)
 
         response = app.delete(f"/api/profiles/{profile_id}?detach_games={detach}")
@@ -174,7 +175,7 @@ class TestProfileDeleteEmitsEloRating:
         assert event.data["trigger"] == "profile_deleted"
 
     async def test_404_does_not_emit_event(self, app: TestClient) -> None:
-        event_bus: EventBus = app.app.state.event_bus
+        event_bus: EventBus = fastapi_app(app).state.event_bus
         observer = await event_bus.subscribe(EventType.ELO_RATING_UPDATED)
 
         response = app.delete("/api/profiles/9999?detach_games=true")

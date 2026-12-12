@@ -11,6 +11,8 @@ from blunder_tutor.cache.backend import InMemoryCacheBackend
 from blunder_tutor.cache.invalidation import CACHE_TAGS
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import EventType
+from blunder_tutor.repositories.job_repository import JobRepository
+from blunder_tutor.services.job_service import JobService
 from blunder_tutor.web.api.cache import cache_router, clear_cache
 from blunder_tutor.web.api.settings import delete_all_data
 from blunder_tutor.web.dependencies import set_request_scope
@@ -84,14 +86,11 @@ class TestClearCacheEndpoint:
         assert all(":" not in tag for tag in event.data["tags"])
 
 
-class _StubJobService:
-    async def create_job(self, job_type: str) -> str:
-        return "job-123"
-
-
 class TestDataWipeClearsCache:
     @pytest.mark.parametrize("scope", [_NONE_SCOPE, _CREDENTIALS_SCOPE])
-    async def test_delete_all_data_also_clears_caller_cache(self, scope: str) -> None:
+    async def test_delete_all_data_also_clears_caller_cache(
+        self, scope: str, job_repo: JobRepository
+    ) -> None:
         backend = InMemoryCacheBackend()
         await _seed_two_scopes(backend, scope)
         request = _make_request(scope, backend)
@@ -104,12 +103,12 @@ class TestDataWipeClearsCache:
 
         result = await delete_all_data(
             request=request,
-            job_service=_StubJobService(),
+            job_service=JobService(job_repository=job_repo, event_bus=bus, scope=scope),
             event_bus=bus,
             user_ctx=user_ctx,
         )
 
-        assert result["job_id"] == "job-123"
+        assert await job_repo.get_job(result["job_id"]) is not None
         for tag in CACHE_TAGS:
             assert await backend.get(f"{scope}-{tag}") is None
             assert await backend.get(f"other-{tag}") == "v"

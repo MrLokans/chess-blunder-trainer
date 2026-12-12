@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, create_autospec, patch
 
 import chess
 import chess.engine
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from blunder_tutor.web.app import create_app
@@ -66,3 +67,8 @@ def make_test_client(config: AppConfig) -> Generator[TestClient]:
         fastapi_app = create_app(config)
         with TestClient(fastapi_app) as client:
             yield client
+
+
+def fastapi_app(client: TestClient) -> FastAPI:
+    assert isinstance(client.app, FastAPI)
+    return client.app

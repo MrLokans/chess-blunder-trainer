@@ -9,74 +9,6 @@
         "lineCount": 1
       }
     ],
-    "tests/auth/test_user_cache_isolation.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 26,
-        "endColumn": 33,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 26,
-        "endColumn": 33,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 28,
-        "endColumn": 35,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 28,
-        "endColumn": 35,
-        "lineCount": 1
-      }
-    ],
-    "tests/auth/test_websocket_auth.py": [
-      {
-        "rule": "missing-attribute",
-        "startColumn": 19,
-        "endColumn": 35,
-        "lineCount": 1
-      }
-    ],
-    "tests/conftest.py": [
-      {
-        "rule": "missing-attribute",
-        "startColumn": 12,
-        "endColumn": 25,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 30,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-attribute",
-        "startColumn": 4,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-attribute",
-        "startColumn": 4,
-        "endColumn": 32,
-        "lineCount": 1
-      }
-    ],
-    "tests/profiles/test_profile_api.py": [
-      {
-        "rule": "missing-attribute",
-        "startColumn": 14,
-        "endColumn": 27,
-        "lineCount": 1
-      }
-    ],
     "tests/test_analysis_repository.py": [
       {
         "rule": "invalid-argument-type",
@@ -91,14 +23,6 @@
         "lineCount": 1
       }
     ],
-    "tests/test_cache/test_clear_endpoint.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 12,
-        "endColumn": 41,
-        "lineCount": 1
-      }
-    ],
     "tests/test_cache/test_structural.py": [
       {
         "rule": "invalid-explicit-return",
@@ -107,63 +31,11 @@
         "lineCount": 1
       }
     ],
-    "tests/test_csrf.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 36,
-        "endColumn": 37,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 36,
-        "endColumn": 37,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 36,
-        "endColumn": 37,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 36,
-        "endColumn": 37,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 36,
-        "endColumn": 37,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 36,
-        "endColumn": 37,
-        "lineCount": 1
-      }
-    ],
     "tests/test_eco.py": [
       {
         "rule": "invalid-assignment",
         "startColumn": 12,
         "endColumn": 20,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_elo_rating_emission.py": [
-      {
-        "rule": "missing-attribute",
-        "startColumn": 30,
-        "endColumn": 43,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-attribute",
-        "startColumn": 30,
-        "endColumn": 43,
         "lineCount": 1
       }
     ],
@@ -186,34 +58,6 @@
         "rule": "invalid-explicit-return",
         "startColumn": 11,
         "endColumn": 61,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_observability_lifecycle.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 36,
-        "endColumn": 39,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_pipeline.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 37,
-        "endColumn": 42,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 44,
-        "endColumn": 49,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 44,
-        "endColumn": 49,
         "lineCount": 1
       }
     ],
@@ -284,20 +128,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 25,
         "endColumn": 35,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_template_context.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 27,
-        "endColumn": 34,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 27,
-        "endColumn": 34,
         "lineCount": 1
       }
     ]
