@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import Depends, HTTPException, Query, Request, status
@@ -93,29 +93,6 @@ class GameBreakdown(BaseModel):
     items: tuple[stats_types.GameBreakdownItem, ...] = Field(
         description="Game counts grouped by source and username"
     )
-
-
-class TrainingStats(BaseModel):
-    total_attempts: int = Field(description="Total puzzle attempts")
-    correct_attempts: int = Field(description="Correct puzzle attempts")
-    incorrect_attempts: int = Field(description="Incorrect puzzle attempts")
-    unique_puzzles: int = Field(description="Unique puzzles attempted")
-    accuracy: float = Field(description="Success rate (0.0 to 1.0)")
-
-
-class DailyActivityItem(BaseModel):
-    total: int = Field(description="Total puzzle attempts")
-    correct: int = Field(description="Correct attempts")
-    incorrect: int = Field(description="Incorrect attempts")
-
-
-class ActivityHeatmapResponse(BaseModel):
-    daily_counts: dict[str, DailyActivityItem] = Field(
-        description="Puzzle attempts per day (date string -> {total, correct, incorrect})"
-    )
-    max_count: int = Field(description="Maximum daily count for scaling")
-    total_days: int = Field(description="Number of days with activity")
-    total_attempts: int = Field(description="Total attempts in period")
 
 
 class GrowthWindow(BaseModel):
@@ -241,7 +218,7 @@ async def get_analysis_progress(
 
 @stats_router.get(
     "/api/stats/training",
-    response_model=TrainingStats,
+    response_model=stats_types.TrainingStats,
     summary="Get training statistics",
     description="Returns puzzle training statistics including attempts and accuracy.",
 )
@@ -249,15 +226,13 @@ async def get_analysis_progress(
 async def get_training_stats(
     request: Request,
     attempt_repo: PuzzleAttemptRepoDep,
-) -> TrainingStats:
-    stats = await attempt_repo.get_user_stats()
-
-    return TrainingStats(**stats)
+) -> stats_types.TrainingStats:
+    return await attempt_repo.get_user_stats()
 
 
 @stats_router.get(
     "/api/stats/activity-heatmap",
-    response_model=ActivityHeatmapResponse,
+    response_model=stats_types.ActivityHeatmapResponse,
     summary="Get puzzle activity heatmap data",
     description="Returns daily puzzle attempt counts for rendering a GitHub-style activity heatmap.",
 )
@@ -273,18 +248,15 @@ async def get_activity_heatmap(
             description="Number of days to include",
         ),
     ] = HEATMAP_DAYS_MAX,
-) -> dict[str, Any]:
+) -> stats_types.ActivityHeatmapResponse:
     daily_counts = await attempt_repo.get_daily_attempt_counts(days)
-
-    max_count = max((d["total"] for d in daily_counts.values()), default=0)
-    total_attempts = sum(d["total"] for d in daily_counts.values())
-
-    return {
-        "daily_counts": daily_counts,
-        "max_count": max_count,
-        "total_days": len(daily_counts),
-        "total_attempts": total_attempts,
-    }
+    totals = [day.total for day in daily_counts.values()]
+    return stats_types.ActivityHeatmapResponse(
+        daily_counts=daily_counts,
+        max_count=max(totals, default=0),
+        total_days=len(daily_counts),
+        total_attempts=sum(totals),
+    )
 
 
 @stats_router.get(

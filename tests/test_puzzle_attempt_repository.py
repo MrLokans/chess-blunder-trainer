@@ -12,20 +12,20 @@ from tests.helpers.factories import make_analyzed_move
 class TestGetUserStats:
     async def test_empty(self, puzzle_attempt_repo: PuzzleAttemptRepository):
         stats = await puzzle_attempt_repo.get_user_stats()
-        assert stats["total_attempts"] == 0
-        assert stats["accuracy"] == 0.0
-        assert stats["unique_puzzles"] == 0
+        assert stats.total_attempts == 0
+        assert stats.accuracy == 0.0
+        assert stats.unique_puzzles == 0
 
     async def test_with_data(self, puzzle_attempt_repo: PuzzleAttemptRepository):
         await puzzle_attempt_repo.record_attempt("g1", 5, was_correct=True)
         await puzzle_attempt_repo.record_attempt("g1", 5, was_correct=False)
         await puzzle_attempt_repo.record_attempt("g2", 10, was_correct=True)
         stats = await puzzle_attempt_repo.get_user_stats()
-        assert stats["total_attempts"] == 3
-        assert stats["correct_attempts"] == 2
-        assert stats["incorrect_attempts"] == 1
-        assert stats["unique_puzzles"] == 2
-        assert stats["accuracy"] == pytest.approx(66.7, abs=0.1)
+        assert stats.total_attempts == 3
+        assert stats.correct_attempts == 2
+        assert stats.incorrect_attempts == 1
+        assert stats.unique_puzzles == 2
+        assert stats.accuracy == pytest.approx(66.7, abs=0.1)
 
 
 class TestGetRecentlySolvedPuzzles:

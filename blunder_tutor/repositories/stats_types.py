@@ -251,3 +251,34 @@ class GameGrowthEntry:
     avg_blunder_cpl: float
     catastrophic_count: int
     total_blunders: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class TrainingStats:
+    __pydantic_config__ = _DOCSTRINGS
+
+    total_attempts: int
+    correct_attempts: int
+    incorrect_attempts: int
+    unique_puzzles: int
+    accuracy: float
+    """Percentage of correct attempts, 0 to 100, rounded to one decimal."""
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class DailyActivityItem:
+    total: int
+    correct: int
+    incorrect: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class ActivityHeatmapResponse:
+    __pydantic_config__ = _DOCSTRINGS
+
+    daily_counts: dict[str, DailyActivityItem]
+    """Puzzle attempts per day, keyed by YYYY-MM-DD."""
+    max_count: int
+    total_days: int
+    """Number of days with activity."""
+    total_attempts: int

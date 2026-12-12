@@ -207,38 +207,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/web/api/stats.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 25,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 25,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 25,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 25,
-        "endColumn": 32,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 25,
-        "endColumn": 32,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/web/app.py": [
       {
         "rule": "invalid-argument-type",
