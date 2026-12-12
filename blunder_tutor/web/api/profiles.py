@@ -221,7 +221,7 @@ async def trigger_profile_sync(
         username=profile.username,
         source=profile.platform,
     )
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_IMPORT,
         user_id=user_ctx.user_id,

@@ -128,7 +128,7 @@ async def import_pgn(
         max_games=1,
     )
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_IMPORT_PGN,
         user_id=user_ctx.user_id,

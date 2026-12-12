@@ -108,7 +108,7 @@ async def start_import_job(
         max_games=payload.max_games,
     )
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_IMPORT,
         user_id=user_ctx.user_id,
@@ -218,7 +218,7 @@ async def start_analysis_job(
         max_games=len(unanalyzed_game_ids),
     )
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_ANALYZE,
         user_id=user_ctx.user_id,
@@ -348,7 +348,7 @@ async def start_backfill_phases_job(
         max_games=len(games_needing_backfill),
     )
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_BACKFILL_PHASES,
         user_id=user_ctx.user_id,
@@ -419,7 +419,7 @@ async def start_backfill_eco_job(
         max_games=len(games),
     )
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_BACKFILL_ECO,
         user_id=user_ctx.user_id,
@@ -486,7 +486,7 @@ async def start_backfill_tactics_job(
         max_games=len(games_needing_backfill),
     )
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_BACKFILL_TACTICS,
         user_id=user_ctx.user_id,
@@ -544,7 +544,7 @@ async def start_backfill_traps_job(
 ) -> dict[str, str]:
     job_id = await job_service.create_job(job_type=JOB_TYPE_BACKFILL_TRAPS)
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_BACKFILL_TRAPS,
         user_id=user_ctx.user_id,

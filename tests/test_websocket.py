@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
+from blunder_tutor.auth import UserId
 from blunder_tutor.events import websocket_manager as ws_module
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import (
@@ -311,7 +312,9 @@ class TestJobEventScoping:
         await cm.subscribe(conn, [EventType.JOB_EXECUTION_REQUESTED.value])
 
         await cm.broadcast_event(
-            JobExecutionRequestEvent.create("j1", "import", "bob", username="x")
+            JobExecutionRequestEvent.create_execution_request(
+                "j1", "import", UserId("bob"), username="x"
+            )
         )
 
         ws.send_json.assert_not_awaited()

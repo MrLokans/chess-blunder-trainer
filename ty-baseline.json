@@ -227,14 +227,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/events/event_types.py": [
-      {
-        "rule": "incompatible-method-override",
-        "startColumn": 8,
-        "endColumn": 33,
-        "lineCount": 7
-      }
-    ],
     "blunder_tutor/fetchers/_modes.py": [
       {
         "rule": "missing-union-attribute",
@@ -2102,12 +2094,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 39,
         "endColumn": 52,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 60,
-        "endColumn": 65,
         "lineCount": 1
       }
     ]

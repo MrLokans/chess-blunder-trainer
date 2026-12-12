@@ -177,7 +177,7 @@ class ImportGamesJob(BaseJob):
             source=source,
             max_games=inserted,
         )
-        event = JobExecutionRequestEvent.create(
+        event = JobExecutionRequestEvent.create_execution_request(
             job_id=analyze_job_id,
             job_type="analyze",
             user_id=self.user_id,

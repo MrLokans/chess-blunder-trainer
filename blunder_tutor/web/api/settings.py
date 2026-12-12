@@ -363,7 +363,7 @@ async def delete_all_data(
     # only a backstop. Same scoped invalidation the clear endpoint uses.
     await clear_user_cache(request.app.state.cache, user_scope(user_ctx))
 
-    event = JobExecutionRequestEvent.create(
+    event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
         job_type=JOB_TYPE_DELETE_ALL_DATA,
         user_id=user_ctx.user_id,

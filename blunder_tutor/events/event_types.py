@@ -1,6 +1,6 @@
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, Self
 
 from blunder_tutor.auth import UserId
 from blunder_tutor.utils.time import now_iso
@@ -34,7 +34,7 @@ class Event:
     timestamp: str
 
     @classmethod
-    def create(cls, event_type: EventType, data: dict[str, Any]) -> Event:
+    def create(cls, event_type: EventType, data: dict[str, Any]) -> Self:
         return cls(type=event_type, data=data, timestamp=now_iso())
 
     def to_dict(self) -> dict:
@@ -152,7 +152,7 @@ class CacheEvent(Event):
 @dataclass
 class JobExecutionRequestEvent(Event):
     @classmethod
-    def create(
+    def create_execution_request(
         cls,
         job_id: str,
         job_type: str,

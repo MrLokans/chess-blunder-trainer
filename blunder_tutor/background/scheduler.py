@@ -70,7 +70,7 @@ async def _maybe_dispatch_sync_for_user(  # noqa: WPS211 — FastDepends @inject
             username=candidate.username,
             source=candidate.platform,
         )
-        event = JobExecutionRequestEvent.create(
+        event = JobExecutionRequestEvent.create_execution_request(
             job_id=job_id,
             job_type=JOB_TYPE_SYNC,
             user_id=user_id,
@@ -116,7 +116,7 @@ async def _maybe_dispatch_stats_sync_for_user(
         if not _is_sync_due(candidate.last_stats_attempt_at, interval_hours):
             continue
         synthetic_job_id = f"stats_sync-{user_id}-{candidate.profile_id}"
-        event = JobExecutionRequestEvent.create(
+        event = JobExecutionRequestEvent.create_execution_request(
             job_id=synthetic_job_id,
             job_type=JOB_TYPE_STATS_SYNC,
             user_id=user_id,
