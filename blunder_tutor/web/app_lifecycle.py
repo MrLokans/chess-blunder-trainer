@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Coroutine
+from collections.abc import Coroutine, MutableMapping
 from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 from functools import partial
@@ -333,6 +333,21 @@ async def lifespan(app: FastAPI):
     await _run_shutdown(app)
 
 
+def _register_template_globals(
+    template_globals: MutableMapping[str, Any],
+    i18n: TranslationManager,
+    config: AppConfig,
+) -> None:
+    # A parameter, not a local alias: ty infers the unannotated Environment.globals
+    # from Jinja's defaults and keeps that narrow type through an assignment.
+    template_globals["available_locales"] = i18n.available_locales
+    template_globals["vite_asset"] = partial(vite_asset, dev_mode=config.vite_dev)
+    template_globals["demo_mode"] = config.demo_mode
+    template_globals["analytics_enabled"] = config.analytics.enabled
+    template_globals["plausible_domain"] = config.analytics.plausible_domain
+    template_globals["plausible_script_url"] = config.analytics.plausible_script_url
+
+
 def _init_templates(app: FastAPI, config: AppConfig) -> Jinja2Templates:
     templates = Jinja2Templates(
         directory=str(config.data.template_dir),
@@ -342,16 +357,7 @@ def _init_templates(app: FastAPI, config: AppConfig) -> Jinja2Templates:
     i18n = TranslationManager(locales_dir)
     app.state.i18n = i18n
 
-    templates.env.globals["available_locales"] = i18n.available_locales
-    templates.env.globals["vite_asset"] = lambda entry: vite_asset(
-        entry, dev_mode=config.vite_dev
-    )
-    templates.env.globals["demo_mode"] = config.demo_mode
-    templates.env.globals["analytics_enabled"] = config.analytics.enabled
-    templates.env.globals["plausible_domain"] = config.analytics.plausible_domain
-    templates.env.globals["plausible_script_url"] = (
-        config.analytics.plausible_script_url
-    )
+    _register_template_globals(templates.env.globals, i18n, config)
 
     return templates
 

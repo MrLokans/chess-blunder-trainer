@@ -117,50 +117,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/web/app_lifecycle.py": [
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 4,
-        "endColumn": 71,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 4,
-        "endColumn": 5,
-        "lineCount": 3
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 13,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 4,
-        "endColumn": 57,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 4,
-        "endColumn": 73,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 4,
-        "endColumn": 81,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 4,
-        "endColumn": 45,
-        "lineCount": 2
-      }
-    ],
     "blunder_tutor/web/config.py": [
       {
         "rule": "invalid-argument-type",
@@ -186,62 +142,6 @@
         "rule": "invalid-explicit-return",
         "startColumn": 19,
         "endColumn": 34,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/web/ui/router.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 64,
-        "endColumn": 76,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 58,
-        "endColumn": 70,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 60,
-        "endColumn": 72,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 75,
-        "endColumn": 87,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 57,
-        "endColumn": 69,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 59,
-        "endColumn": 71,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 70,
-        "endColumn": 82,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 56,
-        "endColumn": 68,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 61,
-        "endColumn": 73,
         "lineCount": 1
       }
     ],
