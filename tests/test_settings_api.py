@@ -4,6 +4,7 @@ from http import HTTPStatus
 import pytest
 
 from blunder_tutor.web.api._settings_schemas import DEFAULT_THEME
+from tests.helpers.settings import write_settings
 
 """Tests for settings and stats API endpoints."""
 
@@ -73,9 +74,10 @@ class TestThemeSettings:
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
     @pytest.mark.parametrize("color", ["blue", "#123", ""])
-    def test_falls_back_when_a_stored_color_predates_validation(self, app, color):
-        settings_repo = app.app.state.settings_repo
-        asyncio.run(settings_repo.write_setting("theme_primary", color))
+    def test_falls_back_when_a_stored_color_predates_validation(
+        self, app, db_path, color
+    ):
+        asyncio.run(write_settings(db_path, theme_primary=color))
 
         response = app.get("/api/settings/theme")
 

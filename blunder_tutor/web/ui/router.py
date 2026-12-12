@@ -2,7 +2,11 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from blunder_tutor.features import FEATURE_GROUPS, FEATURE_LABELS
-from blunder_tutor.web.template_context import LOCALE_DISPLAY_NAMES
+from blunder_tutor.web.resources import resources
+from blunder_tutor.web.template_context import (
+    LOCALE_DISPLAY_NAMES,
+    get_locale_context,
+)
 
 ui_router = APIRouter()
 
@@ -13,7 +17,7 @@ def _page(
     context: dict[str, object] = dict(extra)
     if title is not None:
         context["title"] = title
-    return request.app.state.templates.TemplateResponse(request, template, context)
+    return resources(request).templates.TemplateResponse(request, template, context)
 
 
 @ui_router.get("/", response_class=HTMLResponse)
@@ -38,7 +42,8 @@ async def settings(request: Request) -> HTMLResponse:
         for group_label, group_features in FEATURE_GROUPS
     ]
 
-    features: dict[str, bool] = getattr(request.state, "features", {})
+    locale_context = get_locale_context(request)
+    features = locale_context.features
     feature_groups_data = [
         {
             "label": group_label,
@@ -54,13 +59,13 @@ async def settings(request: Request) -> HTMLResponse:
         for group_label, group_features in feature_groups_tuples
     ]
 
-    i18n = request.app.state.i18n
+    i18n = resources(request).i18n
     available_locales_data = [
         {"code": code, "name": LOCALE_DISPLAY_NAMES.get(code, code)}
         for code in i18n.available_locales()
     ]
 
-    current_locale = getattr(request.state, "locale", "en")
+    current_locale = locale_context.locale
 
     return _page(
         request,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 
 import pytest
 from fastapi import FastAPI, Request
@@ -8,13 +9,18 @@ from fastapi import FastAPI, Request
 from blunder_tutor.auth import UserContext, UserId, Username
 from blunder_tutor.cache.backend import InMemoryCacheBackend
 from blunder_tutor.cache.invalidation import CACHE_TAGS
+from blunder_tutor.cache.runtime import CacheRuntime
+from blunder_tutor.cache.scope import set_cache_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import EventType
 from blunder_tutor.repositories.job_repository import JobRepository
 from blunder_tutor.services.job_service import JobService
 from blunder_tutor.web.api.cache import cache_router, clear_cache
 from blunder_tutor.web.api.settings import delete_all_data
+from blunder_tutor.web.app_lifecycle import build_resources
+from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.dependencies import set_request_scope
+from blunder_tutor.web.resources import set_app_resources
 
 # A real auth UUID (credentials mode) and the none-mode sentinel: the
 # endpoint must behave identically for both.
@@ -23,9 +29,13 @@ _NONE_SCOPE = "_local"
 _OTHER_SCOPE = "22222222-2222-2222-2222-222222222222"
 
 
-def _make_request(scope: str, backend: InMemoryCacheBackend) -> Request:
+def _make_request(
+    scope: str, backend: InMemoryCacheBackend, config: AppConfig
+) -> Request:
     app = FastAPI()
-    app.state.cache = backend
+    set_app_resources(
+        app, replace(build_resources(config), cache=CacheRuntime(backend, 300))
+    )
     request = Request(
         {
             "type": "http",
@@ -35,7 +45,7 @@ def _make_request(scope: str, backend: InMemoryCacheBackend) -> Request:
             "app": app,
         }
     )
-    request.state.user_scope = scope
+    set_cache_scope(request, scope)
     return request
 
 
@@ -47,7 +57,7 @@ async def _seed_two_scopes(backend: InMemoryCacheBackend, scope: str) -> None:
 
 class TestClearCacheEndpoint:
     def test_router_carries_scope_dependency(self) -> None:
-        # Without set_request_scope the handler's request.state.user_scope
+        # Without set_request_scope the handler's cache scope
         # is never populated — scope resolution (identical in none and
         # credentials) is a property of the router, so lock it here.
         deps = [d.dependency for d in cache_router.dependencies]
@@ -55,11 +65,11 @@ class TestClearCacheEndpoint:
 
     @pytest.mark.parametrize("scope", [_NONE_SCOPE, _CREDENTIALS_SCOPE])
     async def test_clears_only_caller_scope_and_returns_cleared(
-        self, scope: str
+        self, scope: str, test_config: AppConfig
     ) -> None:
         backend = InMemoryCacheBackend()
         await _seed_two_scopes(backend, scope)
-        request = _make_request(scope, backend)
+        request = _make_request(scope, backend, test_config)
         bus = EventBus()
 
         result = await clear_cache(request=request, event_bus=bus)
@@ -70,13 +80,17 @@ class TestClearCacheEndpoint:
             assert await backend.get(f"other-{tag}") == "v"
 
     @pytest.mark.parametrize("scope", [_NONE_SCOPE, _CREDENTIALS_SCOPE])
-    async def test_publishes_scoped_cache_invalidated_event(self, scope: str) -> None:
+    async def test_publishes_scoped_cache_invalidated_event(
+        self, scope: str, test_config: AppConfig
+    ) -> None:
         backend = InMemoryCacheBackend()
         await _seed_two_scopes(backend, scope)
         bus = EventBus()
         observer = await bus.subscribe(EventType.CACHE_INVALIDATED)
 
-        await clear_cache(request=_make_request(scope, backend), event_bus=bus)
+        await clear_cache(
+            request=_make_request(scope, backend, test_config), event_bus=bus
+        )
 
         event = await asyncio.wait_for(observer.get(), timeout=1.0)
         assert event.type == EventType.CACHE_INVALIDATED
@@ -89,11 +103,11 @@ class TestClearCacheEndpoint:
 class TestDataWipeClearsCache:
     @pytest.mark.parametrize("scope", [_NONE_SCOPE, _CREDENTIALS_SCOPE])
     async def test_delete_all_data_also_clears_caller_cache(
-        self, scope: str, job_repo: JobRepository
+        self, scope: str, job_repo: JobRepository, test_config: AppConfig
     ) -> None:
         backend = InMemoryCacheBackend()
         await _seed_two_scopes(backend, scope)
-        request = _make_request(scope, backend)
+        request = _make_request(scope, backend, test_config)
         bus = EventBus()
         user_ctx = UserContext(
             user_id=UserId(scope),

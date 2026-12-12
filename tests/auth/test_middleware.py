@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from functools import partial
 from http import HTTPStatus
@@ -15,12 +16,15 @@ from blunder_tutor.auth import (
     AuthMiddleware,
     AuthService,
     MiddlewareConfig,
-    SqliteStorage,
     Username,
 )
+from blunder_tutor.auth.fastapi import get_optional_user_context
+from blunder_tutor.web.app_lifecycle import build_resources
 from blunder_tutor.web.auth_hooks import resolve_user_db_path
+from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.middleware import UserDbPathMiddleware
-from blunder_tutor.web.resources import AuthResources
+from blunder_tutor.web.request_helpers import get_user_db_path
+from blunder_tutor.web.resources import set_app_resources
 from tests.helpers.auth import build_test_auth_service
 
 # Test config mirrors prod's exempt set so the middleware behaviour
@@ -39,32 +43,36 @@ _TEST_MIDDLEWARE_CONFIG = MiddlewareConfig(
 def _make_app(
     service: AuthService,
     *,
-    auth_db: AuthDb,
+    config: AppConfig,
     users_dir: Path,
 ) -> FastAPI:
     app = FastAPI()
-    app.state.auth = AuthResources(
-        storage=SqliteStorage(auth_db),
-        service=service,
-        db_path=auth_db.path,
-        users_dir=users_dir,
+    set_app_resources(
+        app,
+        replace(
+            build_resources(config),
+            db_path_resolver=partial(resolve_user_db_path, users_dir),
+        ),
     )
-    app.state.db_path_resolver = partial(resolve_user_db_path, users_dir)
     app.add_middleware(UserDbPathMiddleware)
-    app.add_middleware(AuthMiddleware, config=_TEST_MIDDLEWARE_CONFIG)
+    app.add_middleware(
+        AuthMiddleware,
+        config=_TEST_MIDDLEWARE_CONFIG,
+        service_provider=lambda _request: service,
+    )
 
     @app.get("/echo")
     async def echo(request: Request):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         return {
             "user_id": ctx.user_id if ctx else None,
             "username": ctx.username if ctx else None,
-            "db_path": str(getattr(request.state, "user_db_path", None)),
+            "db_path": str(get_user_db_path(request)),
         }
 
     @app.get("/api/echo")
     async def api_echo(request: Request):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         return {"user_id": ctx.user_id if ctx else None}
 
     @app.get("/login")
@@ -98,14 +106,13 @@ def service(service_factory) -> AuthService:
 
 @pytest.fixture
 def wired_credentials_app(
-    service: AuthService, auth_db: AuthDb, tmp_path: Path
+    service: AuthService, test_config: AppConfig, tmp_path: Path
 ) -> FastAPI:
-    """Pre-wired credentials-mode app with `service` + the matching
-    `AuthDb` and `users_dir` from the conftest fixtures, so individual
-    tests don't repeat the AuthResources construction."""
+    """Pre-wired credentials-mode app with `service` and the conftest `users_dir`, so
+    individual tests don't repeat the wiring."""
     return _make_app(
         service,
-        auth_db=auth_db,
+        config=test_config,
         users_dir=tmp_path / "users",
     )
 
@@ -195,7 +202,7 @@ class TestModeCredentials:
 
         @app.get("/login/echo")
         async def login_echo(request: Request):
-            ctx = getattr(request.state, "user_ctx", None)
+            ctx = get_optional_user_context(request)
             return {"user_id": ctx.user_id if ctx else None}
 
         async with _client(app, cookies={"session_token": session.token}) as client:
@@ -204,7 +211,7 @@ class TestModeCredentials:
         assert r.json()["user_id"] == user.id
 
     async def test_expired_session_returns_401_for_api(
-        self, service: AuthService, auth_db: AuthDb, tmp_path: Path
+        self, auth_db: AuthDb, test_config: AppConfig, tmp_path: Path
     ):
         users_dir = tmp_path / "users"
         short_lived = build_test_auth_service(
@@ -221,7 +228,7 @@ class TestModeCredentials:
         )
         app = _make_app(
             short_lived,
-            auth_db=auth_db,
+            config=test_config,
             users_dir=tmp_path / "users",
         )
         async with _client(app, cookies={"session_token": session.token}) as client:

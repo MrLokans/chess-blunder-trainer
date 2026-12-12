@@ -12,6 +12,8 @@ from fastapi import Request
 from pydantic import BaseModel
 
 from blunder_tutor.cache.backend import CacheBackend
+from blunder_tutor.cache.runtime import get_cache_runtime
+from blunder_tutor.cache.scope import get_cache_scope
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +100,7 @@ def _resolve_request_scope(
     args: tuple[Any, ...],
     kwargs: dict[str, Any],
 ) -> tuple[Request, str]:
-    """Fail closed: a `@cached` route without `request.state.user_scope` is a
+    """Fail closed: a `@cached` route without a cache scope on the request is a
     misconfiguration, and raising beats serving a guessed bucket that could leak across
     users."""
     where = func.__qualname__
@@ -106,10 +108,10 @@ def _resolve_request_scope(
     if request is None:
         msg = f"@cached {where} requires a Request argument to resolve the scope"
         raise RuntimeError(msg)
-    scope = getattr(request.state, "user_scope", None)
+    scope = get_cache_scope(request)
     if scope is None:
         msg = (
-            f"@cached {where}: request.state.user_scope is unset; the route "
+            f"@cached {where}: the request has no cache scope; the route "
             "must depend on set_request_scope"
         )
         raise RuntimeError(msg)
@@ -145,15 +147,13 @@ def cached[**Params, Result](
         @functools.wraps(func)
         async def wrapper(*args: Params.args, **kwargs: Params.kwargs) -> Result:
             request, scope = _resolve_request_scope(func, args, kwargs)
-            app_state = request.app.state
-            backend: CacheBackend = app_state.cache
+            runtime = get_cache_runtime(request)
             cache_key = _build_cache_key(func, version, scope, key_params, kwargs)
             scoped_tag = f"{tag}:{scope}"
-            default_ttl = app_state.config.cache.default_ttl
-            effective_ttl = ttl if ttl is not None else default_ttl
+            effective_ttl = ttl if ttl is not None else runtime.default_ttl
 
             return await _get_or_compute(
-                backend,
+                runtime.backend,
                 cache_key,
                 scoped_tag,
                 effective_ttl,

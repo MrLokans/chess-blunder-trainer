@@ -52,10 +52,9 @@ def service(auth_db: AuthDb, tmp_path: Path) -> AuthService:
 
 def _make_app(service: AuthService, *, error_codec=None) -> FastAPI:
     app = FastAPI()
-    app.state.auth_service = service
 
     def auth_service_provider(request: Request) -> AuthService:
-        return request.app.state.auth_service
+        return service
 
     router = build_auth_router(
         auth_service_provider=auth_service_provider,

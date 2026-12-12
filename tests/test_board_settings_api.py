@@ -1,6 +1,8 @@
 import asyncio
 from http import HTTPStatus
 
+from tests.helpers.settings import write_settings
+
 """Tests for board settings API endpoints."""
 
 
@@ -67,10 +69,10 @@ def test_omitted_field_leaves_stored_board_color_alone(app):
     assert data["board_dark"] == "#8ca2ad"
 
 
-def test_get_board_settings_discards_legacy_partial_or_invalid_colors(app):
-    settings_repo = app.app.state.settings_repo
-    asyncio.run(settings_repo.write_setting("board_light_color", "#GGGGGG"))
-    asyncio.run(settings_repo.write_setting("board_dark_color", "#8ca2ad"))
+def test_get_board_settings_discards_legacy_partial_or_invalid_colors(app, db_path):
+    asyncio.run(
+        write_settings(db_path, board_light_color="#GGGGGG", board_dark_color="#8ca2ad")
+    )
 
     data = app.get("/api/settings/board").json()
     assert data["board_light"] is None

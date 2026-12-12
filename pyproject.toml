@@ -281,6 +281,13 @@ per-file-ignores = [
   # they are zero-runtime-cost type hints, not real dependencies.
   # WPS226 is the API-wildcard inheritance.
   "blunder_tutor/web/api/settings.py: WPS201, WPS202, WPS226",
+  # middleware.py: WPS201 — 16 imports since it reads the shared AppResources;
+  # splitting it to shed one import would scatter the middleware. jobs.py has the
+  # same reason, in its entry below.
+  "blunder_tutor/web/middleware.py: WPS201",
+  # resources.py: WPS201 — AppResources names every app-wide type; the imports
+  # are TYPE_CHECKING-only annotations, not runtime dependencies.
+  "blunder_tutor/web/resources.py: WPS201",
   # analysis.py: WPS201 — same TYPE_CHECKING-import shape as settings.py.
   # WPS226 is the API-wildcard inheritance.
   "blunder_tutor/web/api/analysis.py: WPS201, WPS226",
@@ -294,7 +301,7 @@ per-file-ignores = [
   # jobs.py: WPS202 — ~14 endpoints + 9 Pydantic schemas + 3 helpers
   # (HTML+JSON list view, attachment formatters) form one cohesive
   # `/api/jobs` router. Same shape rationale as stats.py.
-  "blunder_tutor/web/api/jobs.py: WPS202, WPS226",
+  "blunder_tutor/web/api/jobs.py: WPS201, WPS202, WPS226",
   # websocket.py: WPS217 — handler awaits connect → receive →
   # subscribe → send → disconnect per session. Each await is a
   # distinct WebSocket protocol step, not a refactorable chain.

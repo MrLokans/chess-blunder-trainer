@@ -6,7 +6,8 @@ import chess.engine
 from fastapi import Depends, HTTPException, Request, Response, status
 
 from blunder_tutor.analysis.engine_pool import WorkCoordinator
-from blunder_tutor.cache.scope import user_scope
+from blunder_tutor.auth.fastapi import get_user_context
+from blunder_tutor.cache.scope import set_cache_scope, user_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.analysis import AnalysisRepository
 from blunder_tutor.repositories.base import BaseDbRepository
@@ -35,6 +36,8 @@ from blunder_tutor.services.rating_history import RatingHistoryService
 from blunder_tutor.services.srs_service import SrsService
 from blunder_tutor.trainer import Trainer
 from blunder_tutor.web.config import AppConfig
+from blunder_tutor.web.request_helpers import get_user_db_path
+from blunder_tutor.web.resources import resources
 
 
 def _repo_dep[T: BaseDbRepository](cls: type[T]):
@@ -50,16 +53,16 @@ def _repo_dep[T: BaseDbRepository](cls: type[T]):
 
 
 def get_config(request: Request) -> AppConfig:
-    return request.app.state.config
+    return resources(request).config
 
 
 def get_event_bus(request: Request) -> EventBus:
-    return request.app.state.event_bus
+    return resources(request).event_bus
 
 
 def get_db_path(request: Request) -> Path:
     """Missing means a misconfigured route: auth has already run."""
-    db_path = getattr(request.state, "user_db_path", None)
+    db_path = get_user_db_path(request)
     if db_path is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized"
@@ -82,7 +85,7 @@ get_data_management_repository = _repo_dep(DataManagementRepository)
 async def get_profile_repository(  # noqa: WPS463 — FastAPI DI factory, not a getter; yields the repo into the request scope.
     request: Request,
 ) -> AsyncGenerator[ProfileRepository]:
-    if getattr(request.app.state, "demo_mode", False):
+    if resources(request).config.demo_mode:
         yield get_demo_profile_repository()
         return
     db_path = get_db_path(request)
@@ -98,16 +101,22 @@ async def get_job_service(
     return JobService(
         job_repository=job_repository,
         event_bus=event_bus,
-        scope=user_scope(request.state.user_ctx),
+        scope=user_scope(get_user_context(request)),
     )
 
 
 def get_work_coordinator(request: Request) -> WorkCoordinator:
-    return request.app.state.work_coordinator
+    return resources(request).work_coordinator
+
+
+def engine_limit(config: AppConfig) -> chess.engine.Limit:
+    if config.engine.time_limit is not None:
+        return chess.engine.Limit(time=config.engine.time_limit)
+    return chess.engine.Limit(depth=config.engine.depth)
 
 
 def get_engine_limit(request: Request) -> chess.engine.Limit:
-    return request.app.state.limit
+    return engine_limit(resources(request).config)
 
 
 def get_analysis_service(
@@ -154,7 +163,7 @@ async def get_puzzle_service(
 
 
 async def set_request_scope(request: Request) -> None:
-    request.state.user_scope = user_scope(request.state.user_ctx)
+    set_cache_scope(request, user_scope(get_user_context(request)))
 
 
 ConfigDep = Annotated[AppConfig, Depends(get_config)]
@@ -189,7 +198,7 @@ ProfileRepoDep = Annotated[ProfileRepository, Depends(get_profile_repository)]
 
 
 async def check_engine_throttle(request: Request, response: Response) -> None:
-    throttle = request.app.state.engine_throttle
+    throttle = resources(request).engine_throttle
     await throttle(request, response)
 
 

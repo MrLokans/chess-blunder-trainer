@@ -15,6 +15,7 @@ import httpx2
 from fastapi import FastAPI, Request
 from httpx2 import ASGITransport
 
+from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.web.bypass_auth import (
     LOCAL_USER_ID,
     LOCAL_USERNAME,
@@ -28,7 +29,7 @@ def _make_app() -> FastAPI:
 
     @app.get("/echo")
     async def echo(request: Request):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         return {
             "user_id": ctx.user_id if ctx else None,
             "username": ctx.username if ctx else None,
@@ -38,7 +39,7 @@ def _make_app() -> FastAPI:
 
     @app.get("/api/echo")
     async def api_echo(request: Request):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         return {"user_id": ctx.user_id if ctx else None}
 
     return app

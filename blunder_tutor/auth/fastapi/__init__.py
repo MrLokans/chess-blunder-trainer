@@ -3,7 +3,12 @@ from blunder_tutor.auth.fastapi.cookies import (
     clear_session_cookie,
     set_session_cookie,
 )
-from blunder_tutor.auth.fastapi.dependencies import UserContextDep, get_user_context
+from blunder_tutor.auth.fastapi.dependencies import (
+    UserContextDep,
+    get_optional_user_context,
+    get_user_context,
+    set_user_context,
+)
 from blunder_tutor.auth.fastapi.errors import DefaultErrorCodec
 from blunder_tutor.auth.fastapi.middleware import AuthMiddleware, MiddlewareConfig
 from blunder_tutor.auth.fastapi.protocols import RateLimiter
@@ -28,6 +33,8 @@ __all__ = [
     "UserContextDep",
     "build_auth_router",
     "clear_session_cookie",
+    "get_optional_user_context",
     "get_user_context",
     "set_session_cookie",
+    "set_user_context",
 ]

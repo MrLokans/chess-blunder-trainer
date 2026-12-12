@@ -1,28 +1,30 @@
 from __future__ import annotations
 
-import types
 from collections.abc import Set
 from dataclasses import dataclass
 from typing import Any
 
 import pytest
-from fastapi import Request
+from fastapi import FastAPI, Request
 
-from blunder_tutor.cache.backend import InMemoryCacheBackend, NullCacheBackend
+from blunder_tutor.cache.backend import (
+    CacheBackend,
+    InMemoryCacheBackend,
+    NullCacheBackend,
+)
 from blunder_tutor.cache.decorator import cached
+from blunder_tutor.cache.runtime import CacheRuntime, set_cache_runtime
+from blunder_tutor.cache.scope import set_cache_scope
 
 
-def _make_app(backend: object, ttl: int = 300) -> object:
-    return types.SimpleNamespace(
-        state=types.SimpleNamespace(
-            cache=backend,
-            config=types.SimpleNamespace(cache=types.SimpleNamespace(default_ttl=ttl)),
-        )
-    )
+def _make_app(backend: CacheBackend, ttl: int = 300) -> FastAPI:
+    app = FastAPI()
+    set_cache_runtime(app, CacheRuntime(backend, ttl))
+    return app
 
 
 def _make_request(
-    scope: str = "testuser", *, backend: object, ttl: int = 300
+    scope: str = "testuser", *, backend: CacheBackend, ttl: int = 300
 ) -> Request:
     asgi_scope = {
         "type": "http",
@@ -32,7 +34,7 @@ def _make_request(
         "app": _make_app(backend, ttl),
     }
     request = Request(asgi_scope)
-    request.state.user_scope = scope
+    set_cache_scope(request, scope)
     return request
 
 
@@ -73,14 +75,14 @@ class TestFailClosed:
             "headers": [],
             "app": _make_app(InMemoryCacheBackend()),
         }
-        request = Request(asgi_scope)  # no request.state.user_scope set
+        request = Request(asgi_scope)  # no cache scope set
 
-        with pytest.raises(RuntimeError, match="user_scope"):
+        with pytest.raises(RuntimeError, match="no cache scope"):
             await my_endpoint(request=request)
 
 
-class TestBackendFromAppState:
-    async def test_backend_resolved_from_request_app_state(self):
+class TestBackendFromCacheRuntime:
+    async def test_backend_resolved_from_the_app_cache_runtime(self):
         backend = InMemoryCacheBackend()
         call_count = 0
 

@@ -32,6 +32,7 @@ from blunder_tutor.web.dependencies import (
     GameRepoDep,
     JobServiceDep,
 )
+from blunder_tutor.web.resources import resources
 
 # JSON list: 50 default, 500 cap; HTMX partial: 20 (fits one screen).
 JOBS_JSON_LIMIT_DEFAULT = 50
@@ -51,7 +52,7 @@ def _format_created_at(created_at: str) -> str:
 
 def _jobs_table(request: Request, jobs: list[JobSummary]) -> HTMLResponse:
     rows = [(job, _format_created_at(job.created_at)) for job in jobs]
-    return request.app.state.templates.TemplateResponse(
+    return resources(request).templates.TemplateResponse(
         request, "_jobs_partial.html", {"rows": rows}
     )
 

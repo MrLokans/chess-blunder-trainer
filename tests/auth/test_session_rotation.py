@@ -12,10 +12,13 @@ from tests.auth.conftest import (
     DEFAULT_USERNAME,
     signup_via_http,
 )
+from tests.helpers.auth import auth_resources
 
 
 async def _session_row_exists(app: FastAPI, token: str) -> bool:
-    return await app.state.auth.storage.sessions.get(SessionToken(token)) is not None
+    return (
+        await auth_resources(app).storage.sessions.get(SessionToken(token)) is not None
+    )
 
 
 class TestLoginRotation:
@@ -105,7 +108,9 @@ class TestSignupRotation:
 
     @pytest.fixture
     async def invite_multi(self, credentials_app_multi: FastAPI) -> str:
-        code = await credentials_app_multi.state.auth.storage.setup.get("invite_code")
+        code = await auth_resources(credentials_app_multi).storage.setup.get(
+            "invite_code"
+        )
         assert code
         return code
 

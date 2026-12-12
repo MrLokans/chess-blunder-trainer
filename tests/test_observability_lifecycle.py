@@ -14,14 +14,19 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from blunder_tutor.observability import sentry_init
 from blunder_tutor.observability.config import ObservabilityConfig
 from blunder_tutor.web.app import create_app
-from blunder_tutor.web.app_lifecycle import _run_shutdown, _run_startup
+from blunder_tutor.web.app_lifecycle import (
+    Background,
+    _run_shutdown,
+    _run_startup,
+    build_resources,
+)
 from blunder_tutor.web.config import AppConfig
+from blunder_tutor.web.resources import app_resources
 from tests.helpers.engine import mock_engine_context
 
 _TEST_DSN = "https://abc@example.ingest.sentry.io/123"
@@ -95,34 +100,32 @@ class TestStartupExceptionPropagation:
             mock_engine_context(),
             patch.object(sentry_init.sentry_sdk, "init") as init_mock,
         ):
-            app = create_app(config)
+            app_res = app_resources(create_app(config))
             boom = AsyncMock(side_effect=RuntimeError("startup boom"))
             with (
-                patch.object(app.state.work_coordinator, "start", boom),
+                patch.object(app_res.work_coordinator, "start", boom),
                 pytest.raises(RuntimeError, match="startup boom"),
             ):
-                await _run_startup(app)
+                await _run_startup(app_res)
             assert init_mock.call_count == 1
 
 
-def _stub_started_app() -> FastAPI:
-    """An app as `_run_startup` would leave it. `_run_shutdown` only reads `app.state`,
-    so mocks there are enough to exercise the cleanup order and the `try/finally`
-    guard around `shutdown_observability`."""
-    app = FastAPI()
-    app.state.broadcast_task = asyncio.ensure_future(asyncio.sleep(0))
-    app.state.cache_invalidator = MagicMock(stop=AsyncMock())
-    app.state.job_executor = MagicMock(shutdown=AsyncMock())
-    app.state.scheduler = MagicMock(shutdown=MagicMock())
-    app.state.work_coordinator = MagicMock(shutdown=AsyncMock())
-    app.state.settings_repo = None
-    app.state.auth = None
-    return app
+def _failing_background() -> Background:
+    """Mocks are enough to exercise the `try/finally` guard around
+    `shutdown_observability`; the first cleanup step raises."""
+    return Background(
+        job_executor=MagicMock(shutdown=AsyncMock()),
+        scheduler=MagicMock(shutdown=MagicMock()),
+        broadcast_task=asyncio.ensure_future(asyncio.sleep(0)),
+        cache_invalidator=MagicMock(
+            stop=AsyncMock(side_effect=RuntimeError("cleanup boom"))
+        ),
+    )
 
 
 class TestShutdownExceptionGuard:
     async def test_flush_runs_even_when_earlier_cleanup_step_raises(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, monkeypatch: pytest.MonkeyPatch, test_config: AppConfig
     ) -> None:
         """Spec: `shutdown_observability` must run as the last statement
         of `_run_shutdown` so that exceptions raised during cleanup are
@@ -131,11 +134,7 @@ class TestShutdownExceptionGuard:
         what upholds the contract.
         """
         monkeypatch.setattr(sentry_init, "active", True)
-        app = _stub_started_app()
-        app.state.cache_invalidator.stop = AsyncMock(
-            side_effect=RuntimeError("cleanup boom")
-        )
         with patch.object(sentry_init.sentry_sdk, "flush") as flush_mock:
             with pytest.raises(RuntimeError, match="cleanup boom"):
-                await _run_shutdown(app)
+                await _run_shutdown(build_resources(test_config), _failing_background())
             assert flush_mock.call_count == 1

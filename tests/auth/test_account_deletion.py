@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from blunder_tutor.auth import AuthDb, SqliteStorage, initialize_auth_schema
 from blunder_tutor.web.app import scan_orphans
+from tests.helpers.auth import auth_resources
 
 
 class TestAccountDeletion:
@@ -86,8 +87,8 @@ class TestOrphanScan:
         )
         assert r.status_code == HTTPStatus.OK, r.text
 
-        users_dir: Path = credentials_app.state.auth.users_dir
-        users = credentials_app.state.auth.storage.users
+        users_dir: Path = auth_resources(credentials_app).users_dir
+        users = auth_resources(credentials_app).storage.users
         caplog.clear()
         with caplog.at_level(logging.WARNING, logger="blunder_tutor.web.app"):
             await scan_orphans(users, users_dir)

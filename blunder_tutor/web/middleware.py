@@ -2,28 +2,35 @@ from __future__ import annotations
 
 import json
 import re
+from functools import partial
 
 from fastapi import Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import HTTPConnection
 
+from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.features import DEFAULTS
 from blunder_tutor.web.paths import AUTH_API_PREFIX, AUTH_UI_PATHS
-from blunder_tutor.web.request_helpers import _cache_key
+from blunder_tutor.web.request_helpers import _cache_key, set_user_db_path
+from blunder_tutor.web.resources import AppResources, resources
 from blunder_tutor.web.settings_snapshot import get_settings_snapshot
+from blunder_tutor.web.template_context import (
+    LocaleContext,
+    set_locale_context,
+)
 from blunder_tutor.web.tls import is_https_request
 
 
 class UserDbPathMiddleware(BaseHTTPMiddleware):
-    """With no `user_ctx` (pre-auth exempt paths) no path is set and `_db_path_for` returns
+    """With no `user_ctx` (pre-auth exempt paths) no path is set and `get_user_db_path` returns
     None."""
 
     async def dispatch(self, request: Request, call_next):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         if ctx is not None:
-            resolver = request.app.state.db_path_resolver
-            request.state.user_db_path = resolver(ctx.user_id)
+            resolver = resources(request).db_path_resolver
+            set_user_db_path(request, resolver(ctx.user_id))
         return await call_next(request)  # noqa: WPS204 — Starlette dispatch idiom; every middleware ends with this call.
 
 
@@ -116,7 +123,7 @@ DEMO_ALLOWED_MUTATIONS: tuple[tuple[str, re.Pattern], ...] = (
 
 class DemoModeMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if not getattr(request.app.state, "demo_mode", False):
+        if not resources(request).config.demo_mode:
             return await call_next(request)
 
         method = request.method
@@ -146,13 +153,14 @@ _SETUP_EXEMPT_PATHS = AUTH_UI_PATHS | frozenset(
 
 class SetupCheckMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if getattr(request.app.state, "demo_mode", False):
+        app_res = resources(request)
+        if app_res.config.demo_mode:
             return await call_next(request)
 
         if any(request.url.path.startswith(path) for path in _SETUP_EXEMPT_PATHS):
             return await call_next(request)
 
-        cache = request.app.state.setup_completed_cache
+        cache = app_res.setup_completed_cache
         key = _cache_key(request)
         completed = cache.get(key)
         if completed is None:
@@ -191,8 +199,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault(
             "Referrer-Policy", "strict-origin-when-cross-origin"
         )
-        auth_config = getattr(request.app.state, "auth_config", None)
-        if auth_config is not None and is_https_request(request, auth_config):
+        if is_https_request(request, resources(request).config.auth):
             response.headers.setdefault(
                 "Strict-Transport-Security",
                 "max-age=31536000; includeSubDomains",
@@ -200,7 +207,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # no-store on HTML and authenticated JSON so shared caches never serve one
         # user's payload to another (OWASP Session Management 6.4).
         content_type = response.headers.get("content-type", "")
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         authenticated = ctx is not None and ctx.is_authenticated
         if "text/html" in content_type or authenticated:
             response.headers["Cache-Control"] = "no-store"
@@ -217,31 +224,32 @@ def _match_accept_language(header: str, available) -> str | None:
 
 class LocaleMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        locale = await self._detect_locale(request)
-        request.state.locale = locale
+        app_res = resources(request)
+        locale = await self._detect_locale(request, app_res)
 
-        i18n = getattr(request.app.state, "i18n", None)
-        if i18n is not None:
-            request.state.t = lambda key, **kwargs: i18n.t(locale, key, **kwargs)
-            request.state.translations_json = json.dumps(
-                i18n.get_all(locale), ensure_ascii=False
-            )
-        else:
-            request.state.t = lambda key, **_: key
-            request.state.translations_json = "{}"
+        translate = partial(app_res.i18n.t, locale)
+        translations_json = json.dumps(app_res.i18n.get_all(locale), ensure_ascii=False)
 
         path = request.url.path
         if not path.startswith(("/static", "/api/", "/health", "/favicon")):
             features = await self._load_features(request)
         else:
             features = {f.value: v for f, v in DEFAULTS.items()}
-        request.state.features = features
-        request.state.features_json = json.dumps(features)
 
+        set_locale_context(
+            request,
+            LocaleContext(
+                locale=locale,
+                t=translate,
+                translations_json=translations_json,
+                features=features,
+                features_json=json.dumps(features),
+            ),
+        )
         return await call_next(request)
 
     async def _load_features(self, request: Request) -> dict[str, bool]:
-        cache = request.app.state.features_cache
+        cache = resources(request).features_cache
         key = _cache_key(request)
         cached = cache.get(key)
         if cached is not None:
@@ -251,15 +259,14 @@ class LocaleMiddleware(BaseHTTPMiddleware):
             return {f.value: v for f, v in DEFAULTS.items()}
         return snapshot.features
 
-    async def _detect_locale(self, request: Request) -> str:
-        i18n = getattr(request.app.state, "i18n", None)
-        available = i18n.available_locales() if i18n else ()
+    async def _detect_locale(self, request: Request, app_res: AppResources) -> str:
+        available = app_res.i18n.available_locales()
 
         cookie_locale = request.cookies.get("locale")
         if cookie_locale is not None and cookie_locale in available:
             return cookie_locale
 
-        cached = request.app.state.locale_cache.get(_cache_key(request))
+        cached = app_res.locale_cache.get(_cache_key(request))
         if cached is not None:
             return cached
 

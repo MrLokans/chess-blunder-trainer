@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from blunder_tutor.analysis.explanation import generate_explanation, resolve_explanation
 from blunder_tutor.analysis.tactics import PATTERN_LABELS
+from blunder_tutor.auth.fastapi import UserContextDep
 from blunder_tutor.cache.scope import user_scope
 from blunder_tutor.constants import PHASE_FROM_STRING, PHASE_LABELS
 from blunder_tutor.errors import IllegalMoveError, PuzzleNotFoundError
@@ -32,6 +33,8 @@ from blunder_tutor.web.dependencies import (
     SettingsRepoDep,
     SrsServiceDep,
 )
+from blunder_tutor.web.resources import resources
+from blunder_tutor.web.template_context import get_locale_context
 
 
 @dataclass(frozen=True)
@@ -120,10 +123,7 @@ def _build_blunder_filter(
 
 
 def _resolve_translator(request: Request) -> Callable[..., str]:
-    i18n = getattr(request.app.state, "i18n", None)
-    if i18n is None:
-        return lambda key, **kw: key
-    return partial(i18n.t, getattr(request.state, "locale", "en"))
+    return partial(resources(request).i18n.t, get_locale_context(request).locale)
 
 
 def _build_puzzle_response(
@@ -257,7 +257,7 @@ async def specific_puzzle(
     description="Submit a move attempt for the current puzzle and receive evaluation feedback.",
 )
 async def submit(
-    request: Request,
+    user_ctx: UserContextDep,
     payload: schemas.SubmitMoveRequest,
     attempt_repo: PuzzleAttemptRepoDep,
     puzzle_service: PuzzleServiceDep,
@@ -292,9 +292,7 @@ async def submit(
         was_correct=graded.is_best,
     )
 
-    training_event = TrainingEvent.create_training_updated(
-        scope=user_scope(request.state.user_ctx)
-    )
+    training_event = TrainingEvent.create_training_updated(scope=user_scope(user_ctx))
     await event_bus.publish(training_event)
 
     return {

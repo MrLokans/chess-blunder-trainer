@@ -26,7 +26,8 @@ from blunder_tutor.services.analysis_service import AnalysisService
 from blunder_tutor.services.puzzle_service import PuzzleService
 from blunder_tutor.trainer import BlunderFilter, BlunderPuzzle, Trainer
 from blunder_tutor.web.config import AppConfig, DataConfig, EngineConfig
-from blunder_tutor.web.dependencies import get_puzzle_service
+from blunder_tutor.web.dependencies import engine_limit, get_puzzle_service
+from blunder_tutor.web.resources import app_resources
 from tests.helpers.engine import fastapi_app, make_test_client
 
 
@@ -240,10 +241,12 @@ class _StubTrainer:
 
 @pytest.fixture
 def submit_app(app: TestClient) -> Generator[TestClient]:
-    state = fastapi_app(app).state
+    app_res = app_resources(fastapi_app(app))
     service = PuzzleService(
         trainer=_StubTrainer(),
-        analysis_service=AnalysisService(state.work_coordinator, state.limit),
+        analysis_service=AnalysisService(
+            app_res.work_coordinator, engine_limit(app_res.config)
+        ),
     )
     fastapi_app(app).dependency_overrides[get_puzzle_service] = lambda: service
     yield app

@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 
+from fastapi import FastAPI
+
 from blunder_tutor.auth import (
     CREDENTIALS_PROVIDER_NAME,
     AuthDb,
@@ -26,6 +28,7 @@ from blunder_tutor.web.auth_hooks import (
     cleanup_user_dir,
     materialize_user_dir,
 )
+from blunder_tutor.web.resources import AuthResources, app_resources
 
 
 def build_test_auth_service(
@@ -99,3 +102,9 @@ def _build_auth_service(
         on_after_register=partial(materialize_user_dir, users_dir),
         on_after_delete=partial(cleanup_user_dir, users_dir),
     )
+
+
+def auth_resources(app: FastAPI) -> AuthResources:
+    auth = app_resources(app).auth
+    assert auth is not None, "the app was not built in credentials mode"
+    return auth

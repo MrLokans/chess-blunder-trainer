@@ -3,7 +3,11 @@ from __future__ import annotations
 from http import HTTPStatus
 
 import httpx2
+from fastapi import FastAPI
 
+from blunder_tutor.repositories.settings import SettingsRepository
+from blunder_tutor.web.resources import app_resources
+from tests.auth.conftest import DEFAULT_USERNAME
 from tests.auth.conftest import signup_via_http as _signup
 
 
@@ -139,3 +143,21 @@ class TestLogoutUi:
         r = await client_credentials_mode.post("/logout", follow_redirects=False)
         assert r.status_code == HTTPStatus.SEE_OTHER
         assert r.headers["location"] == "/login"
+
+
+class TestNavUser:
+    async def test_nav_shows_the_signed_in_username(
+        self,
+        credentials_app: FastAPI,
+        client_credentials_mode: httpx2.AsyncClient,
+        invite_code: str,
+    ):
+        r = await _signup(client_credentials_mode, invite_code)
+        user_db = app_resources(credentials_app).db_path_resolver(r.json()["id"])
+        async with SettingsRepository(db_path=user_db) as settings:
+            await settings.mark_setup_completed()
+
+        r = await client_credentials_mode.get("/settings", follow_redirects=False)
+
+        assert r.status_code == HTTPStatus.OK
+        assert f'<span class="nav-user" title="{DEFAULT_USERNAME}">' in r.text

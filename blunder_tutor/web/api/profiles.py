@@ -3,7 +3,7 @@ from __future__ import annotations
 import sqlite3
 
 import aiosqlite
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 
 from blunder_tutor.auth.fastapi import UserContextDep
 from blunder_tutor.background.jobs.stats_sync import fetch_stats_for_profile
@@ -315,7 +315,7 @@ async def _build_stats_refresh_response(
 )
 async def delete_profile(
     profile_id: int,
-    request: Request,
+    user_ctx: UserContextDep,
     repo: ProfileRepoDep,
     event_bus: EventBusDep,
     detach_games: str | None = None,
@@ -340,7 +340,7 @@ async def delete_profile(
     # are stale; use the canonical scope so the tag matches.
     await event_bus.publish(
         EloRatingEvent.create_elo_rating_updated(
-            scope=user_scope(request.state.user_ctx),
+            scope=user_scope(user_ctx),
             trigger="profile_deleted",
         )
     )

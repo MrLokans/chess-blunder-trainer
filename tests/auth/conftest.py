@@ -21,8 +21,8 @@ from blunder_tutor.auth import (
 )
 from blunder_tutor.auth import hashers as _hashers_module
 from blunder_tutor.web.app import create_app
-from blunder_tutor.web.config import config_factory
-from tests.helpers.auth import TEST_BCRYPT_COST, build_test_auth_service
+from blunder_tutor.web.config import AppConfig, config_factory
+from tests.helpers.auth import TEST_BCRYPT_COST, auth_resources, build_test_auth_service
 from tests.helpers.engine import mock_engine_context
 
 
@@ -60,8 +60,7 @@ async def auth_db(tmp_path: Path) -> AsyncGenerator[AuthDb]:
     await db.close()
 
 
-@contextlib.asynccontextmanager
-async def _booted_credentials_app(tmp_path: Path, monkeypatch, *, max_users: str):
+def _credentials_config(tmp_path: Path, monkeypatch, *, max_users: str) -> AppConfig:
     monkeypatch.setenv("AUTH_MODE", "credentials")
     monkeypatch.setenv("SECRET_KEY", "x" * 64)
     monkeypatch.setenv("MAX_USERS", max_users)
@@ -77,8 +76,17 @@ async def _booted_credentials_app(tmp_path: Path, monkeypatch, *, max_users: str
     monkeypatch.setenv("AUTH_BCRYPT_COST", str(TEST_BCRYPT_COST))
 
     ns = argparse.Namespace(engine_path="/fake/stockfish", depth=20)
-    config = config_factory(ns, dict(os.environ))
+    return config_factory(ns, dict(os.environ))
 
+
+@pytest.fixture
+def credentials_config(tmp_path: Path, monkeypatch) -> AppConfig:
+    return _credentials_config(tmp_path, monkeypatch, max_users="1")
+
+
+@contextlib.asynccontextmanager
+async def _booted_credentials_app(tmp_path: Path, monkeypatch, *, max_users: str):
+    config = _credentials_config(tmp_path, monkeypatch, max_users=max_users)
     with mock_engine_context():
         app = create_app(config)
         async with app.router.lifespan_context(app):
@@ -94,8 +102,8 @@ async def credentials_app(tmp_path: Path, monkeypatch):
     ``mock_engine_context`` so no real Stockfish binary is required.
 
     The lifespan context is entered here so ``_bootstrap_auth`` runs
-    before any request is dispatched — ``app.state.auth.service`` and
-    ``app.state.auth.db`` are guaranteed live when the fixture yields.
+    before any request is dispatched, so the auth service and its database are live
+    when the fixture yields.
     """
     async with _booted_credentials_app(tmp_path, monkeypatch, max_users="1") as app:
         yield app
@@ -124,7 +132,7 @@ async def client_credentials_mode(credentials_app: FastAPI):
 
 @pytest.fixture
 async def invite_code(credentials_app: FastAPI) -> str:
-    code = await credentials_app.state.auth.storage.setup.get("invite_code")
+    code = await auth_resources(credentials_app).storage.setup.get("invite_code")
     assert code, "startup hook should have persisted an invite code"
     return code
 

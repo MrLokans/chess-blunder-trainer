@@ -8,17 +8,17 @@ Blunder-Tutor is one FastAPI process with process-local scheduling, jobs, events
 
 `blunder_tutor/web/app.py` is the public app factory. Construction and lifecycle wiring live in `web/app_lifecycle.py`.
 
-At construction, the app creates shared state, templates, static-file serving, middleware, and routes. During lifespan startup it:
+At construction, `build_resources(config)` creates the shared objects without opening databases, and the app adds static-file serving, middleware, and routes. During lifespan startup it:
 
 1. initializes optional observability;
 2. starts the Stockfish `WorkCoordinator`;
 3. initializes credentials-mode authentication when enabled;
-4. wires and starts the job executor and scheduler;
+4. builds and starts the job executor and scheduler;
 5. starts WebSocket broadcasting and cache invalidation.
 
 Shutdown reverses ownership: background consumers stop, the scheduler and engine pool shut down, database resources close, and observability flushes.
 
-Resources started by lifespan must also be stopped there. Do not start process-lifetime tasks from route modules.
+Resources started by lifespan must also be stopped there. `_run_startup` returns them as a `Background` record that `lifespan` hands to `_run_shutdown`; no request reads them. Do not start process-lifetime tasks from route modules.
 
 ## Configuration
 
@@ -29,18 +29,34 @@ Add configuration only when deployment needs to vary a value:
 1. add it to the relevant config model;
 2. parse its environment value in `config_factory` or the existing sub-builder;
 3. validate unsafe combinations in the model;
-4. pass the config object through DI or `app.state` rather than reading `os.environ` in feature code;
+4. pass the config object through DI or `resources(request).config` rather than reading `os.environ` in feature code;
 5. document operator-facing variables in [`environment.md`](environment.md).
 
 ## Request context and middleware
 
 Middleware establishes security and per-request state before handlers run:
 
-- credentials auth or the local-user bypass sets `request.state.user_ctx`;
+- credentials auth or the local-user bypass sets the user context;
 - `UserDbPathMiddleware` resolves that user to an application database;
 - `LocaleMiddleware` supplies locale, translations, and feature flags;
 - setup and demo middleware gate access;
 - CSRF origin, trusted-host, and security-header middleware protect the HTTP boundary.
+
+### Where app and request state live
+
+Starlette's `app.state` and `request.state` are untyped, and `request.app` is `Any`, so ty cannot check raw access. Each value has an owner module that writes it with a setter and reads it with a typed getter; `core/request_slots.read_slot` checks the stored type.
+
+| Value | Owner | Read with |
+|---|---|---|
+| Shared app objects (`AppResources`: config, auth, DB path resolver, event bus, i18n, templates, caches, rate limiters) | `web/resources.py` | `resources(request)`, `app_resources(app)` |
+| Cache backend and default TTL (`CacheRuntime`, also `AppResources.cache`; `set_app_resources` installs both as one object) | `cache/runtime.py` | `get_cache_runtime(request)` |
+| User context | `auth/fastapi/dependencies.py` | `get_optional_user_context`, `get_user_context`, `UserContextDep` |
+| User DB path | `web/request_helpers.py` | `get_user_db_path`, or the `get_db_path` dependency |
+| Locale, translator, feature flags (`LocaleContext`) | `web/template_context.py` | `get_locale_context` |
+| Settings snapshot | `web/settings_snapshot.py` | `get_settings_snapshot` |
+| Cache scope | `cache/scope.py` | `get_cache_scope` |
+
+To add a value, give it an owner with a setter and getter, or add a field to `AppResources`. `tests/test_state_access_boundary.py` parses the code and fails on `.state` access on an app or connection anywhere else, aliases included. Bare test apps call `set_app_resources(app, replace(build_resources(config), field=...))` instead of setting attributes.
 
 Middleware registration order is reverse execution order in Starlette. Change `_register_middleware()` only with tests for early returns as well as successful requests; authentication, CSRF, user database selection, and response headers depend on ordering.
 
@@ -52,7 +68,7 @@ The application has two adapters over the same repositories and services:
 
 | Caller | Module | Context source |
 |---|---|---|
-| FastAPI route | `web/dependencies.py` | `Request`, `app.state`, and `request.state.user_db_path` |
+| FastAPI route | `web/dependencies.py` | `resources(request)` and the user DB path slot |
 | Background runner | `core/dependencies.py` | task-local `DependencyContext` stored in a `ContextVar` |
 
 Repository factories use `async with` so connections close after the request or runner. Route annotations such as `SettingsRepoDep` keep handlers readable. Background `@inject` runners provide the same cleanup outside FastAPI.

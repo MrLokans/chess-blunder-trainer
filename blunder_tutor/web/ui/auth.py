@@ -1,28 +1,24 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from blunder_tutor.auth import AuthService, UserContext
-from blunder_tutor.auth.fastapi import clear_session_cookie
+from blunder_tutor.auth import AuthService
+from blunder_tutor.auth.fastapi import clear_session_cookie, get_optional_user_context
 from blunder_tutor.repositories.settings import SettingsRepository
+from blunder_tutor.web.dependencies import get_db_path
+from blunder_tutor.web.resources import resources
 
 auth_ui_router = APIRouter()
 
 
 def _service(request: Request) -> AuthService | None:
-    auth = getattr(request.app.state, "auth", None)
+    auth = resources(request).auth
     return auth.service if auth is not None else None
 
 
-def _ctx(request: Request) -> UserContext | None:
-    return getattr(request.state, "user_ctx", None)
-
-
 def _is_authenticated(request: Request) -> bool:
-    ctx = _ctx(request)
+    ctx = get_optional_user_context(request)
     return ctx is not None and ctx.is_authenticated
 
 
@@ -33,7 +29,7 @@ async def login_page(request: Request):
         return RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
     if _is_authenticated(request):
         return RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
-    templates = request.app.state.templates
+    templates = resources(request).templates
     return templates.TemplateResponse(request, "login.html", {})
 
 
@@ -48,8 +44,8 @@ async def signup_page(request: Request):
     if count == 0:
         # First user must come through the invite-gated /setup flow.
         return RedirectResponse(url="/setup", status_code=status.HTTP_302_FOUND)
-    templates = request.app.state.templates
-    config = request.app.state.config
+    templates = resources(request).templates
+    config = resources(request).config
     if count >= config.auth.max_users:
         return templates.TemplateResponse(
             request, "signup_full.html", {}, status_code=status.HTTP_403_FORBIDDEN
@@ -60,8 +56,8 @@ async def signup_page(request: Request):
 @auth_ui_router.get("/setup", response_class=HTMLResponse)
 async def setup_page(request: Request):
     service = _service(request)
-    ctx = _ctx(request)
-    templates = request.app.state.templates
+    ctx = get_optional_user_context(request)
+    templates = resources(request).templates
 
     if service is not None:
         count = await service.user_count()
@@ -70,9 +66,7 @@ async def setup_page(request: Request):
         if ctx is None or not ctx.is_authenticated:
             return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
-    db_path: Path = request.state.user_db_path
-
-    async with SettingsRepository(db_path=db_path) as settings_repo:
+    async with SettingsRepository(db_path=get_db_path(request)) as settings_repo:
         if await settings_repo.is_setup_completed():
             return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
 
@@ -82,7 +76,7 @@ async def setup_page(request: Request):
 @auth_ui_router.post("/logout")
 async def logout_ui(request: Request):
     service = _service(request)
-    ctx = _ctx(request)
+    ctx = get_optional_user_context(request)
     if service is not None and ctx is not None and ctx.is_authenticated:
         # ctx.session_token is non-None by ctx.is_authenticated; narrow for mypy.
         assert ctx.session_token is not None
