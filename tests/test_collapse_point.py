@@ -11,11 +11,11 @@ from tests.helpers.stats_db import insert_test_game, insert_test_move
 
 async def test_no_username_returns_empty(stats_repo):
     result = await stats_repo.get_collapse_point()
-    assert result["avg_collapse_move"] is None
-    assert result["median_collapse_move"] is None
-    assert result["distribution"] == []
-    assert result["total_games_with_blunders"] == 0
-    assert result["total_games_without_blunders"] == 0
+    assert result.avg_collapse_move is None
+    assert result.median_collapse_move is None
+    assert result.distribution == ()
+    assert result.total_games_with_blunders == 0
+    assert result.total_games_without_blunders == 0
 
 
 async def test_single_game_single_blunder(stats_repo):
@@ -24,12 +24,12 @@ async def test_single_game_single_blunder(stats_repo):
     await insert_test_move(stats_repo, "g1", 3, 0, classification=3, move_number=2)
 
     result = await stats_repo.get_collapse_point()
-    assert result["avg_collapse_move"] == 2
-    assert result["median_collapse_move"] == 2
-    assert result["total_games_with_blunders"] == 1
-    assert len(result["distribution"]) == 1
-    assert result["distribution"][0]["move_range"] == "1-5"
-    assert result["distribution"][0]["count"] == 1
+    assert result.avg_collapse_move == 2
+    assert result.median_collapse_move == 2
+    assert result.total_games_with_blunders == 1
+    assert len(result.distribution) == 1
+    assert result.distribution[0].move_range == "1-5"
+    assert result.distribution[0].count == 1
 
 
 async def test_multiple_blunders_takes_first(stats_repo):
@@ -38,8 +38,8 @@ async def test_multiple_blunders_takes_first(stats_repo):
     await insert_test_move(stats_repo, "g1", 39, 0, classification=3, move_number=20)
 
     result = await stats_repo.get_collapse_point()
-    assert result["avg_collapse_move"] == 10
-    assert result["total_games_with_blunders"] == 1
+    assert result.avg_collapse_move == 10
+    assert result.total_games_with_blunders == 1
 
 
 async def test_multiple_games_average(stats_repo):
@@ -52,9 +52,9 @@ async def test_multiple_games_average(stats_repo):
     await insert_test_move(stats_repo, "g2", 59, 0, classification=3, move_number=30)
 
     result = await stats_repo.get_collapse_point()
-    assert result["avg_collapse_move"] == 20
-    assert result["median_collapse_move"] == 20
-    assert result["total_games_with_blunders"] == 2
+    assert result.avg_collapse_move == 20
+    assert result.median_collapse_move == 20
+    assert result.total_games_with_blunders == 2
 
 
 async def test_clean_games_counted(stats_repo):
@@ -67,8 +67,8 @@ async def test_clean_games_counted(stats_repo):
     await insert_test_move(stats_repo, "g2", 1, 0, classification=0)
 
     result = await stats_repo.get_collapse_point()
-    assert result["total_games_with_blunders"] == 1
-    assert result["total_games_without_blunders"] == 1
+    assert result.total_games_with_blunders == 1
+    assert result.total_games_without_blunders == 1
 
 
 async def test_only_user_blunders_counted(stats_repo):
@@ -79,7 +79,7 @@ async def test_only_user_blunders_counted(stats_repo):
     await insert_test_move(stats_repo, "g1", 29, 0, classification=3, move_number=15)
 
     result = await stats_repo.get_collapse_point()
-    assert result["avg_collapse_move"] == 15
+    assert result.avg_collapse_move == 15
 
 
 async def test_black_player_blunders(stats_repo):
@@ -87,8 +87,8 @@ async def test_black_player_blunders(stats_repo):
     await insert_test_move(stats_repo, "g1", 20, 1, classification=3, move_number=10)
 
     result = await stats_repo.get_collapse_point()
-    assert result["avg_collapse_move"] == 10
-    assert result["total_games_with_blunders"] == 1
+    assert result.avg_collapse_move == 10
+    assert result.total_games_with_blunders == 1
 
 
 async def test_distribution_buckets(stats_repo):
@@ -105,7 +105,7 @@ async def test_distribution_buckets(stats_repo):
     await insert_test_move(stats_repo, "g3", 83, 0, classification=3, move_number=42)
 
     result = await stats_repo.get_collapse_point()
-    dist = {d["move_range"]: d["count"] for d in result["distribution"]}
+    dist = {d.move_range: d.count for d in result.distribution}
     assert dist["1-5"] == 1
     assert dist["6-10"] == 1
     assert dist["41+"] == 1
@@ -128,8 +128,8 @@ async def test_game_type_filter(stats_repo):
     result = await stats_repo.get_collapse_point(
         filters=StatsFilter(game_types=[bullet_id])
     )
-    assert result["avg_collapse_move"] == 5
-    assert result["total_games_with_blunders"] == 1
+    assert result.avg_collapse_move == 5
+    assert result.total_games_with_blunders == 1
 
 
 async def test_no_blunders_at_all(stats_repo):
@@ -137,10 +137,10 @@ async def test_no_blunders_at_all(stats_repo):
     await insert_test_move(stats_repo, "g1", 1, 0, classification=0)
 
     result = await stats_repo.get_collapse_point()
-    assert result["avg_collapse_move"] is None
-    assert result["median_collapse_move"] is None
-    assert result["total_games_with_blunders"] == 0
-    assert result["total_games_without_blunders"] == 1
+    assert result.avg_collapse_move is None
+    assert result.median_collapse_move is None
+    assert result.total_games_with_blunders == 0
+    assert result.total_games_without_blunders == 1
 
 
 def test_api_endpoint_returns_200(app):

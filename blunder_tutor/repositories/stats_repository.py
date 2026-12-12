@@ -94,6 +94,14 @@ class _EcoBucket:
     game_ids: set[str] = dataclasses.field(default_factory=set)
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class _GameOutcome:
+    had_advantage: bool
+    converted: bool
+    had_disadvantage: bool
+    saved: bool
+
+
 @dataclasses.dataclass(slots=True)
 class _GameEvals:
     result: str | None
@@ -113,7 +121,7 @@ class StatsRepository(BaseDbRepository):
     async def get_overview_stats(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.DashboardStats:
         criteria = filters or StatsFilter()  # noqa: WPS204 — coerce None to default; opt-arg pattern is the canonical entry-point shape across stats methods.
         game_params: list[object] = []
         game_where = criteria.append_to("WHERE 1=1", game_params, include_phase=False)
@@ -146,17 +154,17 @@ class StatsRepository(BaseDbRepository):
             blunder_params,
         )
 
-        return {
-            "total_games": game_counts.total,
-            "analyzed_games": game_counts.analyzed,
-            "total_blunders": total_blunders,
-            "pending_analysis": game_counts.total - game_counts.analyzed,
-        }
+        return stats_types.DashboardStats(
+            total_games=game_counts.total,
+            analyzed_games=game_counts.analyzed,
+            total_blunders=total_blunders,
+            pending_analysis=game_counts.total - game_counts.analyzed,
+        )
 
     async def get_game_breakdown(
         self,
         source: str | None = None,
-    ) -> list[dict[str, object]]:
+    ) -> tuple[stats_types.GameBreakdownItem, ...]:
         query = """
             SELECT
                 source,
@@ -176,12 +184,12 @@ class StatsRepository(BaseDbRepository):
         query += " GROUP BY source, username ORDER BY total_games DESC"
 
         rows = await self._fetch_rows(query, params)
-        return [_row_to_breakdown_entry(row) for row in rows]
+        return tuple(_row_to_breakdown_item(row) for row in rows)
 
     async def get_blunder_breakdown(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.BlunderBreakdown:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -215,13 +223,13 @@ class StatsRepository(BaseDbRepository):
         date_query += " GROUP BY DATE(g.end_time_utc) ORDER BY date DESC LIMIT 30"
         date_rows = await self._fetch_rows(date_query, date_params)
 
-        return {
-            "total_blunders": summary.count,
-            "avg_cp_loss": summary.avg_cp_loss or 0.0,
-            "blunders_by_date": [_row_to_date_count(row) for row in date_rows],
-        }
+        return stats_types.BlunderBreakdown(
+            total_blunders=summary.count,
+            avg_cp_loss=summary.avg_cp_loss or 0.0,
+            blunders_by_date=tuple(_row_to_date_count(row) for row in date_rows),
+        )
 
-    async def get_analysis_progress(self) -> dict[str, object]:
+    async def get_analysis_progress(self) -> stats_types.AnalysisProgress:
         row = await self._fetch_one(
             """
             SELECT
@@ -308,7 +316,7 @@ class StatsRepository(BaseDbRepository):
     async def get_games_by_date(
         self,
         filters: StatsFilter | None = None,
-    ) -> list[dict[str, object]]:
+    ) -> tuple[stats_types.GamesByDateItem, ...]:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -329,20 +337,20 @@ class StatsRepository(BaseDbRepository):
         query += " ORDER BY game_date ASC"
         rows = await self._fetch_rows(query, params)
         date_accuracies = _accuracies_by_bucket(_row_to_dated_move(row) for row in rows)
-        return [
-            {
-                "date": d,
-                "game_count": len(accs),
-                "avg_accuracy": round(sum(accs) / len(accs), 1),
-            }
-            for d, accs in sorted(date_accuracies.items())
-        ]
+        return tuple(
+            stats_types.GamesByDateItem(
+                date=day,
+                game_count=len(accs),
+                avg_accuracy=_mean_accuracy(accs),
+            )
+            for day, accs in sorted(date_accuracies.items())
+        )
 
     async def get_games_by_hour(
         self,
         filters: StatsFilter | None = None,
         timezone: tzinfo = UTC,
-    ) -> list[dict[str, object]]:
+    ) -> tuple[stats_types.GamesByHourItem, ...]:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -360,14 +368,14 @@ class StatsRepository(BaseDbRepository):
         hour_accuracies = _accuracies_by_bucket(
             _row_to_hourly_move(row, timezone) for row in rows
         )
-        return [
-            {
-                "hour": h,
-                "game_count": len(accs),
-                "avg_accuracy": round(sum(accs) / len(accs), 1),
-            }
-            for h, accs in sorted(hour_accuracies.items())
-        ]
+        return tuple(
+            stats_types.GamesByHourItem(
+                hour=hour,
+                game_count=len(accs),
+                avg_accuracy=_mean_accuracy(accs),
+            )
+            for hour, accs in sorted(hour_accuracies.items())
+        )
 
     async def get_blunders_by_tactical_pattern(
         self,
@@ -487,7 +495,7 @@ class StatsRepository(BaseDbRepository):
     async def get_conversion_resilience(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.ConversionResilienceResponse:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -507,23 +515,28 @@ class StatsRepository(BaseDbRepository):
         )
         rows = await self._fetch_rows(query, params)
         games = _rows_to_game_evals(rows)
-        outcomes = _count_conversion_outcomes(games.values())
-        return {
-            **outcomes,
-            "conversion_rate": _safe_rate(
-                outcomes["games_converted"],
-                outcomes["games_with_advantage"],
-            ),
-            "resilience_rate": _safe_rate(
-                outcomes["games_saved"],
-                outcomes["games_with_disadvantage"],
-            ),
-        }
+        outcomes = [
+            outcome
+            for outcome in map(_classify_game_outcome, games.values())
+            if outcome is not None
+        ]
+        with_advantage = sum(outcome.had_advantage for outcome in outcomes)
+        converted = sum(outcome.converted for outcome in outcomes)
+        with_disadvantage = sum(outcome.had_disadvantage for outcome in outcomes)
+        saved = sum(outcome.saved for outcome in outcomes)
+        return stats_types.ConversionResilienceResponse(
+            conversion_rate=_safe_rate(converted, with_advantage),
+            resilience_rate=_safe_rate(saved, with_disadvantage),
+            games_with_advantage=with_advantage,
+            games_converted=converted,
+            games_with_disadvantage=with_disadvantage,
+            games_saved=saved,
+        )
 
     async def get_collapse_point(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.CollapsePointResponse:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -553,26 +566,26 @@ class StatsRepository(BaseDbRepository):
         total_without_blunders = total_analyzed - len(collapse_moves)
 
         if not collapse_moves:
-            return {
-                "avg_collapse_move": None,
-                "median_collapse_move": None,
-                "distribution": [],
-                "total_games_with_blunders": 0,
-                "total_games_without_blunders": total_without_blunders,
-            }
+            return stats_types.CollapsePointResponse(
+                avg_collapse_move=None,
+                median_collapse_move=None,
+                distribution=(),
+                total_games_with_blunders=0,
+                total_games_without_blunders=total_without_blunders,
+            )
 
-        return {
-            "avg_collapse_move": round(statistics.mean(collapse_moves)),
-            "median_collapse_move": round(statistics.median(collapse_moves)),
-            "distribution": _collapse_distribution(collapse_moves),
-            "total_games_with_blunders": len(collapse_moves),
-            "total_games_without_blunders": total_without_blunders,
-        }
+        return stats_types.CollapsePointResponse(
+            avg_collapse_move=round(statistics.mean(collapse_moves)),
+            median_collapse_move=round(statistics.median(collapse_moves)),
+            distribution=_collapse_distribution(collapse_moves),
+            total_games_with_blunders=len(collapse_moves),
+            total_games_without_blunders=total_without_blunders,
+        )
 
     async def get_growth_metrics(
         self,
         filters: StatsFilter | None = None,
-    ) -> list[dict[str, object]]:
+    ) -> tuple[stats_types.GameGrowthEntry, ...]:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -595,7 +608,7 @@ class StatsRepository(BaseDbRepository):
         )
         query += " GROUP BY g.game_id, g.end_time_utc ORDER BY g.end_time_utc ASC"
         rows = await self._fetch_rows(query, params)
-        return [_row_to_growth_entry(row) for row in rows]
+        return tuple(_row_to_growth_entry(row) for row in rows)
 
     async def _fetch_rows(
         self,
@@ -673,18 +686,18 @@ def _row_to_game_counts(row: aiosqlite.Row | None) -> _GameCounts:
     return _GameCounts(total=row["total"], analyzed=_safe_int(row["analyzed"]))
 
 
-def _row_to_breakdown_entry(row: aiosqlite.Row) -> dict[str, object]:
+def _row_to_breakdown_item(row: aiosqlite.Row) -> stats_types.GameBreakdownItem:
     total: int = row["total_games"]
     analyzed = _safe_int(row["analyzed_games"])
-    return {
-        "source": row["source"],
-        "username": row["username"],
-        "total_games": total,
-        "analyzed_games": analyzed,
-        "pending_games": total - analyzed,
-        "oldest_game_date": row["oldest_game_date"],
-        "newest_game_date": row["newest_game_date"],
-    }
+    return stats_types.GameBreakdownItem(
+        source=row["source"],
+        username=row["username"],
+        total_games=total,
+        analyzed_games=analyzed,
+        pending_games=total - analyzed,
+        oldest_game_date=row["oldest_game_date"],
+        newest_game_date=row["newest_game_date"],
+    )
 
 
 def _row_to_summary(row: aiosqlite.Row | None) -> _BlunderSummary:
@@ -693,8 +706,8 @@ def _row_to_summary(row: aiosqlite.Row | None) -> _BlunderSummary:
     return _BlunderSummary(count=row["count"], avg_cp_loss=row["avg_cp_loss"])
 
 
-def _row_to_date_count(row: aiosqlite.Row) -> dict[str, object]:
-    return {"date": row["date"], "count": row["count"]}
+def _row_to_date_count(row: aiosqlite.Row) -> stats_types.DateBlunderCount:
+    return stats_types.DateBlunderCount(date=row["date"], count=row["count"])
 
 
 def _row_to_color_date_count(row: aiosqlite.Row) -> stats_types.ColorDateBlunderItem:
@@ -705,20 +718,17 @@ def _row_to_color_date_count(row: aiosqlite.Row) -> stats_types.ColorDateBlunder
     )
 
 
-def _row_to_job_progress(row: aiosqlite.Row | None) -> dict[str, object]:
+def _row_to_job_progress(row: aiosqlite.Row | None) -> stats_types.AnalysisProgress:
     if row is None:
-        return {
-            "total_jobs": 0,
-            "completed_jobs": 0,
-            "failed_jobs": 0,
-            "in_progress_jobs": 0,
-        }
-    return {
-        "total_jobs": row["total"],
-        "completed_jobs": _safe_int(row["completed"]),
-        "failed_jobs": _safe_int(row["failed"]),
-        "in_progress_jobs": _safe_int(row["in_progress"]),
-    }
+        return stats_types.AnalysisProgress(
+            total_jobs=0, completed_jobs=0, failed_jobs=0, in_progress_jobs=0
+        )
+    return stats_types.AnalysisProgress(
+        total_jobs=row["total"],
+        completed_jobs=_safe_int(row["completed"]),
+        failed_jobs=_safe_int(row["failed"]),
+        in_progress_jobs=_safe_int(row["in_progress"]),
+    )
 
 
 def _row_to_bucket(row: aiosqlite.Row) -> _BucketRow[int | None]:
@@ -785,20 +795,24 @@ def _rows_to_first_blunder_moves(rows: Iterable[aiosqlite.Row]) -> dict[str, int
     return first_by_game
 
 
-def _row_to_growth_entry(row: aiosqlite.Row) -> dict[str, object]:
-    return {
-        "game_id": row["game_id"],
-        "end_time_utc": row["end_time_utc"],
-        "blunder_count": row["blunder_count"],
-        "avg_cpl": _round_or_zero(row["avg_cpl"]),
-        "avg_blunder_cpl": _round_or_zero(row["avg_blunder_cpl"]),
-        "catastrophic_count": row["catastrophic_count"],
-        "total_blunders": row["total_blunders_for_rate"],
-    }
+def _row_to_growth_entry(row: aiosqlite.Row) -> stats_types.GameGrowthEntry:
+    return stats_types.GameGrowthEntry(
+        game_id=row["game_id"],
+        end_time_utc=row["end_time_utc"],
+        blunder_count=row["blunder_count"],
+        avg_cpl=_round_or_zero(row["avg_cpl"]),
+        avg_blunder_cpl=_round_or_zero(row["avg_blunder_cpl"]),
+        catastrophic_count=row["catastrophic_count"],
+        total_blunders=row["total_blunders_for_rate"],
+    )
 
 
 def _safe_int(value: int | None) -> int:
     return int(value) if value is not None else 0
+
+
+def _mean_accuracy(accuracies: list[float]) -> float:
+    return round(sum(accuracies) / len(accuracies), 1)
 
 
 def _safe_rate(numerator: int, denominator: int) -> float:
@@ -945,30 +959,7 @@ def _accuracies_by_bucket[T](
     return bucket_accuracies
 
 
-def _count_conversion_outcomes(
-    games: Iterable[_GameEvals],
-) -> dict[str, int]:
-    counts = {
-        "games_with_advantage": 0,
-        "games_converted": 0,
-        "games_with_disadvantage": 0,
-        "games_saved": 0,
-    }
-    for game in games:
-        flags = _classify_game_outcome(game)
-        if flags is None:
-            continue
-        had_advantage, converted, had_disadvantage, saved = flags
-        counts["games_with_advantage"] += had_advantage
-        counts["games_converted"] += converted
-        counts["games_with_disadvantage"] += had_disadvantage
-        counts["games_saved"] += saved
-    return counts
-
-
-def _classify_game_outcome(
-    game: _GameEvals,
-) -> tuple[bool, bool, bool, bool] | None:
+def _classify_game_outcome(game: _GameEvals) -> _GameOutcome | None:
     if not game.evals:
         return None
 
@@ -979,15 +970,17 @@ def _classify_game_outcome(
 
     had_advantage = max(game.evals) > WINNING_THRESHOLD_CP
     had_disadvantage = min(game.evals) < LOSING_THRESHOLD_CP
-    return (
-        had_advantage,
-        had_advantage and user_won,
-        had_disadvantage,
-        had_disadvantage and (user_won or user_drew),
+    return _GameOutcome(
+        had_advantage=had_advantage,
+        converted=had_advantage and user_won,
+        had_disadvantage=had_disadvantage,
+        saved=had_disadvantage and (user_won or user_drew),
     )
 
 
-def _collapse_distribution(moves: list[int]) -> list[dict[str, object]]:
+def _collapse_distribution(
+    moves: list[int],
+) -> tuple[stats_types.CollapseDistributionItem, ...]:
     bucket_counts: dict[str, int] = {}
     for move in moves:
         if move >= COLLAPSE_MAX_BUCKET_START:
@@ -996,10 +989,10 @@ def _collapse_distribution(moves: list[int]) -> list[dict[str, object]]:
             start = ((move - 1) // COLLAPSE_BUCKET_SIZE) * COLLAPSE_BUCKET_SIZE + 1
             label = f"{start}-{start + COLLAPSE_BUCKET_SIZE - 1}"
         bucket_counts[label] = bucket_counts.get(label, 0) + 1
-    return [
-        {"move_range": label, "count": count}
+    return tuple(
+        stats_types.CollapseDistributionItem(move_range=label, count=count)
         for label, count in sorted(bucket_counts.items(), key=_bucket_sort_key)
-    ]
+    )
 
 
 def _bucket_sort_key(item: tuple[str, int]) -> int:

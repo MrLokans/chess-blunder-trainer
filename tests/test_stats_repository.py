@@ -64,8 +64,8 @@ class TestGetGameBreakdown:
         await insert_test_game(stats_repo, "g2", "alice", "alice", "carol")
         result = await stats_repo.get_game_breakdown()
         assert len(result) == 1
-        assert result[0]["username"] == "alice"
-        assert result[0]["total_games"] == 2
+        assert result[0].username == "alice"
+        assert result[0].total_games == 2
 
     async def test_source_filter(self, stats_repo):
         await insert_test_game(stats_repo, "g1", "alice", "alice", "bob")
@@ -77,14 +77,14 @@ class TestGetGameBreakdown:
         await insert_test_game(stats_repo, "g2", "alice", "alice", "bob")
         result = await stats_repo.get_game_breakdown(source="lichess")
         assert len(result) == 1
-        assert result[0]["total_games"] == 1
+        assert result[0].total_games == 1
 
 
 class TestGetBlunderBreakdown:
     async def test_empty(self, stats_repo):
         result = await stats_repo.get_blunder_breakdown()
-        assert result["total_blunders"] == 0
-        assert result["avg_cp_loss"] == 0.0
+        assert result.total_blunders == 0
+        assert result.avg_cp_loss == 0.0
 
     async def test_with_blunders(self, stats_repo):
         await _seed_blunder_game(stats_repo, cp_loss=200)
@@ -96,15 +96,15 @@ class TestGetBlunderBreakdown:
             end_time_utc="2025-01-16T10:00:00Z",
         )
         result = await stats_repo.get_blunder_breakdown()
-        assert result["total_blunders"] == 2
-        assert result["avg_cp_loss"] == pytest.approx(300.0)
-        assert len(result["blunders_by_date"]) > 0
+        assert result.total_blunders == 2
+        assert result.avg_cp_loss == pytest.approx(300.0)
+        assert len(result.blunders_by_date) > 0
 
 
 class TestGetAnalysisProgress:
     async def test_empty(self, stats_repo):
         result = await stats_repo.get_analysis_progress()
-        assert result["total_jobs"] == 0
+        assert result.total_jobs == 0
 
     async def test_with_jobs(self, stats_repo, job_repo):
         job_id = await job_repo.create_job("analysis", username="testuser")
@@ -112,9 +112,9 @@ class TestGetAnalysisProgress:
         job_id2 = await job_repo.create_job("analysis", username="testuser")
         await job_repo.update_job_status(job_id2, "failed", error_message="timeout")
         result = await stats_repo.get_analysis_progress()
-        assert result["total_jobs"] == 2
-        assert result["completed_jobs"] == 1
-        assert result["failed_jobs"] == 1
+        assert result.total_jobs == 2
+        assert result.completed_jobs == 1
+        assert result.failed_jobs == 1
 
 
 class TestGetBlundersByColor:
@@ -251,9 +251,9 @@ class TestGetGamesByDate:
         )
         result = await stats_repo.get_games_by_date()
         assert len(result) == 1
-        assert result[0]["date"] == "2025-01-15"
-        assert result[0]["game_count"] == 1
-        assert result[0]["avg_accuracy"] == pytest.approx(81.3, abs=0.1)
+        assert result[0].date == "2025-01-15"
+        assert result[0].game_count == 1
+        assert result[0].avg_accuracy == pytest.approx(81.3, abs=0.1)
 
     async def test_skips_games_without_end_time(self, stats_repo):
         for game_id, end_time in (("g1", "2025-01-15T10:00:00Z"), ("g2", None)):
@@ -267,7 +267,7 @@ class TestGetGamesByDate:
             )
             await insert_test_move(stats_repo, game_id, 1, 0)
         result = await stats_repo.get_games_by_date()
-        assert [entry["date"] for entry in result] == ["2025-01-15"]
+        assert [entry.date for entry in result] == ["2025-01-15"]
 
 
 class TestGetGamesByHour:
@@ -287,7 +287,7 @@ class TestGetGamesByHour:
         await insert_test_move(stats_repo, "g1", 1, 0, cp_loss=50)
         result = await stats_repo.get_games_by_hour()
         assert len(result) == 1
-        assert result[0]["hour"] == 14
+        assert result[0].hour == 14
 
     async def test_converts_utc_hours_including_dst(self, stats_repo):
         for game_id, end_time in (
@@ -310,9 +310,9 @@ class TestGetGamesByHour:
         )
         tokyo = await stats_repo.get_games_by_hour(timezone=ZoneInfo("Asia/Tokyo"))
 
-        assert {row["hour"] for row in utc} == {14, 10}
-        assert {row["hour"] for row in los_angeles} == {6, 3}
-        assert {row["hour"] for row in tokyo} == {23, 19}
+        assert {row.hour for row in utc} == {14, 10}
+        assert {row.hour for row in los_angeles} == {6, 3}
+        assert {row.hour for row in tokyo} == {23, 19}
 
 
 class TestGetBlundersByTacticalPattern:

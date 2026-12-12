@@ -140,3 +140,110 @@ class DifficultyBlunderItem:
 class BlundersByDifficulty:
     total_blunders: int
     by_difficulty: tuple[DifficultyBlunderItem, ...]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class DashboardStats:
+    total_games: int
+    analyzed_games: int
+    total_blunders: int
+    pending_analysis: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class GameBreakdownItem:
+    source: str
+    username: str
+    total_games: int
+    analyzed_games: int
+    pending_games: int
+    oldest_game_date: str | None
+    newest_game_date: str | None
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class DateBlunderCount:
+    date: str
+    count: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class BlunderBreakdown:
+    total_blunders: int
+    avg_cp_loss: float
+    blunders_by_date: tuple[DateBlunderCount, ...]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class AnalysisProgress:
+    total_jobs: int
+    completed_jobs: int
+    failed_jobs: int
+    in_progress_jobs: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class GamesByDateItem:
+    __pydantic_config__ = _docstring_config()
+
+    date: str
+    game_count: int
+    avg_accuracy: float
+    """Average game accuracy, 0-100."""
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class GamesByHourItem:
+    __pydantic_config__ = _docstring_config()
+
+    hour: int
+    """Hour of day, 0-23, in the requested timezone."""
+    game_count: int
+    avg_accuracy: float
+    """Average game accuracy, 0-100."""
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class CollapseDistributionItem:
+    __pydantic_config__ = _docstring_config()
+
+    move_range: str
+    """Move-number bucket of the first blunder, e.g. 1-5, 6-10 or 41+."""
+    count: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class CollapsePointResponse:
+    __pydantic_config__ = _docstring_config()
+
+    avg_collapse_move: int | None
+    """Average move number of the first blunder; null when no game has one."""
+    median_collapse_move: int | None
+    distribution: tuple[CollapseDistributionItem, ...]
+    total_games_with_blunders: int
+    total_games_without_blunders: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class ConversionResilienceResponse:
+    __pydantic_config__ = _docstring_config()
+
+    conversion_rate: float
+    """Percentage of games with a winning position that the user won."""
+    resilience_rate: float
+    """Percentage of games with a losing position that the user drew or won."""
+    games_with_advantage: int
+    games_converted: int
+    games_with_disadvantage: int
+    games_saved: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class GameGrowthEntry:
+    game_id: str
+    end_time_utc: str | None
+    blunder_count: int
+    avg_cpl: float
+    avg_blunder_cpl: float
+    catastrophic_count: int
+    total_blunders: int
