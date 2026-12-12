@@ -4,6 +4,7 @@ import contextlib
 from typing import TYPE_CHECKING
 
 import chess
+import chess.pgn
 
 from blunder_tutor.analysis.pipeline.context import StepResult
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep

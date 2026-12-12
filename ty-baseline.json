@@ -69,39 +69,11 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/analysis/pipeline/steps/phase.py": [
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 10,
-        "endColumn": 19,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/analysis/pipeline/steps/stockfish.py": [
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 29,
-        "endColumn": 38,
-        "lineCount": 1
-      },
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 10,
-        "endColumn": 19,
-        "lineCount": 1
-      },
       {
         "rule": "no-matching-overload",
         "startColumn": 22,
         "endColumn": 79,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/analysis/pipeline/steps/tactics.py": [
-      {
-        "rule": "possibly-missing-submodule",
-        "startColumn": 25,
-        "endColumn": 34,
         "lineCount": 1
       }
     ],
@@ -124,20 +96,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 8,
         "endColumn": 47,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/auth/storage_sqlite/db.py": [
-      {
-        "rule": "deprecated",
-        "startColumn": 5,
-        "endColumn": 24,
-        "lineCount": 1
-      },
-      {
-        "rule": "deprecated",
-        "startColumn": 5,
-        "endColumn": 24,
         "lineCount": 1
       }
     ],
@@ -300,14 +258,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 28,
         "endColumn": 33,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/observability/tracing.py": [
-      {
-        "rule": "deprecated",
-        "startColumn": 1,
-        "endColumn": 15,
         "lineCount": 1
       }
     ],
@@ -670,14 +620,6 @@
         "rule": "not-subscriptable",
         "startColumn": 30,
         "endColumn": 36,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/secure_fs.py": [
-      {
-        "rule": "deprecated",
-        "startColumn": 1,
-        "endColumn": 15,
         "lineCount": 1
       }
     ],
@@ -1628,14 +1570,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 8,
         "endColumn": 23,
-        "lineCount": 1
-      }
-    ],
-    "tests/helpers/observability.py": [
-      {
-        "rule": "deprecated",
-        "startColumn": 5,
-        "endColumn": 19,
         "lineCount": 1
       }
     ],
