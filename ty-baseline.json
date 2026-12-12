@@ -253,34 +253,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/services/rating_history.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 30,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 30,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 42,
-        "endColumn": 58,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/web/api/game_review.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 44,
-        "endColumn": 71,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/web/api/stats.py": [
       {
         "rule": "invalid-argument-type",

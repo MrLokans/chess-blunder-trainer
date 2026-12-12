@@ -164,7 +164,7 @@ class Trainer:
         kept = []
         for candidate in candidates:
             game = await self.games.get_game(candidate.game_id)
-            if game and _date_in_range(game.get("end_time_utc"), start_date, end_date):
+            if game and _date_in_range(game.end_time_utc, start_date, end_date):
                 kept.append(candidate)
         return kept
 
@@ -206,7 +206,6 @@ class Trainer:
         ply: int,
     ) -> BlunderPuzzle:
         blunder_uci = blunder.uci
-        best_move_uci = blunder.best_move_uci
 
         game = await self.games.load_game(game_id)
         board = board_before_ply(game, ply)
@@ -215,9 +214,8 @@ class Trainer:
             if ply > 1
             else (None, None)
         )
-        source, username = _source_and_username(
-            await self.games.get_game(game_id),
-        )
+        stored = await self.games.get_game(game_id)
+        source, username = (stored.source, stored.username) if stored else ("any", "")
 
         return BlunderPuzzle(
             game_id=game_id,
@@ -231,7 +229,7 @@ class Trainer:
             eval_after=blunder.eval_after,
             cp_loss=blunder.cp_loss,
             player_color="white" if blunder.player == 0 else "black",
-            best_move_uci=best_move_uci,
+            best_move_uci=blunder.best_move_uci,
             best_move_san=blunder.best_move_san,
             best_line=blunder.best_line,
             best_move_eval=blunder.best_move_eval,
@@ -243,7 +241,7 @@ class Trainer:
             tactical_squares=_compute_tactical_squares(
                 board,
                 blunder_uci,
-                best_move_uci,
+                blunder.best_move_uci,
             ),
             game_url=extract_game_url(game),
             pre_move_uci=pre_move_uci,
@@ -267,11 +265,11 @@ def _filter_by_difficulty(
 
 
 def _date_in_range(
-    game_date: object,
+    game_date: str | None,
     start_date: str | None,
     end_date: str | None,
 ) -> bool:
-    if not isinstance(game_date, str):
+    if game_date is None:
         return False
     if start_date and game_date < start_date:
         return False
@@ -310,15 +308,6 @@ def _mate_depth_multiplier(missed_mate_depth: int | None) -> float:
     if missed_mate_depth <= _MATE_DEPTH_SHORT:
         return _WEIGHT_MATE_SHORT
     return 1.0
-
-
-def _source_and_username(game_metadata: dict[str, object] | None) -> tuple[str, str]:
-    if not game_metadata:
-        return "any", ""  # noqa: WPS226 — sentinel `any` for "no source filter".
-    return (
-        str(game_metadata.get("source", "any")),  # noqa: WPS226 — same sentinel.
-        str(game_metadata.get("username", "")),
-    )
 
 
 def _compute_tactical_squares(

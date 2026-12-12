@@ -11,6 +11,7 @@ from blunder_tutor.background.base import BaseJob
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.analysis import AnalysisRepository, GameMove
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import StoredGame
 from blunder_tutor.services.job_service import JobService, ProgressCallback
 
 logger = logging.getLogger(__name__)
@@ -85,13 +86,13 @@ class ImportPgnJob(BaseJob):
         }
 
 
-def _resolve_user_side(game_meta: dict[str, Any] | None, username: str) -> int | None:
-    if not game_meta or not username:
+def _resolve_user_side(game: StoredGame | None, username: str) -> int | None:
+    if game is None or not username:
         return None
     uname_lower = username.lower()
-    if (game_meta.get("white") or "").lower() == uname_lower:
+    if (game.white or "").lower() == uname_lower:
         return 0
-    if (game_meta.get("black") or "").lower() == uname_lower:
+    if (game.black or "").lower() == uname_lower:
         return 1
     return None
 

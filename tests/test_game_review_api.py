@@ -213,3 +213,18 @@ async def test_review_falls_back_to_uci_when_san_missing(
 
     assert resp.status_code == HTTPStatus.OK
     assert resp.json()["moves"][0]["san"] == "e2e4"
+
+
+async def test_review_shows_placeholder_for_missing_players(
+    app: TestClient,
+    game_repo,
+) -> None:
+    await game_repo.insert_games(
+        [make_game_metadata("review-no-players", white=None, black=None, result=None)]
+    )
+
+    resp = app.get("/api/games/review-no-players/review")
+
+    assert resp.status_code == HTTPStatus.OK
+    game = resp.json()["game"]
+    assert (game["white"], game["black"], game["result"]) == ("?", "?", "?")

@@ -85,21 +85,19 @@ async def get_game_review(
         analysis_repo.get_game_eco(game_id),
     )
 
-    game_url = extract_game_url_from_string(game.get("pgn_content", ""))
-
-    game_info = {
-        "id": game["id"],
-        "white": game.get("white", "?"),
-        "black": game.get("black", "?"),
-        "result": game.get("result", "?"),
-        "date": game.get("date"),
-        "time_control": game.get("time_control"),
-        "source": game.get("source"),
-        "game_url": game_url,
-        "eco_code": eco.get("eco_code") if eco else None,
-        "eco_name": eco.get("eco_name") if eco else None,
-        "username": game.get("username"),
-    }
+    game_info = ReviewGameInfo(
+        id=game.id,
+        white=game.white or "?",
+        black=game.black or "?",
+        result=game.result or "?",
+        date=game.date,
+        time_control=game.time_control,
+        source=game.source,
+        game_url=extract_game_url_from_string(game.pgn_content),
+        eco_code=eco.get("eco_code") if eco else None,
+        eco_name=eco.get("eco_name") if eco else None,
+        username=game.username,
+    )
 
     moves = [_review_move(m) for m in analysis_moves]
 

@@ -32,9 +32,9 @@ class TrapDetectionStep(AnalysisStep):
         if not game_info:
             return StepResult(step_id=self.step_id, success=True)
 
-        username = game_info.get("username", "")
-        white = game_info.get("white", "")
-        black = game_info.get("black", "")
+        username = game_info.username
+        white = game_info.white
+        black = game_info.black
 
         if username and white and str(white).lower() == str(username).lower():
             user_color = chess.WHITE

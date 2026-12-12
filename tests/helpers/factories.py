@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -10,7 +11,7 @@ import chess.pgn
 
 from blunder_tutor.events.event_types import Event, EventType
 from blunder_tutor.repositories.analysis import AnalyzedMove, MoveAnalysis
-from blunder_tutor.repositories.game_types import GameMetadata
+from blunder_tutor.repositories.game_types import GameMetadata, StoredGame
 from blunder_tutor.utils.time import now_iso
 
 
@@ -123,6 +124,14 @@ def make_game_metadata(  # noqa: WPS211 — mirrors the game_index_cache row.
         date=date,
         end_time_utc=end_time_utc,
         time_control=time_control,
+    )
+
+
+def make_stored_game(
+    game: GameMetadata | None = None, *, analyzed: bool = False
+) -> StoredGame:
+    return StoredGame(
+        **dataclasses.asdict(game or make_game_metadata()), analyzed=analyzed
     )
 
 

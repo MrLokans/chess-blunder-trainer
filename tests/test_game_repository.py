@@ -6,7 +6,7 @@ import chess.pgn
 import pytest
 
 from blunder_tutor.repositories.game_repository import GameRepository
-from tests.helpers.factories import make_game_metadata
+from tests.helpers.factories import make_game_metadata, make_stored_game
 
 
 class TestGetLatestGameTime:
@@ -89,7 +89,7 @@ class TestInsertAndListGames:
         )
         games = [g async for g in game_repo.list_games(source="lichess")]
         assert len(games) == 1
-        assert games[0]["source"] == "lichess"
+        assert games[0].source == "lichess"
 
     async def test_list_games_username_filter(self, game_repo: GameRepository):
         await game_repo.insert_games(
@@ -100,7 +100,7 @@ class TestInsertAndListGames:
         )
         games = [g async for g in game_repo.list_games(username="alice")]
         assert len(games) == 1
-        assert games[0]["username"] == "alice"
+        assert games[0].username == "alice"
 
     async def test_list_games_limit(self, game_repo: GameRepository):
         await game_repo.insert_games([make_game_metadata(id=f"g{i}") for i in range(5)])
@@ -154,9 +154,7 @@ class TestGetGame:
         await game_repo.insert_games([make_game_metadata(id="g1")])
         result = await game_repo.get_game("g1")
         assert result is not None
-        assert result["id"] == "g1"
-        assert result["white"] == "testuser"
-        assert result["pgn_content"] == make_game_metadata().pgn_content
+        assert result == make_stored_game(make_game_metadata(id="g1"))
 
     async def test_not_found(self, game_repo: GameRepository):
         result = await game_repo.get_game("nonexistent")

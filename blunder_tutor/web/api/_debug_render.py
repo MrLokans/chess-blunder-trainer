@@ -9,6 +9,7 @@ from blunder_tutor.constants import (
     PHASE_LABELS,
 )
 from blunder_tutor.repositories.analysis import GameMove
+from blunder_tutor.repositories.game_types import StoredGame
 from blunder_tutor.utils.pgn_utils import extract_game_url_from_string
 
 CENTIPAWNS_PER_PAWN = 100
@@ -35,34 +36,34 @@ def _move_san_or_uci(move: GameMove) -> str:
     return move.san or move.uci
 
 
-def _render_header(game: dict, eco: dict) -> list[str]:
+def _render_header(game: StoredGame, eco: dict) -> list[str]:
     lines = [
         "## Game Debug Info",
         "",
-        f"- **Game ID**: `{game['id']}`",
-        f"- **Source**: {game.get('source', 'unknown')}",
-        f"- **White**: {game.get('white', '?')}",
-        f"- **Black**: {game.get('black', '?')}",
-        f"- **Result**: {game.get('result', '?')}",
-        f"- **Date**: {game.get('date', '?')}",
-        f"- **Time Control**: {game.get('time_control', '?')}",
-        f"- **Player username**: {game.get('username', '?')}",
+        f"- **Game ID**: `{game.id}`",
+        f"- **Source**: {game.source}",
+        f"- **White**: {game.white}",
+        f"- **Black**: {game.black}",
+        f"- **Result**: {game.result}",
+        f"- **Date**: {game.date}",
+        f"- **Time Control**: {game.time_control}",
+        f"- **Player username**: {game.username}",
     ]
     if eco.get("eco_code"):
         lines.append(f"- **Opening**: {eco['eco_code']} {eco.get('eco_name', '')}")
-    game_url = extract_game_url_from_string(game.get("pgn_content", ""))
+    game_url = extract_game_url_from_string(game.pgn_content)
     if game_url:
         lines.append(f"- **Original game**: {game_url}")
     return lines
 
 
-def _render_pgn(game: dict) -> list[str]:
+def _render_pgn(game: StoredGame) -> list[str]:
     return [
         "",
         "## PGN",
         "",
         "```",
-        game.get("pgn_content", "").strip(),
+        game.pgn_content.strip(),
         "```",
     ]
 
@@ -154,7 +155,7 @@ def _find_focus_move(
 
 
 def build_debug_text(
-    game: dict,
+    game: StoredGame,
     analysis_moves: list[GameMove],
     eco: dict,
     focus_ply: int | None = None,

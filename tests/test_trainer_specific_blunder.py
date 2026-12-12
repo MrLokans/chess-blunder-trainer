@@ -7,14 +7,12 @@ from unittest.mock import AsyncMock
 import pytest
 
 from blunder_tutor.trainer import Trainer
-from tests.helpers.factories import make_blunder, make_mock_game
+from tests.helpers.factories import make_blunder, make_mock_game, make_stored_game
 
 
 @pytest.fixture
 def mock_trainer(trainer: Trainer) -> Trainer:
-    trainer.games.get_game = AsyncMock(
-        return_value={"source": "lichess", "username": "testuser"}
-    )
+    trainer.games.get_game = AsyncMock(return_value=make_stored_game())
     return trainer
 
 
