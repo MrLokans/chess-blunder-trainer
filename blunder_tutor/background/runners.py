@@ -66,7 +66,7 @@ async def run_import_job(  # noqa: WPS211 — FastDepends @inject signature; eac
     username: str | None = None,
     max_games: int | None = None,
     profile_id: int | None = None,
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     ctx = get_context()
     job = ImportGamesJob(
         job_service=job_service,
@@ -97,7 +97,7 @@ async def run_sync_job(
     profile_repo: SqliteProfileRepository = Depends(get_profile_repository),
     event_bus: EventBus = Depends(get_event_bus),
     profile_id: int | None = None,
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     ctx = get_context()
     job = SyncGamesJob(
         job_service=job_service,
@@ -124,7 +124,7 @@ async def run_analyze_job(  # noqa: WPS211 — FastDepends @inject signature; ea
     source: str | None = None,
     username: str | None = None,
     steps: list[str] | None = None,
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     coordinator = get_work_coordinator()
     event_bus = get_event_bus()
     job = AnalyzeGamesJob(
@@ -150,7 +150,7 @@ async def run_backfill_phases_job(
     job_service: JobService = Depends(get_job_service),
     analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
     game_repo: GameRepository = Depends(get_game_repository),
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     ctx = get_context()
     job = BackfillPhasesJob(
         job_service=job_service,
@@ -168,7 +168,7 @@ async def run_backfill_eco_job(
     analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
     game_repo: GameRepository = Depends(get_game_repository),
     force: bool = False,
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     ctx = get_context()
     job = BackfillECOJob(
         job_service=job_service,
@@ -186,7 +186,7 @@ async def run_delete_all_data_job(
     data_management_repo: DataManagementRepository = Depends(
         get_data_management_repository
     ),
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     job = DeleteAllDataJob(
         job_service=job_service,
         data_management_repo=data_management_repo,
@@ -200,7 +200,7 @@ async def run_backfill_tactics_job(
     job_service: JobService = Depends(get_job_service),
     analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
     game_repo: GameRepository = Depends(get_game_repository),
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     job = BackfillTacticsJob(
         job_service=job_service,
         analysis_repo=analysis_repo,
@@ -215,7 +215,7 @@ async def run_backfill_traps_job(
     job_service: JobService = Depends(get_job_service),
     game_repo: GameRepository = Depends(get_game_repository),
     event_bus: EventBus = Depends(get_event_bus),
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     ctx = get_context()
     async with TrapRepository(db_path=ctx.db_path) as trap_repo:
         job = BackfillTrapsJob(
@@ -236,7 +236,7 @@ async def run_stats_sync_job(
     job_id: str,
     profile_id: int,
     profile_repo: SqliteProfileRepository = Depends(get_profile_repository),
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     job = StatsSyncJob(profile_repo=profile_repo)
     return await job.execute(job_id=job_id, profile_id=profile_id)
 
@@ -250,7 +250,7 @@ async def run_import_pgn_job(
     analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
     analyzer: GameAnalyzer = Depends(get_game_analyzer),
     username: str = "",
-) -> dict[str, Any]:
+) -> dict[str, Any] | None:
     coordinator = get_work_coordinator()
     event_bus = get_event_bus()
     job = ImportPgnJob(

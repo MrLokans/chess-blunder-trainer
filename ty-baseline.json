@@ -67,28 +67,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/background/jobs/import_games.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 56,
-        "endColumn": 62,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 23,
-        "endColumn": 31,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/background/jobs/sync_games.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 56,
-        "endColumn": 62,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/cache/backend.py": [
       {
         "rule": "invalid-type-form",

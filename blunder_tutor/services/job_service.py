@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import cast
 
 from blunder_tutor.constants import (
     JOB_STATUS_COMPLETED,
@@ -155,7 +154,7 @@ class JobService:
     async def complete_job(
         self,
         job_id: str,
-        result: dict[str, object],
+        result: Mapping[str, object],
     ) -> None:
         await self.flush_progress(job_id)
         if not await self.job_repository.complete_job(job_id, result):
@@ -175,16 +174,16 @@ class JobService:
     async def get_job(self, job_id: str) -> dict[str, object] | None:
         return await self.job_repository.get_job(job_id)
 
-    async def run_with_lifecycle[T: dict[str, object]](  # noqa: WPS217 — lifecycle manager coordinates 5 status transitions; the await count IS the contract.
+    async def run_with_lifecycle[T: Mapping[str, object]](  # noqa: WPS217 — lifecycle manager coordinates 5 status transitions; the await count IS the contract.
         self,
         job_id: str,
         total: int,
         body: JobBody[T],
-    ) -> T:
+    ) -> T | None:
         """An exception marks the job failed and re-raises. A job stopped while still
-        pending is skipped and returns an empty result."""
+        pending is skipped and returns None."""
         if not await self.update_job_status(job_id, JOB_STATUS_RUNNING):
-            return cast(T, {})
+            return None
         await self.update_job_progress(job_id, 0, total)
 
         async def progress(current: int) -> None:  # noqa: WPS430 — closure binds `job_id`/`total` so the body-callback signature stays `(current,) -> None`.

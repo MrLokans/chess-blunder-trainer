@@ -29,7 +29,7 @@ class BackfillTrapsJob(BaseJob):
             trap_repo=trap_repo,
         )
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         game_ids = await self._service.get_games_needing_backfill()
 
         if not game_ids:

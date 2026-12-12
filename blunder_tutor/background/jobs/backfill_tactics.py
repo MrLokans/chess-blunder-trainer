@@ -31,7 +31,7 @@ class BackfillTacticsJob(BaseJob):
         self.game_repo = game_repo
         self._log = logging.getLogger("BackfillTacticsJob")
 
-    async def execute(self, job_id: str, **kwargs) -> dict:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         game_ids = await self.analysis_repo.get_game_ids_missing_tactics()
         self._log.info("Backfilling tactics for %d games", len(game_ids))
         return await self.job_service.run_with_lifecycle(

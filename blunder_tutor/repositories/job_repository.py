@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Mapping
 
 from blunder_tutor.constants import (
     JOB_STATUS_COMPLETED,
@@ -115,7 +116,7 @@ class JobRepository(BaseDbRepository):
     async def complete_job(
         self,
         job_id: str,
-        result: dict[str, object],
+        result: Mapping[str, object],
     ) -> bool:
         completed_at = now_iso()
         result_json = json.dumps(result)

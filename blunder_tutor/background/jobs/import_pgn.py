@@ -40,7 +40,7 @@ class ImportPgnJob(BaseJob):
         self._event_bus = event_bus
         self._coordinator = coordinator
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         game_id: str = kwargs["game_id"]
         username: str = kwargs.get("username", "")
 

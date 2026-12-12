@@ -20,7 +20,7 @@ class DeleteAllDataJob(BaseJob):
         self.job_service = job_service
         self.data_management_repo = data_management_repo
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         return await self.job_service.run_with_lifecycle(
             job_id,
             1,

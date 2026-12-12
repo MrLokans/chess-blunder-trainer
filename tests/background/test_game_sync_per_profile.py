@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from blunder_tutor.auth import UserId
 from blunder_tutor.background.jobs.import_games import ImportGamesJob
 from blunder_tutor.background.jobs.sync_games import SyncGamesJob
 from blunder_tutor.constants import (
@@ -106,7 +107,7 @@ class TestImportPerProfile:
         )
         result = await job.execute(job_id=job_id, profile_id=profile.id)
 
-        assert result["stored"] == 1
+        assert result == {"stored": 1, "skipped": 0}
         assert captured["username"] == "alice"
         rows = _read_game_rows(db_path)
         assert rows == [("g1", "lichess", "alice", profile.id)]
@@ -197,7 +198,7 @@ class TestImportPerProfile:
             job_id=job_id, source="lichess", username="bob", max_games=50
         )
 
-        assert result["stored"] == 1
+        assert result == {"stored": 1, "skipped": 0}
         assert captured["username"] == "bob"
         # Legacy path leaves `profile_id` NULL on inserted rows.
         rows = _read_game_rows(db_path)
@@ -264,9 +265,34 @@ class TestSyncPerProfile:
         )
         result = await job.execute(job_id=job_id, profile_id=target.id)
 
-        assert result["stored"] == 1
+        assert result == {"stored": 1, "skipped": 0}
         rows = _read_game_rows(db_path)
         assert rows == [("g-sync", "lichess", "alice", target.id)]
+
+    async def test_stopped_while_pending_skips_fetch_and_auto_analysis(
+        self,
+        profile_repo: SqliteProfileRepository,
+        settings_repo: SettingsRepository,
+        game_repo: GameRepository,
+        job_service: JobService,
+    ):
+        profile = await profile_repo.create("lichess", "alice", make_primary=True)
+        job_id = await job_service.create_job(job_type=JOB_TYPE_SYNC)
+        await job_service.update_job_status(job_id, JOB_STATUS_FAILED, "Cancelled")
+        job = SyncGamesJob(
+            job_service=job_service,
+            settings_repo=settings_repo,
+            game_repo=game_repo,
+            profile_repo=profile_repo,
+            user_id=UserId("testuser"),
+        )
+
+        result = await job.execute(job_id=job_id, profile_id=profile.id)
+
+        assert result is None
+        stopped = await job_service.get_job(job_id)
+        assert stopped is not None
+        assert stopped["status"] == JOB_STATUS_FAILED
 
     async def test_parent_job_lifecycled_to_completed(
         self,
