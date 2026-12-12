@@ -7,12 +7,13 @@ from blunder_tutor.auth import AuthService
 from blunder_tutor.auth.fastapi import clear_session_cookie, get_optional_user_context
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.web.dependencies import get_db_path
+from blunder_tutor.web.resources import resources
 
 auth_ui_router = APIRouter()
 
 
 def _service(request: Request) -> AuthService | None:
-    auth = getattr(request.app.state, "auth", None)
+    auth = resources(request).auth
     return auth.service if auth is not None else None
 
 
@@ -28,7 +29,7 @@ async def login_page(request: Request):
         return RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
     if _is_authenticated(request):
         return RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
-    templates = request.app.state.templates
+    templates = resources(request).templates
     return templates.TemplateResponse(request, "login.html", {})
 
 
@@ -43,8 +44,8 @@ async def signup_page(request: Request):
     if count == 0:
         # First user must come through the invite-gated /setup flow.
         return RedirectResponse(url="/setup", status_code=status.HTTP_302_FOUND)
-    templates = request.app.state.templates
-    config = request.app.state.config
+    templates = resources(request).templates
+    config = resources(request).config
     if count >= config.auth.max_users:
         return templates.TemplateResponse(
             request, "signup_full.html", {}, status_code=status.HTTP_403_FORBIDDEN
@@ -56,7 +57,7 @@ async def signup_page(request: Request):
 async def setup_page(request: Request):
     service = _service(request)
     ctx = get_optional_user_context(request)
-    templates = request.app.state.templates
+    templates = resources(request).templates
 
     if service is not None:
         count = await service.user_count()

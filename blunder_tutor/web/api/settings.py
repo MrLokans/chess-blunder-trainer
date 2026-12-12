@@ -25,6 +25,7 @@ from blunder_tutor.web.dependencies import (
     SettingsRepoDep,
 )
 from blunder_tutor.web.request_helpers import _cache_key
+from blunder_tutor.web.resources import resources
 
 if TYPE_CHECKING:
     from blunder_tutor.repositories.settings import SettingsRepository
@@ -52,7 +53,7 @@ async def setup_complete(
     settings_repo: SettingsRepoDep,
 ) -> dict[str, bool]:
     await settings_repo.mark_setup_completed()
-    request.app.state.setup_completed_cache.invalidate(_cache_key(request))
+    resources(request).setup_completed_cache.invalidate(_cache_key(request))
     return {"success": True}
 
 
@@ -314,7 +315,7 @@ async def update_features(
     settings_repo: SettingsRepoDep,
 ) -> dict[str, bool]:
     await settings_repo.write_feature_flags(payload.features)
-    request.app.state.features_cache.invalidate(_cache_key(request))
+    resources(request).features_cache.invalidate(_cache_key(request))
     return {"success": True}
 
 
@@ -327,13 +328,12 @@ async def update_features(
 async def set_locale(
     request: Request, payload: schemas.LocaleRequest, settings_repo: SettingsRepoDep
 ) -> JSONResponse:
-    i18n = getattr(request.app.state, "i18n", None)
-    if i18n and payload.locale not in i18n.available_locales():
+    if payload.locale not in resources(request).i18n.available_locales():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported locale"
         )
     await settings_repo.write_setting("locale", payload.locale)
-    request.app.state.locale_cache.set(_cache_key(request), payload.locale)
+    resources(request).locale_cache.set(_cache_key(request), payload.locale)
 
     response = JSONResponse(content={"success": True})
     response.set_cookie(
@@ -362,7 +362,7 @@ async def delete_all_data(
 
     # Wiped data must drop the now-stale cached aggregates; the TTL is
     # only a backstop. Same scoped invalidation the clear endpoint uses.
-    await clear_user_cache(request.app.state.cache, user_scope(user_ctx))
+    await clear_user_cache(resources(request).cache, user_scope(user_ctx))
 
     event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,

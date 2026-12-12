@@ -435,22 +435,10 @@ def build_resources(config: AppConfig) -> AppResources:
 
 
 def _mirror_legacy_state(app: FastAPI, app_res: AppResources) -> None:
-    # shortcut: readers still on the old keys; removed once they read `resources()`.
+    # shortcut: `cache/decorator.py` still reads these two keys; removed once it reads
+    # its own CacheRuntime.
     app.state.config = app_res.config
-    app.state.auth = app_res.auth
-    app.state.db_path_resolver = app_res.db_path_resolver
-    app.state.event_bus = app_res.event_bus
-    app.state.connection_manager = app_res.connection_manager
-    app.state.work_coordinator = app_res.work_coordinator
-    app.state.i18n = app_res.i18n
-    app.state.templates = app_res.templates
     app.state.cache = app_res.cache
-    app.state.setup_completed_cache = app_res.setup_completed_cache
-    app.state.locale_cache = app_res.locale_cache
-    app.state.features_cache = app_res.features_cache
-    app.state.login_rate_limiter = app_res.login_rate_limiter
-    app.state.signup_rate_limiter = app_res.signup_rate_limiter
-    app.state.engine_throttle = app_res.engine_throttle
 
 
 def _register_middleware(app: FastAPI, config: AppConfig) -> None:

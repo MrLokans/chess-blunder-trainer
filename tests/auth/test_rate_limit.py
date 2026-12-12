@@ -9,7 +9,6 @@ from pathlib import Path
 import httpx2
 import pytest
 from fastapi import FastAPI
-from fastapi_throttle import RateLimiter
 from httpx2 import ASGITransport
 
 from blunder_tutor.web.app import create_app
@@ -24,6 +23,7 @@ async def _low_limit_app(
     *,
     login_limit: str = "2",
     signup_limit: str = "2",
+    trust_proxy: str = "true",
 ):
     """Credentials-mode app with a deliberately low rate limit so the
     test suite doesn't have to spend seconds on bcrypt to observe a 429.
@@ -41,7 +41,7 @@ async def _low_limit_app(
     # Opt-in to `X-Forwarded-For` keying so the per-IP scoping test can
     # exercise the header. Prod deployments are expected to set this
     # only behind a trusted reverse proxy.
-    monkeypatch.setenv("AUTH_TRUST_PROXY", "true")
+    monkeypatch.setenv("AUTH_TRUST_PROXY", trust_proxy)
 
     ns = argparse.Namespace(engine_path="/fake/stockfish", depth=20)
     config = config_factory(ns, dict(os.environ))
@@ -116,17 +116,9 @@ class TestTrustProxyDefault:
         # client rotating `X-Forwarded-For` across requests must NOT get
         # a fresh bucket per forged IP; the limiter must key on the
         # real client host (all from `testserver` in ASGITransport).
-        monkeypatch.delenv("AUTH_TRUST_PROXY", raising=False)
-        async with _low_limit_app(tmp_path, monkeypatch, login_limit="2") as app:
-            # `_low_limit_app` sets AUTH_TRUST_PROXY=true above; override
-            # by reconstructing the limiter here to simulate the real
-            # default posture.
-            app.state.login_rate_limiter = RateLimiter(
-                times=2,
-                seconds=60,
-                trust_proxy=False,
-                add_headers=True,
-            )
+        async with _low_limit_app(
+            tmp_path, monkeypatch, login_limit="2", trust_proxy="false"
+        ) as app:
             transport = ASGITransport(app=app)
             async with httpx2.AsyncClient(
                 transport=transport, base_url="http://testserver"

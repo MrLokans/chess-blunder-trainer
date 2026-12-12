@@ -9,8 +9,10 @@ from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 from httpx2 import ASGITransport
 
+from blunder_tutor.web.app_lifecycle import build_resources
+from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.middleware import LocaleMiddleware
-from blunder_tutor.web.per_user_cache import PerUserCache
+from blunder_tutor.web.resources import set_app_resources
 from blunder_tutor.web.template_context import (
     LOCALE_DISPLAY_NAMES,
     LocaleContext,
@@ -61,7 +63,7 @@ class TestI18nContextProcessor:
         assert ctx["features_json"] == "{}"
 
 
-def _build_concurrent_app(tmp_path, features_by_path):
+def _build_concurrent_app(tmp_path, features_by_path, config: AppConfig):
     """FastAPI app whose `_load_features` returns a different map depending
     on request path, with a deliberate `asyncio.sleep` in the middle to
     force interleaving between two concurrent requests.
@@ -78,14 +80,9 @@ def _build_concurrent_app(tmp_path, features_by_path):
     )
 
     app = FastAPI()
-    app.state.templates = templates
-    app.state.i18n = None  # LocaleMiddleware falls back to the identity translator
     # No auth middleware, so no user DB path: the settings snapshot short-circuits
     # and the test needs no settings DB.
-    app.state.auth = None
-    app.state.setup_completed_cache = PerUserCache[bool]()
-    app.state.locale_cache = PerUserCache[str]()
-    app.state.features_cache = PerUserCache[dict[str, bool]]()
+    set_app_resources(app, build_resources(config))
 
     class _PatchedLocaleMiddleware(LocaleMiddleware):
         async def _load_features(self, request):
@@ -110,10 +107,12 @@ def _build_concurrent_app(tmp_path, features_by_path):
 
 
 @pytest.mark.asyncio
-async def test_concurrent_requests_see_own_features(tmp_path):
+async def test_concurrent_requests_see_own_features(tmp_path, test_config: AppConfig):
     features_a = {"trainer.tactics": True, "dashboard.traps": False}
     features_b = {"trainer.tactics": False, "dashboard.traps": True}
-    app = _build_concurrent_app(tmp_path, {"/a": features_a, "/b": features_b})
+    app = _build_concurrent_app(
+        tmp_path, {"/a": features_a, "/b": features_b}, test_config
+    )
 
     async with httpx2.AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"

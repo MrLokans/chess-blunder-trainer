@@ -6,6 +6,8 @@ from fastapi import Request
 from fastapi.routing import APIRouter
 from pydantic import BaseModel, Field
 
+from blunder_tutor.web.resources import resources
+
 system_router = APIRouter()
 
 
@@ -27,20 +29,11 @@ class EngineStatusResponse(BaseModel):
     description="Returns information about the configured chess engine (Stockfish).",
 )
 async def get_engine_status(request: Request) -> dict[str, Any]:
-    coordinator = getattr(request.app.state, "work_coordinator", None)
-    config = getattr(request.app.state, "config", None)
-    engine_path = config.engine_path if config else None
-
-    if coordinator is None:
-        return {
-            "available": False,
-            "name": None,
-            "author": None,
-            "path": engine_path,
-        }
+    app_res = resources(request)
+    engine_path = app_res.config.engine_path
 
     try:
-        engine_id = await coordinator.submit(_read_engine_id)
+        engine_id = await app_res.work_coordinator.submit(_read_engine_id)
     except Exception:
         return {
             "available": False,

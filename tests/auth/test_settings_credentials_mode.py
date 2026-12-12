@@ -12,7 +12,7 @@ class TestSettingsSaveInCredentialsMode:
 
     Original premise (pre-TREK-38): the handler crashed with
     ``AttributeError: 'NoneType' has no attribute 'update_jobs'`` because
-    ``app.state.scheduler`` was ``None`` in credentials mode and the
+    the app's scheduler was ``None`` in credentials mode and the
     handler called ``scheduler.update_jobs(settings)`` unconditionally.
 
     Post-TREK-38 the scheduler is never ``None`` and the handler no

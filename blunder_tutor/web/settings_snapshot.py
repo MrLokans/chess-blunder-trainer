@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from blunder_tutor.core.request_slots import read_slot
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.web.request_helpers import _cache_key, get_user_db_path
+from blunder_tutor.web.resources import resources
 
 if TYPE_CHECKING:
     from fastapi import Request
@@ -54,10 +55,10 @@ async def get_settings_snapshot(request: Request) -> SettingsSnapshot:
     )
     _store(request, snapshot)
 
-    state = request.app.state
+    app_res = resources(request)
     key = _cache_key(request)
-    state.setup_completed_cache.set(key, setup_completed)
+    app_res.setup_completed_cache.set(key, setup_completed)
     if locale:
-        state.locale_cache.set(key, locale)
-    state.features_cache.set(key, features)
+        app_res.locale_cache.set(key, locale)
+    app_res.features_cache.set(key, features)
     return snapshot

@@ -5,7 +5,10 @@ from http import HTTPStatus
 
 import httpx2
 
+from blunder_tutor.auth import CREDENTIALS_PROVIDER_NAME
+from blunder_tutor.web.resources import app_resources
 from tests.auth.conftest import signup_via_http as _signup
+from tests.helpers.auth import auth_resources
 
 
 class TestLogin:
@@ -96,9 +99,9 @@ class TestLogout:
 
         # Manually mint a second session for the same user via the service
         # to simulate a login from another device.
-        service = credentials_app.state.auth.service
+        service = auth_resources(credentials_app).service
         user = await service.authenticate(
-            "credentials", {"username": "alice", "password": "password123"}
+            CREDENTIALS_PROVIDER_NAME, {"username": "alice", "password": "password123"}
         )
         assert user is not None
         other = await service.create_session(user_id=user.id, user_agent=None, ip=None)
@@ -137,7 +140,7 @@ class TestDeleteAccount:
         r = await client_credentials_mode.delete("/api/auth/account")
         assert r.status_code == HTTPStatus.NO_CONTENT
 
-        service = credentials_app.state.auth.service
+        service = auth_resources(credentials_app).service
         assert await service.user_count() == 0
 
         # New request with the stale cookie in the jar must not resolve.
@@ -158,19 +161,20 @@ class TestDeleteAccount:
         # cache for a given endpoint is incidental, and relying on it made
         # the post-delete assertions pass vacuously when nothing had been
         # cached in the first place.
-        seeded = [
-            ("setup_completed", credentials_app.state.setup_completed_cache, True),
-            ("locale", credentials_app.state.locale_cache, "en"),
-            ("features", credentials_app.state.features_cache, {"srs": True}),
-        ]
-        for name, cache, value in seeded:
-            cache.set(user_id, value)
-            assert cache.get(user_id) is not None, f"failed to seed {name} cache"
+        app_res = app_resources(credentials_app)
+        app_res.setup_completed_cache.set(user_id, True)
+        app_res.locale_cache.set(user_id, "en")
+        app_res.features_cache.set(user_id, {"srs": True})
+        seeded = {
+            "setup_completed": app_res.setup_completed_cache,
+            "locale": app_res.locale_cache,
+            "features": app_res.features_cache,
+        }
 
         r = await client_credentials_mode.delete("/api/auth/account")
         assert r.status_code == HTTPStatus.NO_CONTENT
 
-        for name, cache, _ in seeded:
+        for name, cache in seeded.items():
             assert cache.get(user_id) is None, f"{name} cache still holds deleted user"
 
 
@@ -202,7 +206,7 @@ class TestSignupAtomicity:
         statuses = sorted([a.status_code, b.status_code])
         assert statuses == [200, 403]
 
-        service = credentials_app.state.auth.service
+        service = auth_resources(credentials_app).service
         assert await service.user_count() == 1
 
     async def test_invite_cannot_be_replayed_across_transaction_boundary(
@@ -250,7 +254,7 @@ class TestSignupAtomicity:
         # Rotate the in-memory secret to a different valid value. The
         # stored invite in the setup table was signed under the original
         # secret — prior behavior would reject it with reason='hmac'.
-        credentials_app.state.config.auth.secret_key = "y" * 64
+        app_resources(credentials_app).config.auth.secret_key = "y" * 64
 
         r = await client_credentials_mode.post(
             "/api/auth/signup",

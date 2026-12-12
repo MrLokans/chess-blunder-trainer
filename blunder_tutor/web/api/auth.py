@@ -9,7 +9,7 @@ from blunder_tutor.auth.fastapi import (
     clear_session_cookie,
 )
 from blunder_tutor.web.cookies import set_session_cookie as _set_session_cookie
-from blunder_tutor.web.resources import auth_service_provider
+from blunder_tutor.web.resources import auth_service_provider, resources
 
 
 def _set_session_cookie_with_config(
@@ -18,16 +18,16 @@ def _set_session_cookie_with_config(
     # `web.cookies.set_session_cookie` needs AppConfig for `Secure`; the factory
     # contract is `(response, token, request)`, so the config is pulled from `app.state`
     # here to keep AppConfig out of the library.
-    _set_session_cookie(response, token, request.app.state.config, request)
+    _set_session_cookie(response, token, resources(request).config, request)
 
 
 async def _login_rate_limit(request: Request, response: Response) -> None:
-    limiter: RateLimiter = request.app.state.login_rate_limiter
+    limiter: RateLimiter = resources(request).login_rate_limiter
     await limiter(request, response)
 
 
 async def _signup_rate_limit(request: Request, response: Response) -> None:
-    limiter: RateLimiter = request.app.state.signup_rate_limiter
+    limiter: RateLimiter = resources(request).signup_rate_limiter
     await limiter(request, response)
 
 

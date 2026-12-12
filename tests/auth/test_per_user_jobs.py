@@ -2,7 +2,7 @@
 ``AUTH_MODE=credentials`` (TREK-38).
 
 Acceptance criteria:
-- ``app.state.{job_executor, scheduler}`` are non-None in credentials mode.
+- Startup runs the scheduler in credentials mode.
 - POST /api/import/pgn runs to completion within seconds.
 - Two concurrent users — no DB cross-talk and no shared job rows.
 - Auto-sync fanout dispatches sync jobs only for users whose settings say so.
@@ -46,6 +46,7 @@ from tests.auth.conftest import (
     DEFAULT_PASSWORD,
     signup_via_http,
 )
+from tests.helpers.auth import auth_resources
 from tests.helpers.engine import mock_engine_context
 
 VALID_PGN = """[Event "Test"]
@@ -183,7 +184,7 @@ class TestTwoUserJobIsolation:
             )
 
             # And the row really lives in only one DB.
-            users_dir = credentials_app_multi.state.auth.users_dir
+            users_dir = auth_resources(credentials_app_multi).users_dir
             user_dirs = sorted(p for p in users_dir.iterdir() if p.is_dir())
             assert len(user_dirs) == 2
             db_a, db_b = (p / "main.sqlite3" for p in user_dirs)
@@ -237,7 +238,7 @@ class TestFanoutSchedulerDispatchesPerUser:
                 },
             )
 
-            users_dir = credentials_app_multi.state.auth.users_dir
+            users_dir = auth_resources(credentials_app_multi).users_dir
             # Seed alice with a tracked profile via her per-user DB. Per-
             # (user, profile) dispatch (TREK-108) needs at least one
             # profile per user with `auto_sync_enabled = 1` to fire — the
@@ -251,7 +252,7 @@ class TestFanoutSchedulerDispatchesPerUser:
                 await alice_profiles.create("lichess", "alice_chess", make_primary=True)
 
             user_dirs = sorted(p for p in users_dir.iterdir() if p.is_dir())
-            event_bus: EventBus = credentials_app_multi.state.event_bus
+            event_bus: EventBus = app_resources(credentials_app_multi).event_bus
 
             # Subscribe BEFORE dispatch so we observe the published event.
             queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
@@ -266,7 +267,9 @@ class TestFanoutSchedulerDispatchesPerUser:
                         DependencyContext(
                             db_path=user_dir / "main.sqlite3",
                             event_bus=event_bus,
-                            engine_path=credentials_app_multi.state.config.engine_path,
+                            engine_path=app_resources(
+                                credentials_app_multi
+                            ).config.engine_path,
                             user_id=user_id,
                         )
                     )
@@ -326,12 +329,12 @@ class TestDeleteRaceGuard:
         assert signup.status_code == HTTPStatus.OK
         user_id_str = signup.json()["id"]
 
-        users_dir: Path = credentials_app.state.auth.users_dir
+        users_dir: Path = auth_resources(credentials_app).users_dir
         user_dir = users_dir / user_id_str
         assert user_dir.exists()
         shutil.rmtree(user_dir)
 
-        event_bus: EventBus = credentials_app.state.event_bus
+        event_bus: EventBus = app_resources(credentials_app).event_bus
         evt = JobExecutionRequestEvent.create_execution_request(
             job_id="ghost-job-id",
             job_type="sync",
@@ -358,7 +361,7 @@ class TestDeleteRaceGuard:
             assert signup.status_code == HTTPStatus.OK
             user_id_str = signup.json()["id"]
 
-        users_dir: Path = credentials_app.state.auth.users_dir
+        users_dir: Path = auth_resources(credentials_app).users_dir
         user_dir = users_dir / user_id_str
         shutil.rmtree(user_dir)
 
@@ -369,8 +372,8 @@ class TestDeleteRaceGuard:
             return users_dir / uid / "main.sqlite3"
 
         await _fanout_tick(
-            event_bus=credentials_app.state.event_bus,
-            engine_path=credentials_app.state.config.engine_path,
+            event_bus=app_resources(credentials_app).event_bus,
+            engine_path=app_resources(credentials_app).config.engine_path,
             list_users=stale_lister,
             db_path_resolver=resolver,
         )

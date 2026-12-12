@@ -6,6 +6,7 @@ import httpx2
 from fastapi import FastAPI
 
 from blunder_tutor.repositories.settings import SettingsRepository
+from blunder_tutor.web.resources import app_resources
 from tests.auth.conftest import DEFAULT_USERNAME
 from tests.auth.conftest import signup_via_http as _signup
 
@@ -152,7 +153,7 @@ class TestNavUser:
         invite_code: str,
     ):
         r = await _signup(client_credentials_mode, invite_code)
-        user_db = credentials_app.state.db_path_resolver(r.json()["id"])
+        user_db = app_resources(credentials_app).db_path_resolver(r.json()["id"])
         async with SettingsRepository(db_path=user_db) as settings:
             await settings.mark_setup_completed()
 

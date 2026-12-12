@@ -16,6 +16,7 @@ from blunder_tutor.events.event_types import (
     StatsEvent,
 )
 from blunder_tutor.events.websocket_manager import ConnectionManager
+from blunder_tutor.web.resources import app_resources
 from tests.helpers.engine import fastapi_app
 from tests.helpers.factories import make_event
 from tests.helpers.observability import patch_facade
@@ -104,7 +105,7 @@ def test_none_mode_delivers_scoped_event_regardless_of_user(app):
         websocket.send_json({"action": "subscribe", "events": ["stats.updated"]})
         assert websocket.receive_json()["type"] == "subscribed"
 
-        connection_manager = fastapi_app(app).state.connection_manager
+        connection_manager = app_resources(fastapi_app(app)).connection_manager
         app.portal.call(
             connection_manager.broadcast_event,
             StatsEvent.create_stats_updated(scope="some-user-id"),

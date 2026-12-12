@@ -6,6 +6,7 @@ from blunder_tutor.auth import UserId
 from blunder_tutor.auth.fastapi import SESSION_COOKIE_NAME
 from blunder_tutor.events.websocket_manager import ConnectionManager
 from blunder_tutor.web.middleware import _origin_matches_host
+from blunder_tutor.web.resources import resources
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -20,7 +21,7 @@ async def _resolve_user_id(websocket: WebSocket) -> tuple[bool, UserId | None]:
 
     Under none mode there is no auth core and every connection passes with
     `user_id=None` (single user, no cross-user leak)."""
-    auth = websocket.app.state.auth
+    auth = resources(websocket).auth
     if auth is None:
         return True, None
     token = websocket.cookies.get(SESSION_COOKIE_NAME)
@@ -44,7 +45,7 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.close(code=_REJECT_CODE, reason=_REJECT_REASON)
         return
 
-    connection_manager: ConnectionManager = websocket.app.state.connection_manager
+    connection_manager: ConnectionManager = resources(websocket).connection_manager
     connection_id = await connection_manager.connect(websocket, user_id=user_id)
 
     try:

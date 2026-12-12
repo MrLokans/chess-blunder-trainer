@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from httpx2 import ASGITransport
 
 from blunder_tutor.repositories.settings import SettingsRepository
+from tests.helpers.auth import auth_resources
 
 
 class TestUserDataIsolation:
@@ -24,7 +25,7 @@ class TestUserDataIsolation:
         here on the ``alice_locale == "ru"`` / ``bob_locale == "pl"``
         assertions below.
         """
-        invite_code = await credentials_app_multi.state.auth.storage.setup.get(
+        invite_code = await auth_resources(credentials_app_multi).storage.setup.get(
             "invite_code"
         )
         assert invite_code, "bootstrap should have seeded an invite code"
@@ -95,7 +96,7 @@ class TestUserDataIsolation:
         noise but otherwise proceeds. Guards against a regression that
         would demand an invite on every signup and effectively lock
         multi-user instances out."""
-        invite_code = await credentials_app_multi.state.auth.storage.setup.get(
+        invite_code = await auth_resources(credentials_app_multi).storage.setup.get(
             "invite_code"
         )
         assert invite_code

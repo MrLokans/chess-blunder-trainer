@@ -37,6 +37,7 @@ from blunder_tutor.services.srs_service import SrsService
 from blunder_tutor.trainer import Trainer
 from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.request_helpers import get_user_db_path
+from blunder_tutor.web.resources import resources
 
 
 def _repo_dep[T: BaseDbRepository](cls: type[T]):
@@ -52,11 +53,11 @@ def _repo_dep[T: BaseDbRepository](cls: type[T]):
 
 
 def get_config(request: Request) -> AppConfig:
-    return request.app.state.config
+    return resources(request).config
 
 
 def get_event_bus(request: Request) -> EventBus:
-    return request.app.state.event_bus
+    return resources(request).event_bus
 
 
 def get_db_path(request: Request) -> Path:
@@ -84,7 +85,7 @@ get_data_management_repository = _repo_dep(DataManagementRepository)
 async def get_profile_repository(  # noqa: WPS463 — FastAPI DI factory, not a getter; yields the repo into the request scope.
     request: Request,
 ) -> AsyncGenerator[ProfileRepository]:
-    if request.app.state.config.demo_mode:
+    if resources(request).config.demo_mode:
         yield get_demo_profile_repository()
         return
     db_path = get_db_path(request)
@@ -105,7 +106,7 @@ async def get_job_service(
 
 
 def get_work_coordinator(request: Request) -> WorkCoordinator:
-    return request.app.state.work_coordinator
+    return resources(request).work_coordinator
 
 
 def engine_limit(config: AppConfig) -> chess.engine.Limit:
@@ -115,7 +116,7 @@ def engine_limit(config: AppConfig) -> chess.engine.Limit:
 
 
 def get_engine_limit(request: Request) -> chess.engine.Limit:
-    return engine_limit(request.app.state.config)
+    return engine_limit(resources(request).config)
 
 
 def get_analysis_service(
@@ -197,7 +198,7 @@ ProfileRepoDep = Annotated[ProfileRepository, Depends(get_profile_repository)]
 
 
 async def check_engine_throttle(request: Request, response: Response) -> None:
-    throttle = request.app.state.engine_throttle
+    throttle = resources(request).engine_throttle
     await throttle(request, response)
 
 

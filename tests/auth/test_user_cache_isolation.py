@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from functools import partial
 from http import HTTPStatus
 from pathlib import Path
-from types import SimpleNamespace
 
 import httpx2
 import pytest
@@ -21,6 +21,7 @@ from blunder_tutor.auth import (
 )
 from blunder_tutor.auth.fastapi import get_user_context, set_user_context
 from blunder_tutor.repositories.settings import SettingsRepository
+from blunder_tutor.web.app_lifecycle import build_resources
 from blunder_tutor.web.auth_hooks import resolve_user_db_path
 from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.middleware import (
@@ -34,6 +35,7 @@ from blunder_tutor.web.request_helpers import (
     get_user_db_path,
     set_user_db_path,
 )
+from blunder_tutor.web.resources import app_resources, set_app_resources
 from tests.helpers.auth import build_test_auth_service
 from tests.helpers.http import make_request
 
@@ -113,14 +115,13 @@ async def two_user_app(auth_db: AuthDb, tmp_path: Path, test_config: AppConfig):
     )
 
     app = FastAPI()
-    app.state.config = test_config
-    app.state.db_path_resolver = partial(resolve_user_db_path, users_dir)
-    # SetupCheckMiddleware + LocaleMiddleware expect these:
-    app.state.i18n = None
-    app.state.templates = SimpleNamespace(env=SimpleNamespace(globals={}))
-    app.state.setup_completed_cache = PerUserCache[bool]()
-    app.state.locale_cache = PerUserCache[str]()
-    app.state.features_cache = PerUserCache[dict[str, bool]]()
+    set_app_resources(
+        app,
+        replace(
+            build_resources(test_config),
+            db_path_resolver=partial(resolve_user_db_path, users_dir),
+        ),
+    )
 
     @app.get("/some-page")
     async def some_page(request: Request):
@@ -172,7 +173,7 @@ class TestSetupCacheIsolation:
         async with _client(app, token_b) as client_b:
             await client_b.get("/some-page")
 
-        cache = app.state.setup_completed_cache
+        cache = app_resources(app).setup_completed_cache
         assert cache.get(user_a.id) is True
         assert cache.get(user_b.id) is False
 
