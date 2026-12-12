@@ -21,7 +21,7 @@ async def clear_cache(request: Request, event_bus: EventBusDep) -> dict[str, lis
     scope = get_cache_scope(request)
     if scope is None:
         raise RuntimeError("cache_router must depend on set_request_scope")
-    cleared = await clear_user_cache(resources(request).cache, scope)
+    cleared = await clear_user_cache(resources(request).cache.backend, scope)
     # Same event the automatic invalidator emits, so open dashboards
     # refetch — a manual clear is indistinguishable from an automatic one.
     await event_bus.publish(

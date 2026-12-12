@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from blunder_tutor.auth import UserContext, UserId, Username
 from blunder_tutor.cache.backend import InMemoryCacheBackend
 from blunder_tutor.cache.invalidation import CACHE_TAGS
+from blunder_tutor.cache.runtime import CacheRuntime
 from blunder_tutor.cache.scope import set_cache_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import EventType
@@ -32,7 +33,9 @@ def _make_request(
     scope: str, backend: InMemoryCacheBackend, config: AppConfig
 ) -> Request:
     app = FastAPI()
-    set_app_resources(app, replace(build_resources(config), cache=backend))
+    set_app_resources(
+        app, replace(build_resources(config), cache=CacheRuntime(backend, 300))
+    )
     request = Request(
         {
             "type": "http",

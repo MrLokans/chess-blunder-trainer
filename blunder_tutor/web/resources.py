@@ -9,6 +9,7 @@ from starlette.applications import Starlette
 from starlette.requests import HTTPConnection
 
 from blunder_tutor.auth import AuthService, SqliteStorage
+from blunder_tutor.cache.runtime import CacheRuntime, set_cache_runtime
 from blunder_tutor.core.request_slots import read_slot
 
 if TYPE_CHECKING:
@@ -17,7 +18,6 @@ if TYPE_CHECKING:
 
     from blunder_tutor.analysis.engine_pool import WorkCoordinator
     from blunder_tutor.background.executor import DbPathResolver
-    from blunder_tutor.cache.backend import CacheBackend
     from blunder_tutor.events.event_bus import EventBus
     from blunder_tutor.events.websocket_manager import ConnectionManager
     from blunder_tutor.i18n.manager import TranslationManager
@@ -27,11 +27,8 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class AuthResources:
-    """`app.state.auth` is None under `AUTH_MODE=none`; readers must check before
-    dereferencing.
-
-    Holds `Storage` (not the raw `AuthDb`); `AuthConfig` lives on `app.state.config`
-    because it exists in both modes."""
+    """Holds `Storage` (not the raw `AuthDb`); `AuthConfig` lives on
+    `AppResources.config` because it exists in both modes."""
 
     storage: SqliteStorage
     service: AuthService
@@ -61,7 +58,7 @@ class AppResources:
     work_coordinator: WorkCoordinator
     i18n: TranslationManager
     templates: Jinja2Templates
-    cache: CacheBackend
+    cache: CacheRuntime
     setup_completed_cache: PerUserCache[bool]
     locale_cache: PerUserCache[str]
     features_cache: PerUserCache[dict[str, bool]]
@@ -72,6 +69,9 @@ class AppResources:
 
 def set_app_resources(app: Starlette, app_res: AppResources) -> None:
     app.state.resources = app_res
+    # `@cached` reads the cache from its own slot; installing both here keeps them one
+    # object.
+    set_cache_runtime(app, app_res.cache)
 
 
 def app_resources(app: Starlette) -> AppResources:

@@ -49,14 +49,14 @@ Starlette's `app.state` and `request.state` are untyped, and `request.app` is `A
 | Value | Owner | Read with |
 |---|---|---|
 | Shared app objects (`AppResources`: config, auth, DB path resolver, event bus, i18n, templates, caches, rate limiters) | `web/resources.py` | `resources(request)`, `app_resources(app)` |
-| Cache backend and default TTL (`CacheRuntime`) | `cache/runtime.py` | `get_cache_runtime(request)` |
+| Cache backend and default TTL (`CacheRuntime`, also `AppResources.cache`; `set_app_resources` installs both as one object) | `cache/runtime.py` | `get_cache_runtime(request)` |
 | User context | `auth/fastapi/dependencies.py` | `get_optional_user_context`, `get_user_context`, `UserContextDep` |
 | User DB path | `web/request_helpers.py` | `get_user_db_path`, or the `get_db_path` dependency |
 | Locale, translator, feature flags (`LocaleContext`) | `web/template_context.py` | `get_locale_context` |
 | Settings snapshot | `web/settings_snapshot.py` | `get_settings_snapshot` |
 | Cache scope | `cache/scope.py` | `get_cache_scope` |
 
-To add a value, give it an owner with a setter and getter, or add a field to `AppResources`. `tests/test_state_access_boundary.py` fails on raw `.state.` access anywhere else. Bare test apps call `set_app_resources(app, replace(build_resources(config), field=...))` instead of setting attributes.
+To add a value, give it an owner with a setter and getter, or add a field to `AppResources`. `tests/test_state_access_boundary.py` parses the code and fails on `.state` access on an app or connection anywhere else, aliases included. Bare test apps call `set_app_resources(app, replace(build_resources(config), field=...))` instead of setting attributes.
 
 Middleware registration order is reverse execution order in Starlette. Change `_register_middleware()` only with tests for early returns as well as successful requests; authentication, CSRF, user database selection, and response headers depend on ordering.
 

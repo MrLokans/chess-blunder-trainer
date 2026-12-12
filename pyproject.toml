@@ -281,8 +281,9 @@ per-file-ignores = [
   # they are zero-runtime-cost type hints, not real dependencies.
   # WPS226 is the API-wildcard inheritance.
   "blunder_tutor/web/api/settings.py: WPS201, WPS202, WPS226",
-  # middleware.py, jobs.py: WPS201 — 16 imports since each reads the shared
-  # AppResources; splitting either module to shed one import would scatter it.
+  # middleware.py: WPS201 — 16 imports since it reads the shared AppResources;
+  # splitting it to shed one import would scatter the middleware. jobs.py has the
+  # same reason, in its entry below.
   "blunder_tutor/web/middleware.py: WPS201",
   # resources.py: WPS201 — AppResources names every app-wide type; the imports
   # are TYPE_CHECKING-only annotations, not runtime dependencies.

@@ -23,7 +23,7 @@ from blunder_tutor.background.executor import DbPathResolver, JobExecutor
 from blunder_tutor.background.scheduler import BackgroundScheduler
 from blunder_tutor.cache.backend import InMemoryCacheBackend, NullCacheBackend
 from blunder_tutor.cache.invalidation import CacheInvalidator
-from blunder_tutor.cache.runtime import CacheRuntime, set_cache_runtime
+from blunder_tutor.cache.runtime import CacheRuntime
 from blunder_tutor.constants import AUTH_MODE_CREDENTIALS, AUTH_MODE_NONE
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.websocket_manager import ConnectionManager
@@ -150,7 +150,6 @@ def _build_auth_resources(
     """Nothing here opens the database; `_bootstrap_auth` does that on the app's loop."""
     auth_db_path = config.data.db_path.parent / "auth.sqlite3"
     users_dir = config.data.db_path.parent / "users"
-    users_dir.mkdir(parents=True, exist_ok=True)
     storage = auth_pkg.SqliteStorage(auth_pkg.AuthDb(auth_db_path))
     service = _build_auth_service(
         storage,
@@ -167,6 +166,7 @@ def _build_auth_resources(
 async def _bootstrap_auth(auth: AuthResources, auth_config: AuthConfig) -> None:
     """Runs on the app's event loop so aiosqlite connections match the request handlers'
     loop."""
+    auth.users_dir.mkdir(parents=True, exist_ok=True)
     await auth_pkg.initialize_auth_schema(
         auth.db_path, BlunderTutorFilePermissionPolicy()
     )
@@ -291,7 +291,7 @@ async def _run_startup(app_res: AppResources) -> Background:  # noqa: WPS217 —
     )
     asyncio.create_task(job_executor.run())
     cache_invalidator = CacheInvalidator(
-        cache=app_res.cache, event_bus=app_res.event_bus
+        cache=app_res.cache.backend, event_bus=app_res.event_bus
     )
     await cache_invalidator.start()
     return Background(
@@ -392,8 +392,7 @@ def _db_path_resolver(config: AppConfig, auth: AuthResources | None) -> DbPathRe
 
 
 def build_resources(config: AppConfig) -> AppResources:
-    """Builds without I/O beyond creating directories; the lifespan opens databases and
-    starts workers."""
+    """Opens no database and starts nothing; the lifespan does both."""
     event_bus = EventBus()
     # Always present so middleware never lazy-inits.
     setup_completed_cache = PerUserCache[bool]()
@@ -415,7 +414,10 @@ def build_resources(config: AppConfig) -> AppResources:
         work_coordinator=WorkCoordinator(engine_path=config.engine_path),
         i18n=i18n,
         templates=_build_templates(config, i18n),
-        cache=InMemoryCacheBackend() if config.cache.enabled else NullCacheBackend(),
+        cache=CacheRuntime(
+            InMemoryCacheBackend() if config.cache.enabled else NullCacheBackend(),
+            config.cache.default_ttl,
+        ),
         setup_completed_cache=setup_completed_cache,
         locale_cache=locale_cache,
         features_cache=features_cache,
@@ -481,7 +483,6 @@ def build_app(config: AppConfig) -> FastAPI:
     app = FastAPI(lifespan=lifespan)
     app_res = build_resources(config)
     set_app_resources(app, app_res)
-    set_cache_runtime(app, CacheRuntime(app_res.cache, config.cache.default_ttl))
 
     static_dir = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")

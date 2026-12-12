@@ -16,7 +16,7 @@ def _set_session_cookie_with_config(
     response: Response, token: str, request: Request
 ) -> None:
     # `web.cookies.set_session_cookie` needs AppConfig for `Secure`; the factory
-    # contract is `(response, token, request)`, so the config is pulled from `app.state`
+    # contract is `(response, token, request)`, so the config is pulled from `resources()`
     # here to keep AppConfig out of the library.
     _set_session_cookie(response, token, resources(request).config, request)
 

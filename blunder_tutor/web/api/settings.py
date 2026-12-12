@@ -362,7 +362,7 @@ async def delete_all_data(
 
     # Wiped data must drop the now-stale cached aggregates; the TTL is
     # only a backstop. Same scoped invalidation the clear endpoint uses.
-    await clear_user_cache(resources(request).cache, user_scope(user_ctx))
+    await clear_user_cache(resources(request).cache.backend, user_scope(user_ctx))
 
     event = JobExecutionRequestEvent.create_execution_request(
         job_id=job_id,
