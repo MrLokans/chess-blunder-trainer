@@ -20,7 +20,7 @@ from blunder_tutor.auth.storage_sqlite.db import AuthDb
 from blunder_tutor.utils.time import now_iso, parse_dt
 
 
-def _row_to_user(row) -> User:
+def _row_to_user(row: aiosqlite.Row) -> User:
     uid, uname, email, created = row
     return User(
         id=UserId(uid),
@@ -30,7 +30,7 @@ def _row_to_user(row) -> User:
     )
 
 
-def _row_to_identity(row) -> Identity:
+def _row_to_identity(row: aiosqlite.Row) -> Identity:
     iid, uid, prov = row[:3]
     subj, cred, created = row[3:]
     return Identity(
@@ -43,7 +43,7 @@ def _row_to_identity(row) -> Identity:
     )
 
 
-def _row_to_session(row) -> Session:
+def _row_to_session(row: aiosqlite.Row) -> Session:
     tok, uid, created = row[:3]
     expires, last_seen, ua, ip = row[3:]
     return Session(
@@ -63,14 +63,14 @@ class UserRepository:
 
     async def insert_in_transaction(
         self,
-        conn,
+        txn: aiosqlite.Connection,
         *,
         user_id: UserId,
         username: Username,
         email: Email | None,
         created_at: str,
     ) -> None:
-        await conn.execute(
+        await txn.execute(
             "INSERT INTO users (id, username, email, created_at) VALUES (?, ?, ?, ?)",
             (user_id, username, email, created_at),
         )
@@ -138,7 +138,7 @@ class IdentityRepository:
 
     async def insert_in_transaction(
         self,
-        conn,
+        txn: aiosqlite.Connection,
         *,
         identity_id: IdentityId,
         user_id: UserId,
@@ -147,7 +147,7 @@ class IdentityRepository:
         credential: PasswordHash | None,
         created_at: str,
     ) -> None:
-        await conn.execute(
+        await txn.execute(
             "INSERT INTO identities "
             "(id, user_id, provider, provider_subject, credential, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?)",

@@ -146,10 +146,16 @@ class ErrorCodec(Protocol):
 
 
 class Storage(Protocol):
-    users: UserRepo
-    identities: IdentityRepo
-    sessions: SessionRepo
-    setup: SetupRepo
+    # Read-only: a writable protocol attribute would require backends to accept any
+    # `UserRepo`, not just their own repository class.
+    @property
+    def users(self) -> UserRepo: ...
+    @property
+    def identities(self) -> IdentityRepo: ...
+    @property
+    def sessions(self) -> SessionRepo: ...
+    @property
+    def setup(self) -> SetupRepo: ...
 
     def transaction(self) -> AbstractAsyncContextManager[Transaction]: ...
 

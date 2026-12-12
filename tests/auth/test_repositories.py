@@ -8,16 +8,20 @@ import pytest
 from blunder_tutor.auth import (
     AuthDb,
     Email,
+    IdentityRepo,
     IdentityRepository,
     PasswordHash,
+    ProviderName,
     SessionRepository,
     SetupRepository,
     Username,
+    UserRepo,
     UserRepository,
     make_identity_id,
     make_session_token,
     make_user_id,
 )
+from blunder_tutor.utils.time import now_iso
 
 
 class TestUserRepository:
@@ -195,6 +199,32 @@ class TestIdentityRepository:
         ident = await identities.get_by_provider_subject("credentials", "alice")
         assert ident is not None
         assert ident.credential == "$2b$12$new"
+
+
+class TestInsertInTransaction:
+    async def test_accepts_protocol_keywords(self, auth_db: AuthDb):
+        users: UserRepo = UserRepository(db=auth_db)
+        identities: IdentityRepo = IdentityRepository(db=auth_db)
+        uid = make_user_id()
+        async with auth_db.transaction() as txn:
+            await users.insert_in_transaction(
+                txn=txn,
+                user_id=uid,
+                username=Username("alice"),
+                email=None,
+                created_at=now_iso(),
+            )
+            await identities.insert_in_transaction(
+                txn=txn,
+                identity_id=make_identity_id(),
+                user_id=uid,
+                provider=ProviderName("credentials"),
+                provider_subject="alice",
+                credential=PasswordHash("$2b$12$abcdef"),
+                created_at=now_iso(),
+            )
+        assert await users.get_by_id(uid) is not None
+        assert len(await identities.list_for_user(uid)) == 1
 
 
 class TestSessionRepository:

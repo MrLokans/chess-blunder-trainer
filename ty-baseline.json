@@ -171,20 +171,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/cli/auth.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 16,
-        "endColumn": 31,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 24,
-        "endColumn": 53,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/fetchers/_modes.py": [
       {
         "rule": "missing-union-attribute",
@@ -947,24 +933,6 @@
     ],
     "blunder_tutor/web/app_lifecycle.py": [
       {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 23,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 16,
-        "endColumn": 45,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 23,
-        "endColumn": 36,
-        "lineCount": 1
-      },
-      {
         "rule": "invalid-assignment",
         "startColumn": 4,
         "endColumn": 71,
@@ -1127,26 +1095,6 @@
         "lineCount": 1
       }
     ],
-    "tests/auth/test_account_deletion.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 35,
-        "endColumn": 63,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 35,
-        "endColumn": 63,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 20,
-        "endColumn": 48,
-        "lineCount": 1
-      }
-    ],
     "tests/auth/test_cli.py": [
       {
         "rule": "invalid-argument-type",
@@ -1167,37 +1115,11 @@
         "lineCount": 1
       }
     ],
-    "tests/auth/test_protocols.py": [
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 26,
-        "endColumn": 52,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-assignment",
-        "startColumn": 35,
-        "endColumn": 65,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 12,
-        "endColumn": 53,
-        "lineCount": 1
-      }
-    ],
     "tests/auth/test_providers.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 8,
         "endColumn": 30,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 49,
         "lineCount": 1
       },
       {
@@ -1312,14 +1234,6 @@
         "rule": "missing-union-attribute",
         "startColumn": 16,
         "endColumn": 60,
-        "lineCount": 1
-      }
-    ],
-    "tests/auth/test_timing_invariants.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 35,
-        "endColumn": 56,
         "lineCount": 1
       }
     ],
@@ -1562,14 +1476,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 41,
         "endColumn": 65,
-        "lineCount": 1
-      }
-    ],
-    "tests/helpers/auth.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 23,
         "lineCount": 1
       }
     ],
