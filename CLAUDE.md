@@ -1,7 +1,7 @@
-# IMPORTANT, MUST FOLLOW
+## Comments and docstrings
 
-DO NOT create meaningless comments, i.e. comments that duplicate the function name. Percentage of methods covered with comments should generally be lower than 10%.
-DO NOT provide typing info, return type info and exceptions in docstrings, use typing for that.
+Comment only what the code can't show, such as a constraint or the reason for a choice; a comment that restates the function name is noise. Keep comments rare: well under 10% of methods.
+Leave types, return types and exceptions out of docstrings; type hints carry the types.
 
 ## Project Overview
 
