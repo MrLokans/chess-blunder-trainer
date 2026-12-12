@@ -15,7 +15,7 @@ from blunder_tutor.constants import (
     JOB_TYPE_IMPORT,
     JOB_TYPE_SYNC,
 )
-from blunder_tutor.repositories.base import BaseDbRepository
+from blunder_tutor.repositories.base import BaseDbRepository, fetch_single_row
 from blunder_tutor.repositories.job_types import Job, JobSummary
 from blunder_tutor.utils.time import now_iso
 
@@ -217,8 +217,8 @@ class JobRepository(BaseDbRepository):
     ) -> tuple[str | None, bool]:
         """(latest attempt of any outcome, whether one is still pending/running), so the
         scheduler neither overlaps a running sync nor retries a failing one every tick."""
-        conn = await self.get_connection()
-        async with conn.execute(
+        row = await fetch_single_row(
+            await self.get_connection(),
             """
             SELECT MAX(created_at), COALESCE(MAX(status IN (?, ?)), 0)
             FROM background_jobs
@@ -227,8 +227,7 @@ class JobRepository(BaseDbRepository):
               AND job_type IN (?, ?)
             """,
             (*_ACTIVE_STATUSES, source, username, JOB_TYPE_IMPORT, JOB_TYPE_SYNC),
-        ) as cursor:
-            row = await cursor.fetchone()
+        )
         return row[0], bool(row[1])
 
     async def get_last_completed_sync_at(

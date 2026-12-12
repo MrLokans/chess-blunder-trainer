@@ -109,62 +109,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/repositories/job_repository.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 15,
-        "endColumn": 21,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 28,
-        "endColumn": 34,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/repositories/srs_repository.py": [
-      {
-        "rule": "no-matching-overload",
-        "startColumn": 13,
-        "endColumn": 22,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/repositories/starred_puzzle_repository.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 20,
-        "endColumn": 48,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/repositories/trap_repository.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 32,
-        "endColumn": 38,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 28,
-        "endColumn": 34,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 29,
-        "endColumn": 35,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 30,
-        "endColumn": 36,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/web/app.py": [
       {
         "rule": "invalid-argument-type",

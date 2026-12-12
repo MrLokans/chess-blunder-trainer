@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from blunder_tutor.repositories.base import BaseDbRepository
+from blunder_tutor.repositories.base import BaseDbRepository, fetch_single_row
 from blunder_tutor.utils.time import now_iso
 
 
@@ -62,7 +62,7 @@ class StarredPuzzleRepository(BaseDbRepository):
 
     async def delete_all(self) -> int:
         async with self.write_transaction() as conn:
-            cursor = await conn.execute("SELECT COUNT(*) FROM starred_puzzles")
-            count = (await cursor.fetchone())[0]
+            row = await fetch_single_row(conn, "SELECT COUNT(*) FROM starred_puzzles")
+            count = row[0]
             await conn.execute("DELETE FROM starred_puzzles")
             return count

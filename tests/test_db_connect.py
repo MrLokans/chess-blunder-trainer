@@ -42,3 +42,10 @@ async def test_settle_waits_for_open_abandoned_by_cancelled_caller(tmp_path: Pat
 
     assert not base._inflight_opens
     assert not base._pending_discards
+
+
+async def test_fetch_single_row_raises_when_query_yields_nothing(tmp_path: Path):
+    async with aiosqlite.connect(tmp_path / "db.sqlite3") as conn:
+        assert (await base.fetch_single_row(conn, "SELECT COUNT(*)"))[0] == 1
+        with pytest.raises(LookupError):
+            await base.fetch_single_row(conn, "SELECT 1 WHERE 0")

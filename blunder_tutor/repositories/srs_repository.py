@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import aiosqlite
+
 from blunder_tutor.repositories.base import BaseDbRepository
 from blunder_tutor.srs import CardState, SrsCard
 
@@ -89,8 +91,7 @@ class SrsRepository(BaseDbRepository):
         return {(row["game_id"], row["ply"]) for row in rows}
 
 
-def _row_to_card(row: object) -> SrsCard:
-    record = dict(row)
+def _row_to_card(record: aiosqlite.Row) -> SrsCard:
     return SrsCard(
         game_id=record["game_id"],
         ply=record["ply"],
