@@ -440,9 +440,7 @@ def _init_state(app: FastAPI, config: AppConfig) -> None:
 
 
 def _register_middleware(app: FastAPI, config: AppConfig) -> None:
-    # Middleware runs in reverse add order. `SecurityHeadersMiddleware` is added first
-    # so it stamps headers on every response, including Auth's 401/redirects.
-    app.add_middleware(SecurityHeadersMiddleware)
+    # Middleware runs in reverse add order: the last one added is outermost.
     app.add_middleware(SetupCheckMiddleware)
     app.add_middleware(DemoModeMiddleware)
     app.add_middleware(LocaleMiddleware)
@@ -475,6 +473,9 @@ def _register_middleware(app: FastAPI, config: AppConfig) -> None:
         )
     elif config.auth.mode == AUTH_MODE_NONE and not config.demo_mode:
         app.add_middleware(LocalHostOnlyMiddleware)
+    # Outermost so the headers reach every response, including the rejections and
+    # redirects that the Host, CSRF and Auth layers return without calling the app.
+    app.add_middleware(SecurityHeadersMiddleware)
 
 
 def build_app(config: AppConfig) -> FastAPI:
