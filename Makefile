@@ -140,7 +140,7 @@ lint/i18n: ## Lint i18n locale files + key references (strict by default — mat
 	$(UV) run python scripts/lint_i18n.py $(if $(LINT_I18N_LENIENT),,--strict)
 
 lint/hooks: ## Test agent hooks
-	sh scripts/hooks/tests/frontend_guard.test.sh
+	sh scripts/hooks/tests/guards.test.sh
 
 check: lint typecheck test ## Lint, type-check and test everything (run before finishing a change)
 

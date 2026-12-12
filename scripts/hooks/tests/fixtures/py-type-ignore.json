@@ -1,0 +1,1 @@
+{"tool_input":{"file_path":"/repo/tests/test_x.py","content":"value = load()  # type: ignore[attr-defined]\n"}}
