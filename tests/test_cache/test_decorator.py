@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import types
+from collections.abc import Set
 from dataclasses import dataclass
 from typing import Any
 
@@ -45,7 +46,7 @@ class _RecordingBackend(InMemoryCacheBackend):
         key: str,
         value: Any,
         ttl: int | None = None,
-        tags: set[str] | None = None,
+        tags: Set[str] | None = None,
     ) -> None:
         self.last_set_ttl = ttl
         await super().set(key, value, ttl=ttl, tags=tags)
