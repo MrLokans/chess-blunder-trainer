@@ -20,7 +20,7 @@ def _make_config(
 ) -> AppConfig:
     return AppConfig(
         engine_path="/fake/sf",
-        engine={"path": "/fake/sf"},  # type: ignore[arg-type]
+        engine={"path": "/fake/sf"},
         vite_dev=vite_dev,
         auth=AuthConfig(
             mode="credentials",

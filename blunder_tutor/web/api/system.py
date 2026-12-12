@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 system_router = APIRouter()
 
 
-async def _read_engine_id(engine) -> dict[str, str]:  # type: ignore[no-untyped-def]
+async def _read_engine_id(engine) -> dict[str, str]:
     return getattr(engine, "id", {})
 
 

@@ -125,7 +125,7 @@ class TestCoalescingIntegration:
         async def record(event: Event) -> None:
             sent.append(event)
 
-        cm.broadcast_event = record  # type: ignore[method-assign]
+        cm.broadcast_event = record
         task = asyncio.create_task(cm.start_broadcasting())
         await asyncio.sleep(0)  # let start_broadcasting subscribe
         return sent, task
@@ -238,7 +238,7 @@ class TestBroadcastResilience:
                 raise RuntimeError("flush boom")
             delivered.append(event)
 
-        cm.broadcast_event = flaky  # type: ignore[method-assign]
+        cm.broadcast_event = flaky
         task = asyncio.create_task(cm.start_broadcasting())
         await asyncio.sleep(0)
 
@@ -269,7 +269,7 @@ class TestBroadcastResilience:
                 raise RuntimeError("delivery check boom")
             return real_should_deliver(conn_id, event_type, target_user)
 
-        cm._should_deliver = flaky_should_deliver  # type: ignore[method-assign]
+        cm._should_deliver = flaky_should_deliver
 
         await cm.broadcast_event(
             Event(type=EventType.JOB_COMPLETED, data={}, timestamp="t")

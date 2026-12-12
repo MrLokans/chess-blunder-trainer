@@ -122,7 +122,7 @@ lint: lint/be lint/be-wps lint/fe lint/e2e lint/i18n lint/hooks ## Lint all code
 lint/be: ## Lint and format-check Python with ruff (same rules as the pre-commit hook)
 	$(UV) run ruff check $(PY_PATHS)
 	$(UV) run ruff format --check $(PY_PATHS)
-	@if grep -rnE --include='*.py' 'ty:[[:space:]]*ignore|no_type_check' $(PY_PATHS); then \
+	@if grep -rnE --include='*.py' '(type|ty):[[:space:]]*ignore|no_type_check' $(PY_PATHS); then \
 		echo 'Type-check suppressions are not allowed: fix the types instead.'; exit 1; fi
 
 lint/be-wps: ## Lint Python with wemake-python-styleguide

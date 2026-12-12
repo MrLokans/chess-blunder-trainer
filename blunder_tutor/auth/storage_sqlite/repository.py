@@ -20,7 +20,7 @@ from blunder_tutor.auth.storage_sqlite.db import AuthDb
 from blunder_tutor.utils.time import now_iso, parse_dt
 
 
-def _row_to_user(row) -> User:  # type: ignore[no-untyped-def]
+def _row_to_user(row) -> User:
     uid, uname, email, created = row
     return User(
         id=UserId(uid),
@@ -30,7 +30,7 @@ def _row_to_user(row) -> User:  # type: ignore[no-untyped-def]
     )
 
 
-def _row_to_identity(row) -> Identity:  # type: ignore[no-untyped-def]
+def _row_to_identity(row) -> Identity:
     iid, uid, prov = row[:3]
     subj, cred, created = row[3:]
     return Identity(
@@ -43,7 +43,7 @@ def _row_to_identity(row) -> Identity:  # type: ignore[no-untyped-def]
     )
 
 
-def _row_to_session(row) -> Session:  # type: ignore[no-untyped-def]
+def _row_to_session(row) -> Session:
     tok, uid, created = row[:3]
     expires, last_seen, ua, ip = row[3:]
     return Session(

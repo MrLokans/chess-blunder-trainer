@@ -126,7 +126,7 @@ class ImportGamesJob(BaseJob):
 
     async def _resolve_max_games(self, override: object) -> int:
         if override is not None:
-            return int(override)  # type: ignore[arg-type]
+            return int(override)
         max_games_str = await self.settings_repo.read_setting("sync_max_games")
         return int(max_games_str) if max_games_str else _DEFAULT_MAX_GAMES
 

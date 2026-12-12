@@ -46,29 +46,29 @@ class _FakeRequest:
 class TestOriginMatchesHost:
     def test_origin_matches(self):
         r = _FakeRequest({"origin": "http://example.com:8000", "host": "example.com"})
-        assert _origin_matches_host(r) is True  # type: ignore[arg-type]
+        assert _origin_matches_host(r) is True
 
     def test_origin_mismatch_rejected(self):
         r = _FakeRequest({"origin": "https://evil.com", "host": "example.com"})
-        assert _origin_matches_host(r) is False  # type: ignore[arg-type]
+        assert _origin_matches_host(r) is False
 
     def test_referer_fallback(self):
         r = _FakeRequest({"referer": "http://example.com/foo", "host": "example.com"})
-        assert _origin_matches_host(r) is True  # type: ignore[arg-type]
+        assert _origin_matches_host(r) is True
 
     def test_referer_mismatch_rejected(self):
         r = _FakeRequest({"referer": "https://evil.com/foo", "host": "example.com"})
-        assert _origin_matches_host(r) is False  # type: ignore[arg-type]
+        assert _origin_matches_host(r) is False
 
     def test_neither_header_allowed(self):
         r = _FakeRequest({"host": "example.com"})
         # Absent-both is the non-browser client path; SameSite=Lax on
         # the session cookie is the primary defense in that case.
-        assert _origin_matches_host(r) is True  # type: ignore[arg-type]
+        assert _origin_matches_host(r) is True
 
     def test_case_insensitive_host(self):
         r = _FakeRequest({"origin": "http://EXAMPLE.com", "host": "Example.COM"})
-        assert _origin_matches_host(r) is True  # type: ignore[arg-type]
+        assert _origin_matches_host(r) is True
 
 
 @pytest.fixture

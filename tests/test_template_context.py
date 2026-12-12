@@ -29,7 +29,7 @@ class TestI18nContextProcessor:
         )
         request = SimpleNamespace(state=state)
 
-        ctx = i18n_context(request)  # type: ignore[arg-type]
+        ctx = i18n_context(request)
 
         assert ctx["t"]("nav.trainer") == "t:nav.trainer"
         assert ctx["locale"] == "ru"
@@ -49,7 +49,7 @@ class TestI18nContextProcessor:
     def test_falls_back_to_safe_defaults_on_missing_state(self):
         request = SimpleNamespace(state=SimpleNamespace())
 
-        ctx = i18n_context(request)  # type: ignore[arg-type]
+        ctx = i18n_context(request)
 
         assert ctx["t"]("x") == "x"
         assert ctx["locale"] == "en"

@@ -90,7 +90,7 @@ class SrsRepository(BaseDbRepository):
 
 
 def _row_to_card(row: object) -> SrsCard:
-    record = dict(row)  # type: ignore[call-overload]
+    record = dict(row)
     return SrsCard(
         game_id=record["game_id"],
         ply=record["ply"],

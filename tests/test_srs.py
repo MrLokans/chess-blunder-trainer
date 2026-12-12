@@ -28,7 +28,7 @@ def make_card(**overrides: object) -> SrsCard:
         "total_failures": 1,
     }
     base.update(overrides)
-    return SrsCard(**base)  # type: ignore[arg-type]
+    return SrsCard(**base)
 
 
 class TestEnroll:
