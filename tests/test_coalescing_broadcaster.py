@@ -4,6 +4,7 @@ import asyncio
 
 from blunder_tutor.events.coalescing import CoalescingBroadcaster
 from blunder_tutor.events.event_types import Event, EventType
+from tests.helpers.factories import make_event
 
 # Small window with a generous (5x) wait margin: under `-n auto` CPU
 # contention `asyncio.sleep` overshoots by tens of ms, so assertions key
@@ -13,18 +14,18 @@ _PAST_WINDOW = _WINDOW_MS * 5 / 1000
 
 
 def _stats(scope: str, n: int) -> Event:
-    return Event.create(EventType.STATS_UPDATED, {"scope": scope, "n": n})
+    return make_event(EventType.STATS_UPDATED, {"scope": scope, "n": n})
 
 
 def _progress(job_id: str, current: int) -> Event:
-    return Event.create(
+    return make_event(
         EventType.JOB_PROGRESS_UPDATED,
         {"job_id": job_id, "job_type": "analyze", "current": current},
     )
 
 
 def _status(job_id: str, status: str) -> Event:
-    return Event.create(
+    return make_event(
         EventType.JOB_STATUS_CHANGED, {"job_id": job_id, "status": status}
     )
 

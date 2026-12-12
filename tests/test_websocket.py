@@ -16,6 +16,7 @@ from blunder_tutor.events.event_types import (
     StatsEvent,
 )
 from blunder_tutor.events.websocket_manager import ConnectionManager
+from tests.helpers.factories import make_event
 from tests.helpers.observability import patch_facade
 
 
@@ -145,7 +146,7 @@ class TestCoalescingIntegration:
 
         for i in range(50):
             await bus.publish(
-                Event.create(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
+                make_event(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
             )
         await asyncio.sleep(_PAST_WINDOW)
         await self._stop(task)
@@ -160,7 +161,7 @@ class TestCoalescingIntegration:
 
         for i in range(5):
             await bus.publish(
-                Event.create(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
+                make_event(EventType.STATS_UPDATED, {"scope": "u1", "n": i})
             )
         # window 0 → immediate pass-through; yield until the loop drains
         # the queue rather than sleeping a fixed wall-clock interval.
@@ -218,7 +219,7 @@ class TestBroadcastResilience:
         await bus.publish(
             _PoisonToDictEvent(type=EventType.JOB_COMPLETED, data={}, timestamp="t")
         )
-        await bus.publish(Event.create(EventType.JOB_COMPLETED, {"ok": True}))
+        await bus.publish(make_event(EventType.JOB_COMPLETED, {"ok": True}))
         await self._drain(lambda: ws.send_json.await_count >= 1)
         await self._stop(task)
 
@@ -243,8 +244,8 @@ class TestBroadcastResilience:
         task = asyncio.create_task(cm.start_broadcasting())
         await asyncio.sleep(0)
 
-        await bus.publish(Event.create(EventType.JOB_COMPLETED, {"n": 1}))
-        await bus.publish(Event.create(EventType.JOB_COMPLETED, {"n": 2}))
+        await bus.publish(make_event(EventType.JOB_COMPLETED, {"n": 1}))
+        await bus.publish(make_event(EventType.JOB_COMPLETED, {"n": 2}))
         await self._drain(lambda: bool(delivered))
         await self._stop(task)
 

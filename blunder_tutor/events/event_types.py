@@ -1,6 +1,6 @@
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Any, Self
+from typing import Any
 
 from blunder_tutor.auth import UserId
 from blunder_tutor.utils.time import now_iso
@@ -32,10 +32,6 @@ class Event:
     type: EventType
     data: dict[str, Any]
     timestamp: str
-
-    @classmethod
-    def create(cls, event_type: EventType, data: dict[str, Any]) -> Self:
-        return cls(type=event_type, data=data, timestamp=now_iso())
 
     def to_dict(self) -> dict:
         return asdict(self)

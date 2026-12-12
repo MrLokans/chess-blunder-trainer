@@ -7,7 +7,7 @@
   - `tests/helpers/engine.py` — `make_test_client`, `mock_engine_context`, `create_mock_engine`, `make_pool_engine` (autospecced `UciProtocol` for `EnginePool` tests)
   - `tests/helpers/pipeline.py` — `make_pov_score`, `make_move_eval`, `make_mock_context`
   - `tests/helpers/stats_db.py` — `insert_test_game`, `insert_test_move`
-  - `tests/helpers/factories.py` — `make_blunder`, `make_mock_game`
+  - `tests/helpers/factories.py` — `make_blunder`, `make_mock_game`, `make_event` (any `Event`; production code uses the typed `create_*` factories)
   - `tests/helpers/seeding.py` — `insert_game_index_row`, `make_pgn` (canonical `game_index_cache` row seeder; use instead of hand-writing raw `INSERT`s — schema-version-specific migration tests excepted)
 - No docstrings that restate the test method name.
 
