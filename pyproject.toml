@@ -281,6 +281,9 @@ per-file-ignores = [
   # they are zero-runtime-cost type hints, not real dependencies.
   # WPS226 is the API-wildcard inheritance.
   "blunder_tutor/web/api/settings.py: WPS201, WPS202, WPS226",
+  # resources.py: WPS201 — AppResources names every app-wide type; the imports
+  # are TYPE_CHECKING-only annotations, not runtime dependencies.
+  "blunder_tutor/web/resources.py: WPS201",
   # analysis.py: WPS201 — same TYPE_CHECKING-import shape as settings.py.
   # WPS226 is the API-wildcard inheritance.
   "blunder_tutor/web/api/analysis.py: WPS201, WPS226",

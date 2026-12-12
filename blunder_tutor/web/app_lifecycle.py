@@ -52,7 +52,13 @@ from blunder_tutor.web.middleware import (
 )
 from blunder_tutor.web.paths import AUTH_API_PREFIX, AUTH_UI_PATHS
 from blunder_tutor.web.per_user_cache import PerUserCache
-from blunder_tutor.web.resources import AuthResources, auth_service_provider
+from blunder_tutor.web.resources import (
+    AppResources,
+    AuthResources,
+    app_resources,
+    auth_service_provider,
+    set_app_resources,
+)
 from blunder_tutor.web.template_context import i18n_context, user_context
 from blunder_tutor.web.throttle import create_engine_throttle
 from blunder_tutor.web.vite import vite_asset
@@ -173,17 +179,15 @@ async def _bootstrap_auth(auth: AuthResources, auth_config: AuthConfig) -> None:
     await scan_orphans(auth.storage.users, auth.users_dir)
 
 
-def _user_lister(app: FastAPI):
-    if app.state.config.auth.mode == AUTH_MODE_CREDENTIALS:
-        assert app.state.auth is not None  # built with the app in credentials mode
-        return partial(_list_users_credentials_mode, app.state.auth.storage.users)
+def _user_lister(app_res: AppResources):
+    if app_res.auth is not None:
+        return partial(_list_users_credentials_mode, app_res.auth.storage.users)
     return _list_users_none_mode
 
 
-async def _fail_interrupted_jobs(app: FastAPI) -> None:
-    resolver: DbPathResolver = app.state.db_path_resolver
-    for user_id in await _user_lister(app)():
-        db_path = resolver(user_id)
+async def _fail_interrupted_jobs(app_res: AppResources) -> None:
+    for user_id in await _user_lister(app_res)():
+        db_path = app_res.db_path_resolver(user_id)
         if not db_path.exists():
             continue
         async with JobRepository(db_path) as repo:
@@ -192,21 +196,21 @@ async def _fail_interrupted_jobs(app: FastAPI) -> None:
             log.warning("Marked %d interrupted job(s) as failed in %s", failed, db_path)
 
 
-def _build_job_executor(app: FastAPI) -> JobExecutor:
+def _build_job_executor(app_res: AppResources) -> JobExecutor:
     return JobExecutor(
-        event_bus=app.state.event_bus,
-        db_path_resolver=app.state.db_path_resolver,
-        engine_path=app.state.config.engine_path,
-        work_coordinator=app.state.work_coordinator,
+        event_bus=app_res.event_bus,
+        db_path_resolver=app_res.db_path_resolver,
+        engine_path=app_res.config.engine_path,
+        work_coordinator=app_res.work_coordinator,
     )
 
 
-def _build_scheduler(app: FastAPI) -> BackgroundScheduler:
+def _build_scheduler(app_res: AppResources) -> BackgroundScheduler:
     return BackgroundScheduler(
-        event_bus=app.state.event_bus,
-        engine_path=app.state.config.engine_path,
-        list_users=_user_lister(app),
-        db_path_resolver=app.state.db_path_resolver,
+        event_bus=app_res.event_bus,
+        engine_path=app_res.config.engine_path,
+        list_users=_user_lister(app_res),
+        db_path_resolver=app_res.db_path_resolver,
     )
 
 
@@ -225,8 +229,8 @@ async def scan_orphans(users: auth_pkg.UserRepo, users_dir: Path) -> None:
             log.warning("Orphan user directory found (not deleted): %s", child)
 
 
-async def _seed_locale_cache(app: FastAPI) -> None:
-    config: AppConfig = app.state.config
+async def _seed_locale_cache(app_res: AppResources) -> None:
+    config = app_res.config
     # None-mode only: credentials mode resolves settings per request, so the locale
     # cache starts empty there.
     if config.auth.mode != AUTH_MODE_NONE:
@@ -234,7 +238,7 @@ async def _seed_locale_cache(app: FastAPI) -> None:
     async with SettingsRepository.from_config(config) as settings_repo:
         saved_locale = await settings_repo.read_setting("locale")
     if saved_locale:
-        app.state.locale_cache.set(LOCAL_USER_ID, saved_locale)
+        app_res.locale_cache.set(LOCAL_USER_ID, saved_locale)
 
 
 def _on_supervised_exit(name: str, task: asyncio.Task) -> None:
@@ -260,24 +264,21 @@ def _supervise(name: str, coro: Coroutine[Any, Any, None]) -> asyncio.Task:
     return task
 
 
-async def _run_startup(app: FastAPI) -> Background:  # noqa: WPS217 — ordered startup sequence; splitting it hides the ordering constraints.
+async def _run_startup(app_res: AppResources) -> Background:  # noqa: WPS217 — ordered startup sequence; splitting it hides the ordering constraints.
     # First, so any later startup exception is captured by Sentry.
-    config: AppConfig = app.state.config
-    init_observability(config.observability)
+    init_observability(app_res.config.observability)
 
-    coordinator: WorkCoordinator = app.state.work_coordinator
-    await coordinator.start()
+    await app_res.work_coordinator.start()
 
     # Must precede executor/scheduler: the multi-user `UserLister` needs the AuthDb.
-    auth: AuthResources | None = app.state.auth
-    if auth is not None:
-        await _bootstrap_auth(auth, config.auth)
+    if app_res.auth is not None:
+        await _bootstrap_auth(app_res.auth, app_res.config.auth)
 
-    await _seed_locale_cache(app)
-    await _fail_interrupted_jobs(app)
+    await _seed_locale_cache(app_res)
+    await _fail_interrupted_jobs(app_res)
 
-    job_executor = _build_job_executor(app)
-    scheduler = _build_scheduler(app)
+    job_executor = _build_job_executor(app_res)
+    scheduler = _build_scheduler(app_res)
     scheduler.start()
 
     # Subscribe before yield so events published during requests don't race the
@@ -285,11 +286,11 @@ async def _run_startup(app: FastAPI) -> Background:  # noqa: WPS217 — ordered 
     await job_executor.subscribe()
 
     broadcast_task = _supervise(
-        "ws-broadcast", app.state.connection_manager.start_broadcasting()
+        "ws-broadcast", app_res.connection_manager.start_broadcasting()
     )
     asyncio.create_task(job_executor.run())
     cache_invalidator = CacheInvalidator(
-        cache=app.state.cache, event_bus=app.state.event_bus
+        cache=app_res.cache, event_bus=app_res.event_bus
     )
     await cache_invalidator.start()
     return Background(
@@ -300,17 +301,16 @@ async def _run_startup(app: FastAPI) -> Background:  # noqa: WPS217 — ordered 
     )
 
 
-async def _close_storage(app: FastAPI) -> None:
+async def _close_storage(app_res: AppResources) -> None:
     # After executor/scheduler shutdown, which is what abandons in-flight opens.
     await settle_abandoned_connections()
     # AuthDb owns the shared connection. Providers hold no resources, so `AuthService`
     # has no close.
-    if app.state.auth is not None:
-        auth_db = app.state.auth.storage.auth_db
-        await auth_db.close()
+    if app_res.auth is not None:
+        await app_res.auth.storage.auth_db.close()
 
 
-async def _run_cleanup(app: FastAPI, background: Background) -> None:
+async def _run_cleanup(app_res: AppResources, background: Background) -> None:
     # Cancelling runs the broadcaster's finally, which closes the coalescer;
     # `_on_supervised_exit` stays silent on cancel.
     broadcast_task = background.broadcast_task
@@ -320,14 +320,13 @@ async def _run_cleanup(app: FastAPI, background: Background) -> None:
     await background.cache_invalidator.stop()
     await background.job_executor.shutdown()
     background.scheduler.shutdown()
-    coordinator: WorkCoordinator = app.state.work_coordinator
-    await coordinator.shutdown()
-    await _close_storage(app)
+    await app_res.work_coordinator.shutdown()
+    await _close_storage(app_res)
 
 
-async def _run_shutdown(app: FastAPI, background: Background) -> None:
+async def _run_shutdown(app_res: AppResources, background: Background) -> None:
     try:  # noqa: WPS501 — bare try/finally is intentional: re-raise the original cleanup failure but still flush Sentry.
-        await _run_cleanup(app, background)
+        await _run_cleanup(app_res, background)
     finally:
         # In `finally` so a failure in earlier cleanup still flushes buffered events;
         # the flush has its own 2s timeout.
@@ -336,9 +335,10 @@ async def _run_shutdown(app: FastAPI, background: Background) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    background = await _run_startup(app)
+    app_res = app_resources(app)
+    background = await _run_startup(app_res)
     yield
-    await _run_shutdown(app, background)
+    await _run_shutdown(app_res, background)
 
 
 def _register_template_globals(
@@ -356,83 +356,101 @@ def _register_template_globals(
     template_globals["plausible_script_url"] = config.analytics.plausible_script_url
 
 
-def _init_templates(app: FastAPI, config: AppConfig) -> Jinja2Templates:
+def _build_templates(config: AppConfig, i18n: TranslationManager) -> Jinja2Templates:
     templates = Jinja2Templates(
         directory=str(config.data.template_dir),
         context_processors=[i18n_context, user_context],
     )
-    locales_dir = Path(__file__).parent.parent.parent / "locales"
-    i18n = TranslationManager(locales_dir)
-    app.state.i18n = i18n
-
     _register_template_globals(templates.env.globals, i18n, config)
-
     return templates
 
 
-def _init_caches(app: FastAPI, config: AppConfig) -> None:
-    cache_backend = (
-        InMemoryCacheBackend() if config.cache.enabled else NullCacheBackend()
-    )
-    app.state.cache = cache_backend
-
-    # Always present so middleware never lazy-inits.
-    app.state.setup_completed_cache = PerUserCache[bool]()
-    app.state.locale_cache = PerUserCache[str]()
-    app.state.features_cache = PerUserCache[dict[str, bool]]()
-
-
-def _init_rate_limiters(app: FastAPI, config: AppConfig) -> None:
+def _rate_limiter(
+    times: int, seconds: int, trust_proxy: bool, what: str
+) -> RateLimiter:
     # RateLimiter is stateful (in-memory window): one instance per process.
     # `trust_proxy` defaults False so a spoofed `X-Forwarded-For` can't bypass it;
     # enable only behind a proxy that overwrites the header.
-    app.state.login_rate_limiter = RateLimiter(
-        times=config.auth.login_rate_limit,
-        seconds=config.auth.login_rate_window_seconds,
-        trust_proxy=config.auth.trust_proxy,
+    return RateLimiter(
+        times=times,
+        seconds=seconds,
+        trust_proxy=trust_proxy,
         add_headers=True,
-        detail="Too many login attempts; please wait and try again.",
-    )
-    app.state.signup_rate_limiter = RateLimiter(
-        times=config.auth.signup_rate_limit,
-        seconds=config.auth.signup_rate_window_seconds,
-        trust_proxy=config.auth.trust_proxy,
-        add_headers=True,
-        detail="Too many signup attempts; please wait and try again.",
+        detail=f"Too many {what} attempts; please wait and try again.",
     )
 
 
-def _init_state(app: FastAPI, config: AppConfig) -> None:
-    if config.auth.mode == AUTH_MODE_NONE:
-        run_migrations(config.data.db_path)
-
-    app.state.config = config
-    app.state.work_coordinator = WorkCoordinator(engine_path=config.engine_path)
-    app.state.event_bus = EventBus()
-    _init_caches(app, config)
-    app.state.connection_manager = ConnectionManager(app.state.event_bus)
-
-    if config.auth.mode == AUTH_MODE_CREDENTIALS:
-        auth = _build_auth_resources(
-            config,
-            (
-                app.state.setup_completed_cache,
-                app.state.locale_cache,
-                app.state.features_cache,
-            ),
-        )
-        app.state.auth = auth
+def _db_path_resolver(config: AppConfig, auth: AuthResources | None) -> DbPathResolver:
+    if auth is not None:
         # Per-user DB topology lives here, not in the auth core; the middleware and the
         # background workers share this one mapping.
-        app.state.db_path_resolver = partial(resolve_user_db_path, auth.users_dir)
-    else:
-        app.state.auth = None
-        # Single-user topology: every request resolves to the legacy DB.
-        none_db_path = config.data.db_path
-        app.state.db_path_resolver = lambda _user_id: none_db_path
+        return partial(resolve_user_db_path, auth.users_dir)
+    # Single-user topology: every request resolves to the legacy DB.
+    none_db_path = config.data.db_path
+    return lambda _user_id: none_db_path
 
-    app.state.engine_throttle = create_engine_throttle(config)
-    _init_rate_limiters(app, config)
+
+def build_resources(config: AppConfig) -> AppResources:
+    """Builds without I/O beyond creating directories; the lifespan opens databases and
+    starts workers."""
+    event_bus = EventBus()
+    # Always present so middleware never lazy-inits.
+    setup_completed_cache = PerUserCache[bool]()
+    locale_cache = PerUserCache[str]()
+    features_cache = PerUserCache[dict[str, bool]]()
+    auth = None
+    if config.auth.mode == AUTH_MODE_CREDENTIALS:
+        auth = _build_auth_resources(
+            config, (setup_completed_cache, locale_cache, features_cache)
+        )
+    i18n = TranslationManager(Path(__file__).parent.parent.parent / "locales")
+    auth_config = config.auth
+    return AppResources(
+        config=config,
+        auth=auth,
+        db_path_resolver=_db_path_resolver(config, auth),
+        event_bus=event_bus,
+        connection_manager=ConnectionManager(event_bus),
+        work_coordinator=WorkCoordinator(engine_path=config.engine_path),
+        i18n=i18n,
+        templates=_build_templates(config, i18n),
+        cache=InMemoryCacheBackend() if config.cache.enabled else NullCacheBackend(),
+        setup_completed_cache=setup_completed_cache,
+        locale_cache=locale_cache,
+        features_cache=features_cache,
+        login_rate_limiter=_rate_limiter(
+            auth_config.login_rate_limit,
+            auth_config.login_rate_window_seconds,
+            auth_config.trust_proxy,
+            "login",
+        ),
+        signup_rate_limiter=_rate_limiter(
+            auth_config.signup_rate_limit,
+            auth_config.signup_rate_window_seconds,
+            auth_config.trust_proxy,
+            "signup",
+        ),
+        engine_throttle=create_engine_throttle(config),
+    )
+
+
+def _mirror_legacy_state(app: FastAPI, app_res: AppResources) -> None:
+    # shortcut: readers still on the old keys; removed once they read `resources()`.
+    app.state.config = app_res.config
+    app.state.auth = app_res.auth
+    app.state.db_path_resolver = app_res.db_path_resolver
+    app.state.event_bus = app_res.event_bus
+    app.state.connection_manager = app_res.connection_manager
+    app.state.work_coordinator = app_res.work_coordinator
+    app.state.i18n = app_res.i18n
+    app.state.templates = app_res.templates
+    app.state.cache = app_res.cache
+    app.state.setup_completed_cache = app_res.setup_completed_cache
+    app.state.locale_cache = app_res.locale_cache
+    app.state.features_cache = app_res.features_cache
+    app.state.login_rate_limiter = app_res.login_rate_limiter
+    app.state.signup_rate_limiter = app_res.signup_rate_limiter
+    app.state.engine_throttle = app_res.engine_throttle
 
 
 def _register_middleware(app: FastAPI, config: AppConfig) -> None:
@@ -476,10 +494,12 @@ def _register_middleware(app: FastAPI, config: AppConfig) -> None:
 
 
 def build_app(config: AppConfig) -> FastAPI:
+    if config.auth.mode == AUTH_MODE_NONE:
+        run_migrations(config.data.db_path)
     app = FastAPI(lifespan=lifespan)
-    _init_state(app, config)
-    templates = _init_templates(app, config)
-    app.state.templates = templates
+    app_res = build_resources(config)
+    set_app_resources(app, app_res)
+    _mirror_legacy_state(app, app_res)
 
     static_dir = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")

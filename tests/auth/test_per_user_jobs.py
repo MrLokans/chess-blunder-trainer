@@ -41,6 +41,7 @@ from blunder_tutor.web.app import create_app
 from blunder_tutor.web.app_lifecycle import _run_shutdown, _run_startup
 from blunder_tutor.web.bypass_auth import LOCAL_USER_ID
 from blunder_tutor.web.config import AppConfig
+from blunder_tutor.web.resources import app_resources
 from tests.auth.conftest import (
     DEFAULT_PASSWORD,
     signup_via_http,
@@ -105,12 +106,12 @@ class TestBackgroundWiring:
         self, credentials_config: AppConfig
     ):
         with mock_engine_context():
-            app = create_app(credentials_config)
-            background = await _run_startup(app)
+            app_res = app_resources(create_app(credentials_config))
+            background = await _run_startup(app_res)
             try:
                 assert background.scheduler.scheduler.running
             finally:
-                await _run_shutdown(app, background)
+                await _run_shutdown(app_res, background)
 
 
 class TestImportPgnRunsToCompletion:
