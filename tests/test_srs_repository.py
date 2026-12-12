@@ -33,6 +33,7 @@ class TestCardRoundTrip:
         await srs_repo.upsert_card(_card())
         await srs_repo.upsert_card(_card(rung=2, total_failures=3))
         card = await srs_repo.get_card("g1", 10)
+        assert card is not None
         assert card.rung == 2
         assert card.total_failures == 3
 

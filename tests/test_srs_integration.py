@@ -37,6 +37,7 @@ class TestSubmitSrsHook:
         await srs_repo.upsert_card(enroll("g1", 1, utcnow() - timedelta(days=2)))
         submit_app.post("/api/submit", json=_submit_payload("e2e4"))
         card = await srs_repo.get_card("g1", 1)
+        assert card is not None
         assert card.rung == 1
 
 

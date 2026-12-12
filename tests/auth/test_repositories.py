@@ -22,6 +22,7 @@ from blunder_tutor.auth import (
     make_user_id,
 )
 from blunder_tutor.utils.time import now_iso
+from tests.helpers.auth import session_last_seen
 
 
 class TestUserRepository:
@@ -276,9 +277,9 @@ class TestSessionRepository:
         )
         await conn.commit()
 
-        before = (await sessions.get(token)).last_seen_at
+        before = await session_last_seen(sessions, token)
         await sessions.bump_last_seen(token)
-        after = (await sessions.get(token)).last_seen_at
+        after = await session_last_seen(sessions, token)
         assert after > before
 
     async def test_delete_single(self, auth_db: AuthDb):

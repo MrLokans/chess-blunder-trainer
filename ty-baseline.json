@@ -9,46 +9,6 @@
         "lineCount": 1
       }
     ],
-    "tests/auth/test_repositories.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 17,
-        "endColumn": 57,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 16,
-        "endColumn": 56,
-        "lineCount": 1
-      }
-    ],
-    "tests/auth/test_session_lifecycle.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 17,
-        "endColumn": 61,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 16,
-        "endColumn": 60,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 17,
-        "endColumn": 61,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 16,
-        "endColumn": 60,
-        "lineCount": 1
-      }
-    ],
     "tests/auth/test_user_cache_isolation.py": [
       {
         "rule": "invalid-argument-type",
@@ -324,48 +284,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 25,
         "endColumn": 35,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_srs_backfill.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 45,
-        "endColumn": 50,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 0,
-        "endColumn": 12,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 0,
-        "endColumn": 24,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_srs_integration.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 15,
-        "endColumn": 24,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_srs_repository.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 15,
-        "endColumn": 24,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 15,
-        "endColumn": 34,
         "lineCount": 1
       }
     ],
