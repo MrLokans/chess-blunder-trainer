@@ -23,7 +23,7 @@ from blunder_tutor.web.tls import is_https_request
 
 
 class UserDbPathMiddleware(BaseHTTPMiddleware):
-    """With no `user_ctx` (pre-auth exempt paths) no path is set and `_db_path_for` returns
+    """With no `user_ctx` (pre-auth exempt paths) no path is set and `get_user_db_path` returns
     None."""
 
     async def dispatch(self, request: Request, call_next):

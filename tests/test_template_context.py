@@ -79,13 +79,10 @@ def _build_concurrent_app(tmp_path, features_by_path):
 
     app = FastAPI()
     app.state.templates = templates
-    app.state.i18n = None  # no translation manager → LocaleMiddleware uses
-    # its fallback `t = lambda key: key` path
-    # `credentials` mode with no per-request user context makes
-    # `_db_path_for` return `None`, skipping the DB-backed locale lookup
-    # so the test doesn't need a real settings DB.
-    app.state.auth = None  # no AuthMiddleware in this stack; snapshot
-    # short-circuits via the credentials-mode + no-ctx branch.
+    app.state.i18n = None  # LocaleMiddleware falls back to the identity translator
+    # No auth middleware, so no user DB path: the settings snapshot short-circuits
+    # and the test needs no settings DB.
+    app.state.auth = None
     app.state.setup_completed_cache = PerUserCache[bool]()
     app.state.locale_cache = PerUserCache[str]()
     app.state.features_cache = PerUserCache[dict[str, bool]]()
@@ -93,7 +90,7 @@ def _build_concurrent_app(tmp_path, features_by_path):
     class _PatchedLocaleMiddleware(LocaleMiddleware):
         async def _load_features(self, request):
             # Sleep to guarantee the event loop yields between request A
-            # writing its features to `request.state` and rendering the
+            # storing its LocaleContext and rendering the
             # template. Without C1's fix, a concurrent request B would
             # race in during this window and clobber the shared state.
             await asyncio.sleep(0.05)

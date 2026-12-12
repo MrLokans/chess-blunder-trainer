@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from blunder_tutor.core.request_slots import read_slot
 from blunder_tutor.repositories.settings import SettingsRepository
-from blunder_tutor.web.request_helpers import _cache_key, _db_path_for
+from blunder_tutor.web.request_helpers import _cache_key, get_user_db_path
 
 if TYPE_CHECKING:
     from fastapi import Request
@@ -33,7 +33,7 @@ async def get_settings_snapshot(request: Request) -> SettingsSnapshot:
     if cached is not None:
         return cached
 
-    db_path = _db_path_for(request)
+    db_path = get_user_db_path(request)
     if db_path is None:
         _store(request, _EMPTY)
         return _EMPTY

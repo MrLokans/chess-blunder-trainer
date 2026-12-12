@@ -25,7 +25,7 @@ def set_user_db_path(conn: HTTPConnection, path: Path) -> None:
     conn.state.user_db_path = path
 
 
-def _db_path_for(request: Request) -> Path | None:
+def get_user_db_path(request: Request) -> Path | None:
     """None on pre-auth exempt paths so callers use defaults instead of opening an
     un-migrated DB."""
     return read_slot(request.state, "user_db_path", Path)

@@ -29,7 +29,11 @@ from blunder_tutor.web.middleware import (
     UserDbPathMiddleware,
 )
 from blunder_tutor.web.per_user_cache import PerUserCache
-from blunder_tutor.web.request_helpers import _cache_key, _db_path_for, set_user_db_path
+from blunder_tutor.web.request_helpers import (
+    _cache_key,
+    get_user_db_path,
+    set_user_db_path,
+)
 from tests.helpers.auth import build_test_auth_service
 from tests.helpers.http import make_request
 
@@ -66,11 +70,11 @@ class TestDbPathFor:
         db = tmp_path / "user.sqlite3"
         request = make_request()
         set_user_db_path(request, db)
-        assert _db_path_for(request) == db
+        assert get_user_db_path(request) == db
 
     def test_returns_none_when_user_db_path_unset(self):
         request = make_request()
-        assert _db_path_for(request) is None
+        assert get_user_db_path(request) is None
 
 
 @pytest.fixture

@@ -20,7 +20,7 @@ from blunder_tutor.auth import (
 from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.web.auth_hooks import resolve_user_db_path
 from blunder_tutor.web.middleware import UserDbPathMiddleware
-from blunder_tutor.web.request_helpers import _db_path_for
+from blunder_tutor.web.request_helpers import get_user_db_path
 from tests.helpers.auth import build_test_auth_service
 
 # Test config mirrors prod's exempt set so the middleware behaviour
@@ -57,7 +57,7 @@ def _make_app(
         return {
             "user_id": ctx.user_id if ctx else None,
             "username": ctx.username if ctx else None,
-            "db_path": str(_db_path_for(request)),
+            "db_path": str(get_user_db_path(request)),
         }
 
     @app.get("/api/echo")

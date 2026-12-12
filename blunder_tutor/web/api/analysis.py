@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from blunder_tutor.analysis.explanation import generate_explanation, resolve_explanation
 from blunder_tutor.analysis.tactics import PATTERN_LABELS
-from blunder_tutor.auth.fastapi import get_user_context
+from blunder_tutor.auth.fastapi import UserContextDep
 from blunder_tutor.cache.scope import user_scope
 from blunder_tutor.constants import PHASE_FROM_STRING, PHASE_LABELS
 from blunder_tutor.errors import IllegalMoveError, PuzzleNotFoundError
@@ -259,7 +259,7 @@ async def specific_puzzle(
     description="Submit a move attempt for the current puzzle and receive evaluation feedback.",
 )
 async def submit(
-    request: Request,
+    user_ctx: UserContextDep,
     payload: schemas.SubmitMoveRequest,
     attempt_repo: PuzzleAttemptRepoDep,
     puzzle_service: PuzzleServiceDep,
@@ -294,9 +294,7 @@ async def submit(
         was_correct=graded.is_best,
     )
 
-    training_event = TrainingEvent.create_training_updated(
-        scope=user_scope(get_user_context(request))
-    )
+    training_event = TrainingEvent.create_training_updated(scope=user_scope(user_ctx))
     await event_bus.publish(training_event)
 
     return {

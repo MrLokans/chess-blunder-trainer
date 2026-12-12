@@ -53,7 +53,7 @@ from blunder_tutor.web.middleware import (
 from blunder_tutor.web.paths import AUTH_API_PREFIX, AUTH_UI_PATHS
 from blunder_tutor.web.per_user_cache import PerUserCache
 from blunder_tutor.web.resources import AuthResources, auth_service_provider
-from blunder_tutor.web.template_context import i18n_context
+from blunder_tutor.web.template_context import i18n_context, user_context
 from blunder_tutor.web.throttle import create_engine_throttle
 from blunder_tutor.web.vite import vite_asset
 
@@ -168,8 +168,8 @@ async def _bootstrap_auth(app: FastAPI) -> None:
         db_path=auth_db_path,
         users_dir=users_dir,
     )
-    # Per-user DB topology lives here, not in the auth core; `UserDbPathMiddleware` and
-    # `_wire_background` share this one mapping.
+    # Per-user DB topology lives here, not in the auth core; the middleware and the
+    # background workers share this one mapping.
     app.state.db_path_resolver = partial(resolve_user_db_path, users_dir)
 
     _warn_insecure_cookie_posture(auth_config)
@@ -365,7 +365,7 @@ def _register_template_globals(
 def _init_templates(app: FastAPI, config: AppConfig) -> Jinja2Templates:
     templates = Jinja2Templates(
         directory=str(config.data.template_dir),
-        context_processors=[i18n_context],
+        context_processors=[i18n_context, user_context],
     )
     locales_dir = Path(__file__).parent.parent.parent / "locales"
     i18n = TranslationManager(locales_dir)

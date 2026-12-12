@@ -23,7 +23,8 @@ class AuthResources:
 
 
 def auth_service_provider(request: Request) -> AuthService:
-    """404 under `AUTH_MODE=none`, where the auth API is not served."""
+    """404 for the auth router under `AUTH_MODE=none`, where the auth API is not served.
+    `AuthMiddleware` is only mounted in credentials mode, so it never hits this."""
     auth = request.app.state.auth
     if auth is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)

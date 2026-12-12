@@ -36,7 +36,7 @@ from blunder_tutor.services.rating_history import RatingHistoryService
 from blunder_tutor.services.srs_service import SrsService
 from blunder_tutor.trainer import Trainer
 from blunder_tutor.web.config import AppConfig
-from blunder_tutor.web.request_helpers import _db_path_for
+from blunder_tutor.web.request_helpers import get_user_db_path
 
 
 def _repo_dep[T: BaseDbRepository](cls: type[T]):
@@ -61,7 +61,7 @@ def get_event_bus(request: Request) -> EventBus:
 
 def get_db_path(request: Request) -> Path:
     """Missing means a misconfigured route: auth has already run."""
-    db_path = _db_path_for(request)
+    db_path = get_user_db_path(request)
     if db_path is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthorized"

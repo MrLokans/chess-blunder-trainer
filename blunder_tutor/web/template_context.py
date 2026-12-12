@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import Request
 from starlette.requests import HTTPConnection
 
+from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.core.request_slots import read_slot
 
 LOCALE_DISPLAY_NAMES = frozendict(
@@ -75,3 +76,7 @@ def i18n_context(request: Request) -> dict[str, Any]:
         "features_json": context.features_json,
         "locale_display_names": LOCALE_DISPLAY_NAMES,
     }
+
+
+def user_context(request: Request) -> dict[str, Any]:
+    return {"user_ctx": get_optional_user_context(request)}
