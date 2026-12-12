@@ -97,9 +97,7 @@ def _min_attacker_value(
     if not attackers:
         return None
     return min(
-        piece_value(board.piece_at(a).piece_type)
-        for a in attackers
-        if board.piece_at(a)
+        piece_value(piece.piece_type) for a in attackers if (piece := board.piece_at(a))
     )
 
 

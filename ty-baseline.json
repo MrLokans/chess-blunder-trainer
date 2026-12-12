@@ -21,41 +21,11 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/analysis/explanation/board.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 20,
-        "endColumn": 48,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/analysis/pipeline/steps/stockfish.py": [
       {
         "rule": "no-matching-overload",
         "startColumn": 22,
         "endColumn": 79,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/analysis/pipeline/steps/traps.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 24,
-        "endColumn": 67,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/analysis/tactics.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 40,
-        "endColumn": 60,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 47,
         "lineCount": 1
       }
     ],
