@@ -5,7 +5,7 @@ import sqlite3
 import aiosqlite
 from fastapi import APIRouter, HTTPException, Request, Response, status
 
-from blunder_tutor.auth.fastapi import UserContextDep
+from blunder_tutor.auth.fastapi import UserContextDep, get_user_context
 from blunder_tutor.background.jobs.stats_sync import fetch_stats_for_profile
 from blunder_tutor.cache.scope import user_scope
 from blunder_tutor.constants import JOB_TYPE_IMPORT
@@ -340,7 +340,7 @@ async def delete_profile(
     # are stale; use the canonical scope so the tag matches.
     await event_bus.publish(
         EloRatingEvent.create_elo_rating_updated(
-            scope=user_scope(request.state.user_ctx),
+            scope=user_scope(get_user_context(request)),
             trigger="profile_deleted",
         )
     )

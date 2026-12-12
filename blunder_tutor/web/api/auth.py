@@ -1,22 +1,15 @@
 from __future__ import annotations
 
-from fastapi import HTTPException, Request, Response, status
+from fastapi import Request, Response
 from fastapi_throttle import RateLimiter
 
-from blunder_tutor.auth import AuthService
 from blunder_tutor.auth.fastapi import (
     CookieAdapter,
     build_auth_router,
     clear_session_cookie,
 )
 from blunder_tutor.web.cookies import set_session_cookie as _set_session_cookie
-
-
-def _auth_service_provider(request: Request) -> AuthService:
-    auth = request.app.state.auth
-    if auth is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    return auth.service
+from blunder_tutor.web.resources import auth_service_provider
 
 
 def _set_session_cookie_with_config(
@@ -39,7 +32,7 @@ async def _signup_rate_limit(request: Request, response: Response) -> None:
 
 
 router = build_auth_router(
-    auth_service_provider=_auth_service_provider,
+    auth_service_provider=auth_service_provider,
     cookies=CookieAdapter(
         set_cookie=_set_session_cookie_with_config,
         clear_cookie=clear_session_cookie,

@@ -15,12 +15,11 @@ from blunder_tutor.auth import (
     AuthMiddleware,
     AuthService,
     MiddlewareConfig,
-    SqliteStorage,
     Username,
 )
+from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.web.auth_hooks import resolve_user_db_path
 from blunder_tutor.web.middleware import UserDbPathMiddleware
-from blunder_tutor.web.resources import AuthResources
 from tests.helpers.auth import build_test_auth_service
 
 # Test config mirrors prod's exempt set so the middleware behaviour
@@ -43,19 +42,17 @@ def _make_app(
     users_dir: Path,
 ) -> FastAPI:
     app = FastAPI()
-    app.state.auth = AuthResources(
-        storage=SqliteStorage(auth_db),
-        service=service,
-        db_path=auth_db.path,
-        users_dir=users_dir,
-    )
     app.state.db_path_resolver = partial(resolve_user_db_path, users_dir)
     app.add_middleware(UserDbPathMiddleware)
-    app.add_middleware(AuthMiddleware, config=_TEST_MIDDLEWARE_CONFIG)
+    app.add_middleware(
+        AuthMiddleware,
+        config=_TEST_MIDDLEWARE_CONFIG,
+        service_provider=lambda _request: service,
+    )
 
     @app.get("/echo")
     async def echo(request: Request):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         return {
             "user_id": ctx.user_id if ctx else None,
             "username": ctx.username if ctx else None,
@@ -64,7 +61,7 @@ def _make_app(
 
     @app.get("/api/echo")
     async def api_echo(request: Request):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         return {"user_id": ctx.user_id if ctx else None}
 
     @app.get("/login")
@@ -195,7 +192,7 @@ class TestModeCredentials:
 
         @app.get("/login/echo")
         async def login_echo(request: Request):
-            ctx = getattr(request.state, "user_ctx", None)
+            ctx = get_optional_user_context(request)
             return {"user_id": ctx.user_id if ctx else None}
 
         async with _client(app, cookies={"session_token": session.token}) as client:

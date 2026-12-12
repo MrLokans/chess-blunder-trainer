@@ -52,7 +52,7 @@ from blunder_tutor.web.middleware import (
 )
 from blunder_tutor.web.paths import AUTH_API_PREFIX, AUTH_UI_PATHS
 from blunder_tutor.web.per_user_cache import PerUserCache
-from blunder_tutor.web.resources import AuthResources
+from blunder_tutor.web.resources import AuthResources, auth_service_provider
 from blunder_tutor.web.template_context import i18n_context
 from blunder_tutor.web.throttle import create_engine_throttle
 from blunder_tutor.web.vite import vite_asset
@@ -457,6 +457,7 @@ def _register_middleware(app: FastAPI, config: AppConfig) -> None:
                 exempt_paths=AUTH_UI_PATHS | {"/health", "/favicon.ico"},
                 exempt_prefixes=("/static", AUTH_API_PREFIX),
             ),
+            service_provider=auth_service_provider,
         )
     else:
         app.add_middleware(BypassAuthMiddleware)

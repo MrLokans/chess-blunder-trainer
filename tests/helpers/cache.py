@@ -5,6 +5,7 @@ import types
 from fastapi import Request
 
 from blunder_tutor.auth import UserContext, UserId, Username
+from blunder_tutor.auth.fastapi import set_user_context
 from blunder_tutor.cache.backend import CacheBackend
 from blunder_tutor.web.dependencies import set_request_scope
 
@@ -41,6 +42,6 @@ async def scoped_request(
     request = Request(
         {"type": "http", "method": method, "path": path, "headers": [], "app": app}
     )
-    request.state.user_ctx = ctx
+    set_user_context(request, ctx)
     await set_request_scope(request)
     return request

@@ -17,7 +17,10 @@ from blunder_tutor.auth.core.types import (
     make_username,
 )
 from blunder_tutor.auth.fastapi.cookies import SESSION_COOKIE_NAME
-from blunder_tutor.auth.fastapi.dependencies import get_user_context
+from blunder_tutor.auth.fastapi.dependencies import (
+    get_optional_user_context,
+    get_user_context,
+)
 from blunder_tutor.auth.fastapi.errors import DefaultErrorCodec
 
 log = logging.getLogger(__name__)
@@ -180,7 +183,7 @@ def build_auth_router(
 
     def _get_optional_user_context(request: Request) -> UserContext | None:
         # Idempotent: logout without a live session is 204, not 401.
-        return getattr(request.state, "user_ctx", None)
+        return get_optional_user_context(request)
 
     router = APIRouter(prefix=prefix)
 

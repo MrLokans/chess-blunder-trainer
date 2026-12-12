@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import HTTPConnection
 
+from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.features import DEFAULTS
 from blunder_tutor.web.paths import AUTH_API_PREFIX, AUTH_UI_PATHS
 from blunder_tutor.web.request_helpers import _cache_key
@@ -20,7 +21,7 @@ class UserDbPathMiddleware(BaseHTTPMiddleware):
     None."""
 
     async def dispatch(self, request: Request, call_next):
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         if ctx is not None:
             resolver = request.app.state.db_path_resolver
             request.state.user_db_path = resolver(ctx.user_id)
@@ -200,7 +201,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # no-store on HTML and authenticated JSON so shared caches never serve one
         # user's payload to another (OWASP Session Management 6.4).
         content_type = response.headers.get("content-type", "")
-        ctx = getattr(request.state, "user_ctx", None)
+        ctx = get_optional_user_context(request)
         authenticated = ctx is not None and ctx.is_authenticated
         if "text/html" in content_type or authenticated:
             response.headers["Cache-Control"] = "no-store"

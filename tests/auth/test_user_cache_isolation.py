@@ -15,11 +15,11 @@ from blunder_tutor.auth import (
     AuthDb,
     AuthMiddleware,
     MiddlewareConfig,
-    SqliteStorage,
     UserContext,
     UserId,
     Username,
 )
+from blunder_tutor.auth.fastapi import get_user_context, set_user_context
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.web.auth_hooks import resolve_user_db_path
 from blunder_tutor.web.middleware import (
@@ -29,7 +29,6 @@ from blunder_tutor.web.middleware import (
 )
 from blunder_tutor.web.per_user_cache import PerUserCache
 from blunder_tutor.web.request_helpers import _cache_key, _db_path_for
-from blunder_tutor.web.resources import AuthResources
 from tests.helpers.auth import build_test_auth_service
 from tests.helpers.http import make_request
 
@@ -45,14 +44,14 @@ def _client(app: FastAPI, token: str) -> httpx2.AsyncClient:
 
 class TestCacheKey:
     def test_returns_user_id_when_context_set(self):
-        request = make_request(
-            state={
-                "user_ctx": UserContext(
-                    user_id=UserId("abc123"),
-                    username=Username("alice"),
-                    session_token=None,
-                )
-            }
+        request = make_request()
+        set_user_context(
+            request,
+            UserContext(
+                user_id=UserId("abc123"),
+                username=Username("alice"),
+                session_token=None,
+            ),
         )
         assert _cache_key(request) == "abc123"
 
@@ -108,12 +107,6 @@ async def two_user_app(auth_db: AuthDb, tmp_path: Path):
     )
 
     app = FastAPI()
-    app.state.auth = AuthResources(
-        storage=SqliteStorage(auth_db),
-        service=service,
-        db_path=auth_db.path,
-        users_dir=users_dir,
-    )
     app.state.auth_mode = "credentials"
     app.state.demo_mode = False
     app.state.db_path_resolver = partial(resolve_user_db_path, users_dir)
@@ -126,7 +119,7 @@ async def two_user_app(auth_db: AuthDb, tmp_path: Path):
 
     @app.get("/some-page")
     async def some_page(request: Request):
-        return {"user_id": request.state.user_ctx.user_id}
+        return {"user_id": get_user_context(request).user_id}
 
     # Order: last added = first executed. AuthMiddleware must run first
     # so the next-added UserDbPathMiddleware can read its `user_ctx`.
@@ -136,6 +129,7 @@ async def two_user_app(auth_db: AuthDb, tmp_path: Path):
     app.add_middleware(
         AuthMiddleware,
         config=MiddlewareConfig(cookie_name="session_token"),
+        service_provider=lambda _request: service,
     )
 
     return app, user_a, session_a.token, user_b, session_b.token, service

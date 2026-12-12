@@ -6,6 +6,7 @@ import chess.engine
 from fastapi import Depends, HTTPException, Request, Response, status
 
 from blunder_tutor.analysis.engine_pool import WorkCoordinator
+from blunder_tutor.auth.fastapi import get_user_context
 from blunder_tutor.cache.scope import user_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.analysis import AnalysisRepository
@@ -98,7 +99,7 @@ async def get_job_service(
     return JobService(
         job_repository=job_repository,
         event_bus=event_bus,
-        scope=user_scope(request.state.user_ctx),
+        scope=user_scope(get_user_context(request)),
     )
 
 
@@ -154,7 +155,7 @@ async def get_puzzle_service(
 
 
 async def set_request_scope(request: Request) -> None:
-    request.state.user_scope = user_scope(request.state.user_ctx)
+    request.state.user_scope = user_scope(get_user_context(request))
 
 
 ConfigDep = Annotated[AppConfig, Depends(get_config)]

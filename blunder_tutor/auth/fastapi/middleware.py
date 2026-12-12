@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from fastapi import Request, status
@@ -8,6 +9,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from blunder_tutor.auth.core.service import AuthService
 from blunder_tutor.auth.core.types import UserContext
+from blunder_tutor.auth.fastapi.dependencies import set_user_context
 
 
 @dataclass(frozen=True)
@@ -30,17 +32,22 @@ def _wants_html(request: Request) -> bool:
 
 class AuthMiddleware(BaseHTTPMiddleware):
     """Exempt paths run without a user context. Mutually exclusive with
-    `BypassAuthMiddleware`."""
+    `BypassAuthMiddleware`. `service_provider` resolves the service per request because
+    the host app builds it during startup, after middleware is registered."""
 
-    def __init__(self, app, config: MiddlewareConfig) -> None:
+    def __init__(
+        self,
+        app,
+        config: MiddlewareConfig,
+        service_provider: Callable[[Request], AuthService],
+    ) -> None:
         super().__init__(app)
         self._config = config
+        self._service_provider = service_provider
 
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
-        auth = request.app.state.auth
-        assert auth is not None  # AuthMiddleware mounted → credentials bootstrap ran
-        service: AuthService = auth.service
+        service = self._service_provider(request)
         token = request.cookies.get(self._config.cookie_name)
         client_ip = request.client.host if request.client else None
         ctx: UserContext | None = None
@@ -48,7 +55,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             ctx = await service.resolve_session(token, client_ip)
 
         if self._is_exempt(path):
-            request.state.user_ctx = ctx
+            set_user_context(request, ctx)
             return await call_next(request)
 
         if ctx is None:
@@ -60,7 +67,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 {"error": "unauthorized"}, status_code=status.HTTP_401_UNAUTHORIZED
             )
 
-        request.state.user_ctx = ctx
+        set_user_context(request, ctx)
         return await call_next(request)
 
     def _is_exempt(self, path: str) -> bool:

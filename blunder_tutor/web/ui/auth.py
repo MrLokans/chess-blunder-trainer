@@ -5,8 +5,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from blunder_tutor.auth import AuthService, UserContext
-from blunder_tutor.auth.fastapi import clear_session_cookie
+from blunder_tutor.auth import AuthService
+from blunder_tutor.auth.fastapi import clear_session_cookie, get_optional_user_context
 from blunder_tutor.repositories.settings import SettingsRepository
 
 auth_ui_router = APIRouter()
@@ -17,12 +17,8 @@ def _service(request: Request) -> AuthService | None:
     return auth.service if auth is not None else None
 
 
-def _ctx(request: Request) -> UserContext | None:
-    return getattr(request.state, "user_ctx", None)
-
-
 def _is_authenticated(request: Request) -> bool:
-    ctx = _ctx(request)
+    ctx = get_optional_user_context(request)
     return ctx is not None and ctx.is_authenticated
 
 
@@ -60,7 +56,7 @@ async def signup_page(request: Request):
 @auth_ui_router.get("/setup", response_class=HTMLResponse)
 async def setup_page(request: Request):
     service = _service(request)
-    ctx = _ctx(request)
+    ctx = get_optional_user_context(request)
     templates = request.app.state.templates
 
     if service is not None:
@@ -82,7 +78,7 @@ async def setup_page(request: Request):
 @auth_ui_router.post("/logout")
 async def logout_ui(request: Request):
     service = _service(request)
-    ctx = _ctx(request)
+    ctx = get_optional_user_context(request)
     if service is not None and ctx is not None and ctx.is_authenticated:
         # ctx.session_token is non-None by ctx.is_authenticated; narrow for mypy.
         assert ctx.session_token is not None

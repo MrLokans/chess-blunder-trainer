@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 from fastapi import Request
 
 from blunder_tutor.auth import UserContext, UserId, Username
+from blunder_tutor.auth.fastapi import set_user_context
 from blunder_tutor.cache.scope import user_scope
 from blunder_tutor.core.dependencies import DependencyContext
 from blunder_tutor.web.bypass_auth import LOCAL_USER_ID, LOCAL_USERNAME
@@ -57,7 +58,7 @@ class TestUserScope:
 class TestSetRequestScope:
     async def test_stashes_credentials_scope_from_user_ctx(self):
         request = _request()
-        request.state.user_ctx = _user_ctx("u-xyz")
+        set_user_context(request, _user_ctx("u-xyz"))
 
         await set_request_scope(request)
 
@@ -65,7 +66,7 @@ class TestSetRequestScope:
 
     async def test_none_mode_request_scope_is_local_sentinel(self):
         request = _request()
-        request.state.user_ctx = _local_ctx()
+        set_user_context(request, _local_ctx())
 
         await set_request_scope(request)
 

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import Request
 
+from blunder_tutor.auth.fastapi import get_optional_user_context
 from blunder_tutor.web.bypass_auth import LOCAL_USER_ID
 
 # Reuses the bypass user's `_local` id so both modes share one key; consumers must call
@@ -12,7 +13,7 @@ _NONE_MODE_CACHE_KEY = LOCAL_USER_ID
 
 
 def _cache_key(request: Request) -> str:
-    ctx = getattr(request.state, "user_ctx", None)
+    ctx = get_optional_user_context(request)
     if ctx is not None:
         return ctx.user_id
     return _NONE_MODE_CACHE_KEY
