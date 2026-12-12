@@ -11,6 +11,7 @@ from blunder_tutor.auth import (
     SessionToken,
     Username,
 )
+from tests.helpers.auth import session_last_seen
 
 
 @pytest.fixture
@@ -100,12 +101,12 @@ class TestSessionResolution:
         )
 
         repo = SessionRepository(db=auth_db)
-        before = (await repo.get(session.token)).last_seen_at
+        before = await session_last_seen(repo, session.token)
 
         ctx = await service.resolve_session(session.token, None)
         assert ctx is not None
 
-        after = (await repo.get(session.token)).last_seen_at
+        after = await session_last_seen(repo, session.token)
         assert after > before
 
     async def test_resolve_debounces_last_seen_write(
@@ -128,12 +129,12 @@ class TestSessionResolution:
         )
 
         repo = SessionRepository(db=auth_db)
-        before = (await repo.get(session.token)).last_seen_at
+        before = await session_last_seen(repo, session.token)
 
         ctx = await service.resolve_session(session.token, None)
         assert ctx is not None
 
-        after = (await repo.get(session.token)).last_seen_at
+        after = await session_last_seen(repo, session.token)
         assert after == before, "last_seen should NOT be bumped within debounce window"
 
 

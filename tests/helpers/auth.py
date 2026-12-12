@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 
@@ -15,8 +15,11 @@ from blunder_tutor.auth import (
     OpenSignup,
     QuotaPolicy,
     SessionConfig,
+    SessionRepository,
+    SessionToken,
     SqliteStorage,
     Storage,
+    UserId,
     ValidationRules,
 )
 from blunder_tutor.web.auth_hooks import (
@@ -60,6 +63,15 @@ def build_test_auth_service(
 #: (12), cutting ~84% of auth-suite CPU. Production `BcryptHasher`
 #: instances pass no `cost` and inherit the library default.
 TEST_BCRYPT_COST = 4
+TEST_USER_ID = UserId("testuser")
+
+
+async def session_last_seen(
+    sessions: SessionRepository, token: SessionToken
+) -> datetime:
+    session = await sessions.get(token)
+    assert session is not None, f"no session for {token}"
+    return session.last_seen_at
 
 
 def _build_auth_service(

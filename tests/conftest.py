@@ -24,10 +24,10 @@ from blunder_tutor.repositories.starred_puzzle_repository import StarredPuzzleRe
 from blunder_tutor.repositories.stats_repository import StatsRepository
 from blunder_tutor.services.analysis_service import AnalysisService
 from blunder_tutor.services.puzzle_service import PuzzleService
-from blunder_tutor.trainer import BlunderPuzzle, Trainer
+from blunder_tutor.trainer import BlunderFilter, BlunderPuzzle, Trainer
 from blunder_tutor.web.config import AppConfig, DataConfig, EngineConfig
 from blunder_tutor.web.dependencies import get_puzzle_service
-from tests.helpers.engine import make_test_client
+from tests.helpers.engine import fastapi_app, make_test_client
 
 
 @pytest.fixture(autouse=True)
@@ -226,6 +226,11 @@ _STUB_PUZZLES: dict[tuple[str, int], BlunderPuzzle] = {
 class _StubTrainer:
     """Serves the stored puzzles in `_STUB_PUZZLES`."""
 
+    async def pick_random_blunder(
+        self, filters: BlunderFilter | None = None
+    ) -> BlunderPuzzle:
+        return next(iter(_STUB_PUZZLES.values()))
+
     async def get_specific_blunder(self, game_id: str, ply: int) -> BlunderPuzzle:
         puzzle = _STUB_PUZZLES.get((game_id, ply))
         if puzzle is None:
@@ -235,14 +240,14 @@ class _StubTrainer:
 
 @pytest.fixture
 def submit_app(app: TestClient) -> Generator[TestClient]:
-    state = app.app.state
+    state = fastapi_app(app).state
     service = PuzzleService(
         trainer=_StubTrainer(),
         analysis_service=AnalysisService(state.work_coordinator, state.limit),
     )
-    app.app.dependency_overrides[get_puzzle_service] = lambda: service
+    fastapi_app(app).dependency_overrides[get_puzzle_service] = lambda: service
     yield app
-    app.app.dependency_overrides.pop(get_puzzle_service, None)
+    fastapi_app(app).dependency_overrides.pop(get_puzzle_service, None)
 
 
 def pytest_configure(config):

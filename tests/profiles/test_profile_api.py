@@ -19,6 +19,7 @@ from blunder_tutor.repositories.profile import (
     ProfileStatSnapshot,
     SqliteProfileRepository,
 )
+from tests.helpers.engine import fastapi_app
 from tests.helpers.seeding import insert_game_index_row
 
 
@@ -582,7 +583,7 @@ class TestProfileSyncEndpoint:
         async with SqliteProfileRepository(db_path) as repo:
             profile = await repo.create("lichess", "alice")
 
-        bus = app.app.state.event_bus
+        bus = fastapi_app(app).state.event_bus
         queue = await bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
         response = app.post(f"/api/profiles/{profile.id}/sync")

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from types import SimpleNamespace
 
 import httpx2
 import pytest
@@ -16,18 +15,20 @@ from blunder_tutor.web.template_context import (
     LOCALE_DISPLAY_NAMES,
     i18n_context,
 )
+from tests.helpers.http import make_request
 
 
 class TestI18nContextProcessor:
     def test_reads_from_request_state(self):
-        state = SimpleNamespace(
-            t=lambda key, **_: f"t:{key}",
-            locale="ru",
-            translations_json='{"hello":"привет"}',
-            features={"trainer.tactics": True, "dashboard.traps": False},
-            features_json='{"trainer.tactics":true,"dashboard.traps":false}',
+        request = make_request(
+            state={
+                "t": lambda key, **_: f"t:{key}",
+                "locale": "ru",
+                "translations_json": '{"hello":"привет"}',
+                "features": {"trainer.tactics": True, "dashboard.traps": False},
+                "features_json": '{"trainer.tactics":true,"dashboard.traps":false}',
+            }
         )
-        request = SimpleNamespace(state=state)
 
         ctx = i18n_context(request)
 
@@ -47,9 +48,7 @@ class TestI18nContextProcessor:
         assert ctx["locale_display_names"] is LOCALE_DISPLAY_NAMES
 
     def test_falls_back_to_safe_defaults_on_missing_state(self):
-        request = SimpleNamespace(state=SimpleNamespace())
-
-        ctx = i18n_context(request)
+        ctx = i18n_context(make_request())
 
         assert ctx["t"]("x") == "x"
         assert ctx["locale"] == "en"

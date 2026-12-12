@@ -31,6 +31,7 @@ from blunder_tutor.web.per_user_cache import PerUserCache
 from blunder_tutor.web.request_helpers import _cache_key, _db_path_for
 from blunder_tutor.web.resources import AuthResources
 from tests.helpers.auth import build_test_auth_service
+from tests.helpers.http import make_request
 
 
 def _client(app: FastAPI, token: str) -> httpx2.AsyncClient:
@@ -44,30 +45,30 @@ def _client(app: FastAPI, token: str) -> httpx2.AsyncClient:
 
 class TestCacheKey:
     def test_returns_user_id_when_context_set(self):
-        request = SimpleNamespace(
-            state=SimpleNamespace(
-                user_ctx=UserContext(
+        request = make_request(
+            state={
+                "user_ctx": UserContext(
                     user_id=UserId("abc123"),
                     username=Username("alice"),
                     session_token=None,
                 )
-            )
+            }
         )
         assert _cache_key(request) == "abc123"
 
     def test_returns_local_sentinel_when_no_context(self):
-        request = SimpleNamespace(state=SimpleNamespace())
+        request = make_request()
         assert _cache_key(request) == "_local"
 
 
 class TestDbPathFor:
     def test_returns_user_db_path_when_set(self, tmp_path: Path):
         db = tmp_path / "user.sqlite3"
-        request = SimpleNamespace(state=SimpleNamespace(user_db_path=db))
+        request = make_request(state={"user_db_path": db})
         assert _db_path_for(request) == db
 
     def test_returns_none_when_user_db_path_unset(self):
-        request = SimpleNamespace(state=SimpleNamespace())
+        request = make_request()
         assert _db_path_for(request) is None
 
 

@@ -32,6 +32,7 @@ from blunder_tutor.repositories.profile import (
 )
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.utils.time import utcnow
+from tests.helpers.auth import TEST_USER_ID
 
 
 async def _set_last_stats_attempt(
@@ -83,7 +84,7 @@ async def context(db_path: Path, event_bus: EventBus) -> AsyncGenerator[None]:
         db_path=db_path,
         event_bus=event_bus,
         engine_path="/usr/bin/stockfish",
-        user_id="testuser",
+        user_id=TEST_USER_ID,
     )
     set_context(ctx)
     yield
@@ -136,7 +137,7 @@ class TestSyncDuePredicateTimezoneTolerance:
         # The point of the test is that this completes WITHOUT raising
         # TypeError; the dispatch decision itself is incidental.
         await _maybe_dispatch_stats_sync_for_user(
-            event_bus=event_bus, user_id="testuser"
+            event_bus=event_bus, user_id=TEST_USER_ID
         )
 
         assert await _drain_dispatched_events(queue) == []
@@ -156,7 +157,7 @@ class TestStatsSyncDispatch:
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
         await _maybe_dispatch_stats_sync_for_user(
-            event_bus=event_bus, user_id="testuser"
+            event_bus=event_bus, user_id=TEST_USER_ID
         )
 
         events = await _drain_dispatched_events(queue)
@@ -177,7 +178,7 @@ class TestStatsSyncDispatch:
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
         await _maybe_dispatch_stats_sync_for_user(
-            event_bus=event_bus, user_id="testuser"
+            event_bus=event_bus, user_id=TEST_USER_ID
         )
 
         assert await _drain_dispatched_events(queue) == []
@@ -193,7 +194,7 @@ class TestStatsSyncDispatch:
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
         await _maybe_dispatch_stats_sync_for_user(
-            event_bus=event_bus, user_id="testuser"
+            event_bus=event_bus, user_id=TEST_USER_ID
         )
 
         events = await _drain_dispatched_events(queue)
@@ -212,7 +213,7 @@ class TestStatsSyncDispatch:
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
         await _maybe_dispatch_stats_sync_for_user(
-            event_bus=event_bus, user_id="testuser"
+            event_bus=event_bus, user_id=TEST_USER_ID
         )
 
         events = await _drain_dispatched_events(queue)
@@ -233,7 +234,7 @@ class TestStatsSyncDispatch:
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
         await _maybe_dispatch_stats_sync_for_user(
-            event_bus=event_bus, user_id="testuser"
+            event_bus=event_bus, user_id=TEST_USER_ID
         )
 
         assert await _drain_dispatched_events(queue) == []
@@ -252,7 +253,7 @@ class TestStatsSyncDispatch:
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
         await _maybe_dispatch_stats_sync_for_user(
-            event_bus=event_bus, user_id="testuser"
+            event_bus=event_bus, user_id=TEST_USER_ID
         )
 
         events = await _drain_dispatched_events(queue)
@@ -275,7 +276,7 @@ class TestGameSyncFanOut:
         # No prior `background_jobs` rows → both profiles are first-sync overdue.
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
-        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id="testuser")
+        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id=TEST_USER_ID)
 
         events = await _drain_dispatched_events(queue)
         assert {event["job_type"] for event in events} == {JOB_TYPE_SYNC}
@@ -312,7 +313,7 @@ class TestGameSyncFanOut:
         )
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
-        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id="testuser")
+        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id=TEST_USER_ID)
 
         events = await _drain_dispatched_events(queue)
         assert len(events) == 1
@@ -346,7 +347,7 @@ class TestGameSyncFanOut:
         )
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
-        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id="testuser")
+        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id=TEST_USER_ID)
 
         assert await _drain_dispatched_events(queue) == []
 
@@ -363,7 +364,7 @@ class TestGameSyncFanOut:
         await profile_repo.create("lichess", "alice", make_primary=True)
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
-        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id="testuser")
+        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id=TEST_USER_ID)
 
         assert await _drain_dispatched_events(queue) == []
 
@@ -381,7 +382,7 @@ class TestGameSyncFanOut:
         await profile_repo.update_preferences(skipped.id, auto_sync_enabled=False)
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
-        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id="testuser")
+        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id=TEST_USER_ID)
 
         events = await _drain_dispatched_events(queue)
         assert len(events) == 1
@@ -400,7 +401,7 @@ class TestGameSyncFanOut:
         profile = await profile_repo.create("lichess", "alice", make_primary=True)
         queue = await event_bus.subscribe(EventType.JOB_EXECUTION_REQUESTED)
 
-        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id="testuser")
+        await _maybe_dispatch_sync_for_user(event_bus=event_bus, user_id=TEST_USER_ID)
 
         events = await _drain_dispatched_events(queue)
         assert len(events) == 1

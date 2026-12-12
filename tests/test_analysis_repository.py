@@ -35,19 +35,26 @@ def _blunder_move(
 THRESHOLDS = {"inaccuracy": 50, "mistake": 100, "blunder": 200}
 
 
-async def _write_game(repo: AnalysisRepository, game_id: str = "g1", moves=None, **kw):
-    defaults = {
-        "game_id": game_id,
-        "pgn_path": "",
-        "analyzed_at": "2025-01-01",
-        "engine_path": "",
-        "depth": 20,
-        "time_limit": 1.0,
-        "thresholds": THRESHOLDS,
-        "moves": moves or [make_analyzed_move(1)],
-    }
-    defaults.update(kw)
-    await repo.write_analysis(**defaults)
+async def _write_game(
+    repo: AnalysisRepository,
+    game_id: str = "g1",
+    moves=None,
+    *,
+    eco_code: str | None = None,
+    eco_name: str | None = None,
+):
+    await repo.write_analysis(
+        game_id=game_id,
+        pgn_path="",
+        analyzed_at="2025-01-01",
+        engine_path="",
+        depth=20,
+        time_limit=1.0,
+        thresholds=THRESHOLDS,
+        moves=moves or [make_analyzed_move(1)],
+        eco_code=eco_code,
+        eco_name=eco_name,
+    )
 
 
 class TestGetMoveAnalysis:

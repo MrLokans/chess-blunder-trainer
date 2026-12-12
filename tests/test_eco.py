@@ -4,7 +4,6 @@ import chess
 import pytest
 
 from blunder_tutor.analysis.eco import (
-    ECOClassification,
     classify_opening,
     get_eco_database,
 )
@@ -159,10 +158,3 @@ class TestTranspositions:
         db1 = get_eco_database()
         db2 = get_eco_database()
         assert db1 is db2
-
-
-class TestECOClassification:
-    def test_frozen_dataclass(self):
-        eco = ECOClassification(code="C50", name="Italian Game", moves="1. e4 e5")
-        with pytest.raises(AttributeError):
-            eco.code = "C51"

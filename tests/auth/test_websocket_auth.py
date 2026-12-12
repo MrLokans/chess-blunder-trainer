@@ -28,7 +28,7 @@ from blunder_tutor.events.event_types import CacheEvent, StatsEvent
 from blunder_tutor.web.app import create_app
 from blunder_tutor.web.config import config_factory
 from tests.helpers.auth import TEST_BCRYPT_COST
-from tests.helpers.engine import mock_engine_context
+from tests.helpers.engine import fastapi_app, mock_engine_context
 
 ALICE = ("alice", "password123")
 BOB = ("bob", "password456")
@@ -67,7 +67,7 @@ def credentials_client_multi(tmp_path: Path, monkeypatch) -> Generator[TestClien
 
 
 def _read_invite(client: TestClient) -> str:
-    auth_db_path = client.app.state.auth.db_path
+    auth_db_path = fastapi_app(client).state.auth.db_path
     # `with sqlite3.connect(...)` only commits/rollbacks — it does NOT
     # close. Leaking the handle raises ResourceWarning from `__del__` at
     # GC time, which the warnings-as-errors gate turns into an
@@ -175,7 +175,7 @@ class TestWebSocketUserScoping:
         _logout(client)
         _login(client, username=alice_user, password=alice_pw)
 
-        connection_manager = client.app.state.connection_manager
+        connection_manager = fastapi_app(client).state.connection_manager
 
         with client.websocket_connect("/ws") as ws:
             ws.send_json({"action": "subscribe", "events": ["stats.updated"]})
@@ -209,7 +209,7 @@ class TestWebSocketUserScoping:
         _logout(client)
         _login(client, username=alice_user, password=alice_pw)
 
-        connection_manager = client.app.state.connection_manager
+        connection_manager = fastapi_app(client).state.connection_manager
 
         with client.websocket_connect("/ws") as ws:
             ws.send_json({"action": "subscribe", "events": ["cache.invalidated"]})

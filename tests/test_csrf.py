@@ -17,6 +17,7 @@ from blunder_tutor.web.middleware import (
     _origin_matches_host,
 )
 from tests.helpers.engine import mock_engine_context
+from tests.helpers.http import make_request
 
 
 class TestExtractHost:
@@ -36,38 +37,39 @@ class TestExtractHost:
         assert _extract_host(url) == expected
 
 
-class _FakeRequest:
-    """Minimal request stand-in for the pure-logic host test."""
-
-    def __init__(self, headers):
-        self.headers = headers
-
-
 class TestOriginMatchesHost:
     def test_origin_matches(self):
-        r = _FakeRequest({"origin": "http://example.com:8000", "host": "example.com"})
+        r = make_request(
+            headers={"origin": "http://example.com:8000", "host": "example.com"}
+        )
         assert _origin_matches_host(r) is True
 
     def test_origin_mismatch_rejected(self):
-        r = _FakeRequest({"origin": "https://evil.com", "host": "example.com"})
+        r = make_request(headers={"origin": "https://evil.com", "host": "example.com"})
         assert _origin_matches_host(r) is False
 
     def test_referer_fallback(self):
-        r = _FakeRequest({"referer": "http://example.com/foo", "host": "example.com"})
+        r = make_request(
+            headers={"referer": "http://example.com/foo", "host": "example.com"}
+        )
         assert _origin_matches_host(r) is True
 
     def test_referer_mismatch_rejected(self):
-        r = _FakeRequest({"referer": "https://evil.com/foo", "host": "example.com"})
+        r = make_request(
+            headers={"referer": "https://evil.com/foo", "host": "example.com"}
+        )
         assert _origin_matches_host(r) is False
 
     def test_neither_header_allowed(self):
-        r = _FakeRequest({"host": "example.com"})
+        r = make_request(headers={"host": "example.com"})
         # Absent-both is the non-browser client path; SameSite=Lax on
         # the session cookie is the primary defense in that case.
         assert _origin_matches_host(r) is True
 
     def test_case_insensitive_host(self):
-        r = _FakeRequest({"origin": "http://EXAMPLE.com", "host": "Example.COM"})
+        r = make_request(
+            headers={"origin": "http://EXAMPLE.com", "host": "Example.COM"}
+        )
         assert _origin_matches_host(r) is True
 
 

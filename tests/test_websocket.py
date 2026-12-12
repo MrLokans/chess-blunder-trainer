@@ -16,6 +16,7 @@ from blunder_tutor.events.event_types import (
     StatsEvent,
 )
 from blunder_tutor.events.websocket_manager import ConnectionManager
+from tests.helpers.engine import fastapi_app
 from tests.helpers.factories import make_event
 from tests.helpers.observability import patch_facade
 
@@ -103,7 +104,7 @@ def test_none_mode_delivers_scoped_event_regardless_of_user(app):
         websocket.send_json({"action": "subscribe", "events": ["stats.updated"]})
         assert websocket.receive_json()["type"] == "subscribed"
 
-        connection_manager = app.app.state.connection_manager
+        connection_manager = fastapi_app(app).state.connection_manager
         app.portal.call(
             connection_manager.broadcast_event,
             StatsEvent.create_stats_updated(scope="some-user-id"),
@@ -287,8 +288,8 @@ class TestJobEventScoping:
         cm = ConnectionManager(event_bus=MagicMock())
         alice_ws = _make_ws()
         bob_ws = _make_ws()
-        alice = await cm.connect(alice_ws, user_id="alice")
-        bob = await cm.connect(bob_ws, user_id="bob")
+        alice = await cm.connect(alice_ws, user_id=UserId("alice"))
+        bob = await cm.connect(bob_ws, user_id=UserId("bob"))
         job_types = [
             EventType.JOB_STATUS_CHANGED.value,
             EventType.JOB_PROGRESS_UPDATED.value,

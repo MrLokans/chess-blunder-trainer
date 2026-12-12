@@ -9,6 +9,7 @@ default test-suite state where Sentry is inactive.
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 from blunder_tutor.background import scheduler as scheduler_module
@@ -30,7 +31,7 @@ class TestSchedulerCronsDecoration:
             event_bus=AsyncMock(),
             engine_path="/fake/stockfish",
             list_users=list_users,
-            db_path_resolver=lambda _uid: None,
+            db_path_resolver=lambda _uid: Path("/unused"),
         )
 
         list_users.assert_awaited_once()

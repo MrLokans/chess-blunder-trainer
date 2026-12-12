@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 
-from blunder_tutor.auth import UserId
 from blunder_tutor.background.jobs.import_games import ImportGamesJob
 from blunder_tutor.background.jobs.sync_games import SyncGamesJob
 from blunder_tutor.constants import (
@@ -23,6 +22,7 @@ from blunder_tutor.repositories.job_repository import JobRepository
 from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.services.job_service import JobService
+from tests.helpers.auth import TEST_USER_ID
 from tests.helpers.factories import make_game_metadata
 
 
@@ -103,7 +103,7 @@ class TestImportPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         result = await job.execute(job_id=job_id, profile_id=profile.id)
 
@@ -135,7 +135,7 @@ class TestImportPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         await job.execute(job_id=job_id, profile_id=profile.id)
 
@@ -164,7 +164,7 @@ class TestImportPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         await job.execute(job_id=job_id, profile_id=profile.id)
 
@@ -192,7 +192,7 @@ class TestImportPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         result = await job.execute(
             job_id=job_id, source="lichess", username="bob", max_games=50
@@ -217,7 +217,7 @@ class TestImportPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         await job.execute(job_id=job_id, profile_id=999)
 
@@ -263,7 +263,7 @@ class TestSyncPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         result = await job.execute(job_id=job_id, profile_id=target.id)
 
@@ -294,7 +294,7 @@ class TestSyncPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id=UserId("testuser"),
+            user_id=TEST_USER_ID,
         )
 
         result = await job.execute(job_id=job_id, profile_id=profile.id)
@@ -331,7 +331,7 @@ class TestSyncPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         await job.execute(job_id=parent_job_id, profile_id=profile.id)
 
@@ -360,7 +360,7 @@ class TestSyncPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
 
         with pytest.raises(ValueError, match="profile_id"):
@@ -387,7 +387,7 @@ class TestSyncPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         result = await job.execute(job_id=parent_job_id, profile_id=999)
 
@@ -423,7 +423,7 @@ class TestSyncPerProfile:
             settings_repo=settings_repo,
             game_repo=game_repo,
             profile_repo=profile_repo,
-            user_id="testuser",
+            user_id=TEST_USER_ID,
         )
         await job.execute(job_id=job_id, profile_id=profile.id)
 

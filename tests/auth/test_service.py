@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from blunder_tutor.auth import (
+    CREDENTIALS_PROVIDER_NAME,
     AuthDb,
     AuthService,
     DuplicateEmailError,
@@ -14,6 +15,7 @@ from blunder_tutor.auth import (
     InvalidInviteCodeError,
     InvalidPasswordError,
     OpenSignup,
+    ProviderName,
     SqliteStorage,
     Username,
 )
@@ -82,7 +84,7 @@ class TestAuthenticate:
             username=Username("alice"), password="password123"
         )
         user = await service.authenticate(
-            "credentials", {"username": "alice", "password": "password123"}
+            CREDENTIALS_PROVIDER_NAME, {"username": "alice", "password": "password123"}
         )
         assert user is not None
         assert user.id == registered.id
@@ -91,7 +93,7 @@ class TestAuthenticate:
         await service.signup(username=Username("alice"), password="password123")
         assert (
             await service.authenticate(
-                "credentials",
+                CREDENTIALS_PROVIDER_NAME,
                 {"username": "alice", "password": "wrong-password"},
             )
             is None
@@ -99,7 +101,9 @@ class TestAuthenticate:
 
     async def test_unknown_provider(self, service: AuthService):
         assert (
-            await service.authenticate("lichess", {"code": "abc", "state": "xyz"})
+            await service.authenticate(
+                ProviderName("lichess"), {"code": "abc", "state": "xyz"}
+            )
             is None
         )
 

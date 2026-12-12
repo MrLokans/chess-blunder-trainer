@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from http import HTTPStatus
 from pathlib import Path
 
@@ -104,7 +105,7 @@ class TestImportApiValidation:
 
 
 @pytest.fixture
-def import_app(db_path: Path) -> TestClient:
+def import_app(db_path: Path) -> Generator[TestClient]:
     config = AppConfig(
         username="testuser",
         engine_path="/usr/bin/stockfish",

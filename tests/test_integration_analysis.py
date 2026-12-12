@@ -85,14 +85,20 @@ def stockfish_path() -> str:
     return STOCKFISH_PATH
 
 
+def _read_game(pgn: str) -> chess.pgn.Game:
+    game = chess.pgn.read_game(io.StringIO(pgn))
+    assert game is not None
+    return game
+
+
 @pytest.fixture
 def scholars_mate_game() -> chess.pgn.Game:
-    return chess.pgn.read_game(io.StringIO(SCHOLARS_MATE_PGN))
+    return _read_game(SCHOLARS_MATE_PGN)
 
 
 @pytest.fixture
 def blunder_game() -> chess.pgn.Game:
-    return chess.pgn.read_game(io.StringIO(BLUNDER_GAME_PGN))
+    return _read_game(BLUNDER_GAME_PGN)
 
 
 async def store_test_game(

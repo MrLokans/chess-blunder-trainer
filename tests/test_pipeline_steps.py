@@ -133,6 +133,7 @@ class TestMoveQualityStep:
         result = await step.execute(mock_context)
 
         assert result.success is False
+        assert result.error is not None
         assert "Stockfish step not completed" in result.error
 
     async def test_execute_with_stockfish_results(self, mock_context):
@@ -223,6 +224,7 @@ class TestTacticsClassifyStep:
         result = await step.execute(mock_context)
 
         assert result.success is False
+        assert result.error is not None
         assert "Move quality step not completed" in result.error
 
     async def test_execute_skips_non_blunder_moves(self, mock_context):

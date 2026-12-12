@@ -6,8 +6,6 @@ UV := uv
 UV_SYNC_FLAGS := --frozen
 # Tracked Python sources; untracked scratch files at the repo root stay out of lint.
 PY_PATHS := blunder_tutor main.py tests alembic scripts
-# Known ty diagnostics, shrinking to empty (EPIC-23). Gates new ones only.
-TY_BASELINE := ty-baseline.json
 
 # Common options
 DATA_DIR := data
@@ -36,7 +34,7 @@ FORCE :=
 .PHONY: help install install-dev cli clean
 .PHONY: fetch-lichess fetch-chesscom list show index
 .PHONY: analyze analyze-bulk train-ui
-.PHONY: lint lint/be lint/be-wps lint/fe lint/hooks check test test/be test/fe typecheck typecheck/be typecheck/be-baseline typecheck/fe typecheck/e2e build/fe download-pieces migrate
+.PHONY: lint lint/be lint/be-wps lint/fe lint/hooks check test test/be test/fe typecheck typecheck/be typecheck/fe typecheck/e2e build/fe download-pieces migrate
 .PHONY: docker/build docker/run docker/stop
 .PHONY: landing
 .PHONY: db/backup db/restore db/rm
@@ -146,11 +144,8 @@ check: lint typecheck test ## Lint, type-check and test everything (run before f
 
 typecheck: typecheck/be typecheck/fe typecheck/e2e ## Type-check all code
 
-typecheck/be: ## Type-check Python with ty against the known-diagnostics baseline
-	$(UV) run ty check --baseline $(TY_BASELINE) $(TY_ARGS)
-
-typecheck/be-baseline: ## Rewrite the ty baseline (after fixes or moved code; CI rejects any growth)
-	$(UV) run ty check --baseline $(TY_BASELINE) --update-baseline --quiet
+typecheck/be: ## Type-check Python with ty
+	$(UV) run ty check $(TY_ARGS)
 
 typecheck/e2e: ## Run TypeScript type checking on E2E tests
 	cd e2e && npm run typecheck

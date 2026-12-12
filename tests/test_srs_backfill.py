@@ -1,18 +1,15 @@
 from __future__ import annotations
 
-import importlib.util
+import runpy
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location(
-    "migration_011",
-    Path(__file__).parent.parent / "alembic" / "versions" / "011_add_srs_cards.py",
+_MIGRATION_011 = (
+    Path(__file__).parent.parent / "alembic" / "versions" / "011_add_srs_cards.py"
 )
-_migration = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_migration)
-BACKFILL_SQL = _migration.BACKFILL_SQL
+BACKFILL_SQL = runpy.run_path(str(_MIGRATION_011))["BACKFILL_SQL"]
 
 NOW = datetime(2026, 7, 7, 12, 0, tzinfo=UTC)
 

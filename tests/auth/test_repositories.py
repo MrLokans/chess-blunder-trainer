@@ -6,12 +6,12 @@ import aiosqlite
 import pytest
 
 from blunder_tutor.auth import (
+    CREDENTIALS_PROVIDER_NAME,
     AuthDb,
     Email,
     IdentityRepo,
     IdentityRepository,
     PasswordHash,
-    ProviderName,
     SessionRepository,
     SetupRepository,
     Username,
@@ -22,6 +22,7 @@ from blunder_tutor.auth import (
     make_user_id,
 )
 from blunder_tutor.utils.time import now_iso
+from tests.helpers.auth import session_last_seen
 
 
 class TestUserRepository:
@@ -121,7 +122,7 @@ class TestUserRepository:
         await identities.insert(
             identity_id=make_identity_id(),
             user_id=uid,
-            provider="credentials",
+            provider=CREDENTIALS_PROVIDER_NAME,
             provider_subject="alice",
             credential=PasswordHash("$2b$12$abcdef"),
         )
@@ -149,11 +150,13 @@ class TestIdentityRepository:
         await identities.insert(
             identity_id=make_identity_id(),
             user_id=uid,
-            provider="credentials",
+            provider=CREDENTIALS_PROVIDER_NAME,
             provider_subject="alice",
             credential=PasswordHash("$2b$12$abcdef"),
         )
-        ident = await identities.get_by_provider_subject("credentials", "alice")
+        ident = await identities.get_by_provider_subject(
+            CREDENTIALS_PROVIDER_NAME, "alice"
+        )
         assert ident is not None
         assert ident.user_id == uid
         assert ident.provider == "credentials"
@@ -169,7 +172,7 @@ class TestIdentityRepository:
         await identities.insert(
             identity_id=make_identity_id(),
             user_id=uid_a,
-            provider="credentials",
+            provider=CREDENTIALS_PROVIDER_NAME,
             provider_subject="shared",
             credential=None,
         )
@@ -177,7 +180,7 @@ class TestIdentityRepository:
             await identities.insert(
                 identity_id=make_identity_id(),
                 user_id=uid_b,
-                provider="credentials",
+                provider=CREDENTIALS_PROVIDER_NAME,
                 provider_subject="shared",
                 credential=None,
             )
@@ -191,12 +194,14 @@ class TestIdentityRepository:
         await identities.insert(
             identity_id=ident_id,
             user_id=uid,
-            provider="credentials",
+            provider=CREDENTIALS_PROVIDER_NAME,
             provider_subject="alice",
             credential=PasswordHash("$2b$12$old"),
         )
         await identities.update_credential(ident_id, PasswordHash("$2b$12$new"))
-        ident = await identities.get_by_provider_subject("credentials", "alice")
+        ident = await identities.get_by_provider_subject(
+            CREDENTIALS_PROVIDER_NAME, "alice"
+        )
         assert ident is not None
         assert ident.credential == "$2b$12$new"
 
@@ -218,7 +223,7 @@ class TestInsertInTransaction:
                 txn=txn,
                 identity_id=make_identity_id(),
                 user_id=uid,
-                provider=ProviderName("credentials"),
+                provider=CREDENTIALS_PROVIDER_NAME,
                 provider_subject="alice",
                 credential=PasswordHash("$2b$12$abcdef"),
                 created_at=now_iso(),
@@ -272,9 +277,9 @@ class TestSessionRepository:
         )
         await conn.commit()
 
-        before = (await sessions.get(token)).last_seen_at
+        before = await session_last_seen(sessions, token)
         await sessions.bump_last_seen(token)
-        after = (await sessions.get(token)).last_seen_at
+        after = await session_last_seen(sessions, token)
         assert after > before
 
     async def test_delete_single(self, auth_db: AuthDb):
@@ -410,7 +415,7 @@ class TestConnectionReopen:
         await identities.insert(
             identity_id=make_identity_id(),
             user_id=uid,
-            provider="credentials",
+            provider=CREDENTIALS_PROVIDER_NAME,
             provider_subject="alice",
             credential=PasswordHash("$2b$12$abcdef"),
         )
