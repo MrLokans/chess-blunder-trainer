@@ -1,0 +1,2221 @@
+{
+  "version": 0,
+  "files": {
+    "alembic/versions/013_reclassify_blunder_tactics.py": [
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 11,
+        "endColumn": 18,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/engine_pool.py": [
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 15,
+        "endColumn": 22,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 19,
+        "endColumn": 23,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 31,
+        "endColumn": 64,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/explanation/board.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 20,
+        "endColumn": 48,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/filtering.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 39,
+        "endColumn": 52,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 22,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 21,
+        "endColumn": 49,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 12,
+        "endColumn": 33,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 16,
+        "endColumn": 62,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/pipeline/steps/phase.py": [
+      {
+        "rule": "possibly-missing-submodule",
+        "startColumn": 10,
+        "endColumn": 19,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/pipeline/steps/stockfish.py": [
+      {
+        "rule": "possibly-missing-submodule",
+        "startColumn": 29,
+        "endColumn": 38,
+        "lineCount": 1
+      },
+      {
+        "rule": "possibly-missing-submodule",
+        "startColumn": 10,
+        "endColumn": 19,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 22,
+        "endColumn": 79,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/pipeline/steps/tactics.py": [
+      {
+        "rule": "possibly-missing-submodule",
+        "startColumn": 25,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/pipeline/steps/traps.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 24,
+        "endColumn": 67,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/analysis/tactics.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 40,
+        "endColumn": 60,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 47,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/auth/storage_sqlite/db.py": [
+      {
+        "rule": "deprecated",
+        "startColumn": 5,
+        "endColumn": 24,
+        "lineCount": 1
+      },
+      {
+        "rule": "deprecated",
+        "startColumn": 5,
+        "endColumn": 24,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/background/executor.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 47,
+        "endColumn": 62,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/background/jobs/backfill_tactics.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 64,
+        "endColumn": 71,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/background/jobs/import_games.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 56,
+        "endColumn": 62,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 23,
+        "endColumn": 31,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/background/jobs/sync_games.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 56,
+        "endColumn": 62,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/background/scheduler.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 31,
+        "endColumn": 39,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 81,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 87,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/cache/backend.py": [
+      {
+        "rule": "invalid-type-form",
+        "startColumn": 66,
+        "endColumn": 74,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-type-form",
+        "startColumn": 66,
+        "endColumn": 74,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-type-form",
+        "startColumn": 66,
+        "endColumn": 74,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/cache/decorator.py": [
+      {
+        "rule": "missing-attribute",
+        "startColumn": 29,
+        "endColumn": 46,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 12,
+        "endColumn": 29,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/cli/auth.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 31,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 24,
+        "endColumn": 53,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/events/event_types.py": [
+      {
+        "rule": "incompatible-method-override",
+        "startColumn": 8,
+        "endColumn": 33,
+        "lineCount": 7
+      }
+    ],
+    "blunder_tutor/fetchers/_modes.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 36,
+        "endColumn": 44,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 33,
+        "endColumn": 43,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 35,
+        "endColumn": 45,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 35,
+        "endColumn": 45,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/fetchers/chesscom.py": [
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 33,
+        "endColumn": 74,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 44,
+        "endColumn": 52,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 35,
+        "endColumn": 43,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 23,
+        "endColumn": 31,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/fetchers/filesystem.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 33,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/fetchers/lichess.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 23,
+        "endColumn": 31,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/i18n/manager.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 33,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/observability/tracing.py": [
+      {
+        "rule": "deprecated",
+        "startColumn": 1,
+        "endColumn": 15,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/repositories/analysis.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 39,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 47,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 47,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 46,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 41,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 43,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 50,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/repositories/game_repository.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 51,
+        "endColumn": 63,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/repositories/job_repository.py": [
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 15,
+        "endColumn": 21,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 28,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/repositories/srs_repository.py": [
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 13,
+        "endColumn": 22,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/repositories/starred_puzzle_repository.py": [
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 20,
+        "endColumn": 48,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/repositories/stats_repository.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 36,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 32,
+        "endColumn": 60,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 45,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 33,
+        "endColumn": 86,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 44,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 16,
+        "endColumn": 63,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 24,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 8,
+        "endColumn": 9,
+        "lineCount": 8
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 29,
+        "endColumn": 75,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 48,
+        "endColumn": 52,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 48,
+        "endColumn": 58,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 16,
+        "endColumn": 49,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 28,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 8,
+        "endColumn": 9,
+        "lineCount": 8
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 24,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 16,
+        "endColumn": 49,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 38,
+        "endColumn": 42,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 54,
+        "endColumn": 66,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 34,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 33,
+        "endColumn": 69,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 19,
+        "endColumn": 42,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 19,
+        "endColumn": 42,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 15,
+        "endColumn": 20,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 12,
+        "endColumn": 45,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 17,
+        "endColumn": 9,
+        "lineCount": 4
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 21,
+        "endColumn": 38,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 11,
+        "endColumn": 78,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 12,
+        "endColumn": 39,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 21,
+        "endColumn": 38,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 35,
+        "endColumn": 65,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 44,
+        "endColumn": 49,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 8,
+        "endColumn": 50,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 18,
+        "endColumn": 31,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 35,
+        "endColumn": 46,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 8,
+        "endColumn": 38,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 24,
+        "endColumn": 29,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 27,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 11,
+        "endColumn": 5,
+        "lineCount": 6
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 23,
+        "endColumn": 28,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/repositories/trap_repository.py": [
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 32,
+        "endColumn": 38,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 28,
+        "endColumn": 34,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 29,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 30,
+        "endColumn": 36,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/secure_fs.py": [
+      {
+        "rule": "deprecated",
+        "startColumn": 1,
+        "endColumn": 15,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/services/job_service.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 43,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 35,
+        "endColumn": 52,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 43,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/services/phase_backfill_service.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 43,
+        "endColumn": 46,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 42,
+        "endColumn": 53,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 27,
+        "endColumn": 48,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/services/rating_history.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 42,
+        "endColumn": 58,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/trainer.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 39,
+        "endColumn": 52,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 15,
+        "endColumn": 64,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 57,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 27,
+        "endColumn": 55,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 24,
+        "endColumn": 49,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 40,
+        "endColumn": 57,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 39,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 54,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 46,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 56,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 48,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 60,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 58,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 48,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 62,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 29,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 16,
+        "endColumn": 23,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 22,
+        "endColumn": 29,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/api/_debug_render.py": [
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 12,
+        "endColumn": 57,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/api/_profile_helpers.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 50,
+        "endColumn": 58,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 50,
+        "endColumn": 58,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 50,
+        "endColumn": 58,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/api/analysis.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 27,
+        "endColumn": 55,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/api/game_review.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 44,
+        "endColumn": 71,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 22,
+        "endColumn": 60,
+        "lineCount": 1
+      },
+      {
+        "rule": "no-matching-overload",
+        "startColumn": 30,
+        "endColumn": 86,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 43,
+        "endColumn": 62,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/api/profiles.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 38,
+        "endColumn": 42,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 16,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 38,
+        "endColumn": 42,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 12,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 36,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 47,
+        "endColumn": 51,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/api/stats.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 50,
+        "endColumn": 71,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 52,
+        "endColumn": 69,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 32,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/app.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 37,
+        "endColumn": 41,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/app_lifecycle.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 23,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 45,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 23,
+        "endColumn": 36,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 4,
+        "endColumn": 71,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 4,
+        "endColumn": 5,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 13,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 4,
+        "endColumn": 57,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 4,
+        "endColumn": 73,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 4,
+        "endColumn": 81,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 4,
+        "endColumn": 45,
+        "lineCount": 2
+      }
+    ],
+    "blunder_tutor/web/config.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/middleware.py": [
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 19,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 19,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "blunder_tutor/web/ui/router.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 64,
+        "endColumn": 76,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 58,
+        "endColumn": 70,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 60,
+        "endColumn": 72,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 75,
+        "endColumn": 87,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 57,
+        "endColumn": 69,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 59,
+        "endColumn": 71,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 70,
+        "endColumn": 82,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 56,
+        "endColumn": 68,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 61,
+        "endColumn": 73,
+        "lineCount": 1
+      }
+    ],
+    "scripts/download_benchmark_games.py": [
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 19,
+        "endColumn": 31,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 40,
+        "endColumn": 43,
+        "lineCount": 1
+      }
+    ],
+    "scripts/profile_bulk_analysis.py": [
+      {
+        "rule": "invalid-parameter-default",
+        "startColumn": 20,
+        "endColumn": 39,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 18,
+        "endColumn": 35,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/conftest.py": [
+      {
+        "rule": "invalid-generator-return-type",
+        "startColumn": 37,
+        "endColumn": 43,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_account_deletion.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 35,
+        "endColumn": 63,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 35,
+        "endColumn": 63,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 20,
+        "endColumn": 48,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_cli.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 29,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 29,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 29,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_per_user_jobs.py": [
+      {
+        "rule": "missing-argument",
+        "startColumn": 30,
+        "endColumn": 25,
+        "lineCount": 3
+      }
+    ],
+    "tests/auth/test_protocols.py": [
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 26,
+        "endColumn": 52,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 35,
+        "endColumn": 65,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 53,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_providers.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 49,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_repositories.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 57,
+        "endColumn": 70,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 38,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 57,
+        "endColumn": 70,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 17,
+        "endColumn": 57,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 16,
+        "endColumn": 56,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_service.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 25,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 29,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 39,
+        "endColumn": 48,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_session_lifecycle.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 17,
+        "endColumn": 61,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 16,
+        "endColumn": 60,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 17,
+        "endColumn": 61,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 16,
+        "endColumn": 60,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_timing_invariants.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 35,
+        "endColumn": 56,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_user_cache_isolation.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 26,
+        "endColumn": 33,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 26,
+        "endColumn": 33,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 28,
+        "endColumn": 35,
+        "lineCount": 1
+      }
+    ],
+    "tests/auth/test_websocket_auth.py": [
+      {
+        "rule": "missing-attribute",
+        "startColumn": 19,
+        "endColumn": 35,
+        "lineCount": 1
+      }
+    ],
+    "tests/background/test_backfill_tactics_job.py": [
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 11,
+        "endColumn": 53,
+        "lineCount": 1
+      }
+    ],
+    "tests/background/test_game_sync_per_profile.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 15,
+        "endColumn": 60,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 30,
+        "lineCount": 1
+      }
+    ],
+    "tests/background/test_scheduler_profiles.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 26,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 9,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 9,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 9,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 9,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 9,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 9,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 9,
+        "lineCount": 3
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 33,
+        "endColumn": 51,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 84,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 65,
+        "endColumn": 83,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 84,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 65,
+        "endColumn": 83,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 84,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 65,
+        "endColumn": 83,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 84,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 65,
+        "endColumn": 83,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 84,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 65,
+        "endColumn": 83,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-argument",
+        "startColumn": 14,
+        "endColumn": 84,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 65,
+        "endColumn": 83,
+        "lineCount": 1
+      }
+    ],
+    "tests/conftest.py": [
+      {
+        "rule": "missing-attribute",
+        "startColumn": 12,
+        "endColumn": 25,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 30,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 4,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 4,
+        "endColumn": 32,
+        "lineCount": 1
+      }
+    ],
+    "tests/fetchers/test_modes.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 41,
+        "endColumn": 65,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 41,
+        "endColumn": 65,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 41,
+        "endColumn": 65,
+        "lineCount": 1
+      }
+    ],
+    "tests/helpers/auth.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 8,
+        "endColumn": 23,
+        "lineCount": 1
+      }
+    ],
+    "tests/helpers/observability.py": [
+      {
+        "rule": "deprecated",
+        "startColumn": 5,
+        "endColumn": 19,
+        "lineCount": 1
+      }
+    ],
+    "tests/profiles/test_profile_api.py": [
+      {
+        "rule": "missing-attribute",
+        "startColumn": 14,
+        "endColumn": 27,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_analysis_repository.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 30,
+        "endColumn": 40,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 30,
+        "endColumn": 40,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 15,
+        "endColumn": 77,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 15,
+        "endColumn": 77,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 15,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 15,
+        "endColumn": 37,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_cache/test_clear_endpoint.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 41,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_cache/test_decorator.py": [
+      {
+        "rule": "invalid-type-form",
+        "startColumn": 14,
+        "endColumn": 22,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_cache/test_structural.py": [
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 19,
+        "endColumn": 33,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_csrf.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 37,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 37,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_eco.py": [
+      {
+        "rule": "invalid-assignment",
+        "startColumn": 12,
+        "endColumn": 20,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_elo_rating_emission.py": [
+      {
+        "rule": "missing-attribute",
+        "startColumn": 30,
+        "endColumn": 43,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-attribute",
+        "startColumn": 30,
+        "endColumn": 43,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_game_repository.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 15,
+        "endColumn": 80,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 15,
+        "endColumn": 81,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 15,
+        "endColumn": 77,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 15,
+        "endColumn": 77,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_import.py": [
+      {
+        "rule": "invalid-generator-return-type",
+        "startColumn": 33,
+        "endColumn": 43,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_integration_analysis.py": [
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 11,
+        "endColumn": 62,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 11,
+        "endColumn": 61,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 19,
+        "endColumn": 44,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_job_recovery.py": [
+      {
+        "rule": "invalid-explicit-return",
+        "startColumn": 11,
+        "endColumn": 66,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 13,
+        "endColumn": 26,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 28,
+        "endColumn": 48,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_job_stop.py": [
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 11,
+        "endColumn": 24,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 11,
+        "endColumn": 31,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 11,
+        "endColumn": 53,
+        "lineCount": 1
+      },
+      {
+        "rule": "not-subscriptable",
+        "startColumn": 11,
+        "endColumn": 53,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_mate_severity.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 39,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 43,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 39,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 32,
+        "endColumn": 39,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_observability_job_instrumentation.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 28,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 16,
+        "endColumn": 32,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_observability_lifecycle.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 36,
+        "endColumn": 39,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_observability_scheduler_instrumentation.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 12,
+        "endColumn": 46,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_pipeline.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 37,
+        "endColumn": 42,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 44,
+        "endColumn": 49,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 44,
+        "endColumn": 49,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_pipeline_steps.py": [
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 15,
+        "endColumn": 61,
+        "lineCount": 1
+      },
+      {
+        "rule": "unsupported-operator",
+        "startColumn": 15,
+        "endColumn": 64,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_puzzle_service.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 25,
+        "endColumn": 35,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_srs_backfill.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 45,
+        "endColumn": 50,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 0,
+        "endColumn": 12,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 0,
+        "endColumn": 24,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_srs_integration.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 15,
+        "endColumn": 24,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_srs_repository.py": [
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 15,
+        "endColumn": 24,
+        "lineCount": 1
+      },
+      {
+        "rule": "missing-union-attribute",
+        "startColumn": 15,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_template_context.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 27,
+        "endColumn": 34,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 27,
+        "endColumn": 34,
+        "lineCount": 1
+      }
+    ],
+    "tests/test_websocket.py": [
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 43,
+        "endColumn": 58,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 39,
+        "endColumn": 52,
+        "lineCount": 1
+      },
+      {
+        "rule": "invalid-argument-type",
+        "startColumn": 60,
+        "endColumn": 65,
+        "lineCount": 1
+      }
+    ]
+  }
+}

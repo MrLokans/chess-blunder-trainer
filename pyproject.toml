@@ -51,6 +51,24 @@ packages = ["blunder_tutor"]
 
 [tool.uv]
 package = true
+# Release cooldown lives here, not only in user config, so CI resolves the same lock.
+exclude-newer = "7 days"
+# ty is pinned exactly and upgraded deliberately, so it skips the cooldown.
+exclude-newer-package = { ty = false }
+
+[tool.ty.src]
+include = ["blunder_tutor", "main.py", "tests", "alembic", "scripts"]
+
+[tool.ty.terminal]
+output-format = "concise"
+
+[tool.ty.analysis]
+# Legacy mypy `type: ignore` comments must not hide ty diagnostics.
+respect-type-ignore-comments = false
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+unused-ignore-comment = "error"
 
 [tool.ruff]
 line-length = 88
@@ -439,4 +457,5 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pytest-randomly>=5.0.0",
     "ruff>=0.16.6",
+    "ty==1.4.0",
 ]

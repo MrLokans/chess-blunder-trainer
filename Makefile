@@ -6,6 +6,8 @@ UV := uv
 UV_SYNC_FLAGS := --frozen
 # Tracked Python sources; untracked scratch files at the repo root stay out of lint.
 PY_PATHS := blunder_tutor main.py tests alembic scripts
+# Known ty diagnostics, shrinking to empty (EPIC-23). Gates new ones only.
+TY_BASELINE := ty-baseline.json
 
 # Common options
 DATA_DIR := data
@@ -34,7 +36,7 @@ FORCE :=
 .PHONY: help install install-dev cli clean
 .PHONY: fetch-lichess fetch-chesscom list show index
 .PHONY: analyze analyze-bulk train-ui
-.PHONY: format lint lint/be lint/be-wps lint/fe lint/hooks check test test/be test/fe typecheck/fe build/fe download-pieces migrate
+.PHONY: lint lint/be lint/be-wps lint/fe lint/hooks check test test/be test/fe typecheck typecheck/be typecheck/be-baseline typecheck/fe typecheck/e2e build/fe download-pieces migrate
 .PHONY: docker/build docker/run docker/stop
 .PHONY: landing
 .PHONY: db/backup db/restore db/rm
@@ -120,6 +122,8 @@ lint: lint/be lint/be-wps lint/fe lint/e2e lint/i18n lint/hooks ## Lint all code
 lint/be: ## Lint and format-check Python with ruff (same rules as the pre-commit hook)
 	$(UV) run ruff check $(PY_PATHS)
 	$(UV) run ruff format --check $(PY_PATHS)
+	@if grep -rnE --include='*.py' 'ty:[[:space:]]*ignore|no_type_check' $(PY_PATHS); then \
+		echo 'Type-check suppressions are not allowed: fix the types instead.'; exit 1; fi
 
 lint/be-wps: ## Lint Python with wemake-python-styleguide
 	$(UV) run flake8 --select=WPS blunder_tutor/ main.py tests/
@@ -137,6 +141,16 @@ lint/i18n: ## Lint i18n locale files + key references (strict by default — mat
 
 lint/hooks: ## Test agent hooks
 	sh scripts/hooks/tests/frontend_guard.test.sh
+
+check: lint typecheck test ## Lint, type-check and test everything (run before finishing a change)
+
+typecheck: typecheck/be typecheck/fe typecheck/e2e ## Type-check all code
+
+typecheck/be: ## Type-check Python with ty against the known-diagnostics baseline
+	$(UV) run ty check --baseline $(TY_BASELINE) $(TY_ARGS)
+
+typecheck/be-baseline: ## Rewrite the ty baseline (after fixes or moved code; CI rejects any growth)
+	$(UV) run ty check --baseline $(TY_BASELINE) --update-baseline --quiet
 
 typecheck/e2e: ## Run TypeScript type checking on E2E tests
 	cd e2e && npm run typecheck
