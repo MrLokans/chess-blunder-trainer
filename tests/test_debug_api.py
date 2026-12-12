@@ -4,7 +4,7 @@ from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 
-from tests.helpers.factories import make_analyzed_move
+from tests.helpers.factories import make_analyzed_move, make_game_metadata
 
 
 def test_debug_endpoint_game_not_found(app: TestClient) -> None:
@@ -19,18 +19,18 @@ async def test_debug_endpoint_returns_text(
 ) -> None:
     await game_repo.insert_games(
         [
-            {
-                "id": "test-game-001",
-                "source": "lichess",
-                "username": "testuser",
-                "white": "testuser",
-                "black": "opponent",
-                "result": "1-0",
-                "date": "2025.01.15",
-                "end_time_utc": "2025-01-15T12:00:00",
-                "time_control": "300+3",
-                "pgn_content": '[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
-            }
+            make_game_metadata(
+                "test-game-001",
+                source="lichess",
+                username="testuser",
+                white="testuser",
+                black="opponent",
+                result="1-0",
+                date="2025.01.15",
+                end_time_utc="2025-01-15T12:00:00",
+                time_control="300+3",
+                pgn_content='[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
+            )
         ]
     )
 

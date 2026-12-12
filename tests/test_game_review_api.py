@@ -4,7 +4,7 @@ from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 
-from tests.helpers.factories import make_analyzed_move
+from tests.helpers.factories import make_analyzed_move, make_game_metadata
 
 
 def test_review_endpoint_game_not_found(app: TestClient) -> None:
@@ -19,18 +19,18 @@ async def test_review_returns_game_info(
 ) -> None:
     await game_repo.insert_games(
         [
-            {
-                "id": "review-test-001",
-                "source": "lichess",
-                "username": "testuser",
-                "white": "testuser",
-                "black": "opponent",
-                "result": "1-0",
-                "date": "2025.01.15",
-                "end_time_utc": "2025-01-15T12:00:00",
-                "time_control": "300+3",
-                "pgn_content": '[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
-            }
+            make_game_metadata(
+                "review-test-001",
+                source="lichess",
+                username="testuser",
+                white="testuser",
+                black="opponent",
+                result="1-0",
+                date="2025.01.15",
+                end_time_utc="2025-01-15T12:00:00",
+                time_control="300+3",
+                pgn_content='[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
+            )
         ]
     )
 
@@ -55,18 +55,18 @@ async def test_review_returns_analyzed_moves_with_labels(
 ) -> None:
     await game_repo.insert_games(
         [
-            {
-                "id": "review-test-002",
-                "source": "lichess",
-                "username": "testuser",
-                "white": "testuser",
-                "black": "opponent",
-                "result": "0-1",
-                "date": "2025.01.15",
-                "end_time_utc": "2025-01-15T12:00:00",
-                "time_control": "180+0",
-                "pgn_content": '[Site "https://lichess.org/xyz"]\n\n1. e4 e5 0-1\n',
-            }
+            make_game_metadata(
+                "review-test-002",
+                source="lichess",
+                username="testuser",
+                white="testuser",
+                black="opponent",
+                result="0-1",
+                date="2025.01.15",
+                end_time_utc="2025-01-15T12:00:00",
+                time_control="180+0",
+                pgn_content='[Site "https://lichess.org/xyz"]\n\n1. e4 e5 0-1\n',
+            )
         ]
     )
 
@@ -135,18 +135,18 @@ async def test_review_includes_game_url(
 ) -> None:
     await game_repo.insert_games(
         [
-            {
-                "id": "review-test-003",
-                "source": "lichess",
-                "username": "testuser",
-                "white": "testuser",
-                "black": "opponent",
-                "result": "1-0",
-                "date": "2025.01.15",
-                "end_time_utc": "2025-01-15T12:00:00",
-                "time_control": "300+3",
-                "pgn_content": '[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
-            }
+            make_game_metadata(
+                "review-test-003",
+                source="lichess",
+                username="testuser",
+                white="testuser",
+                black="opponent",
+                result="1-0",
+                date="2025.01.15",
+                end_time_utc="2025-01-15T12:00:00",
+                time_control="300+3",
+                pgn_content='[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
+            )
         ]
     )
 
@@ -171,18 +171,18 @@ async def test_review_falls_back_to_uci_when_san_missing(
 ) -> None:
     await game_repo.insert_games(
         [
-            {
-                "id": "review-no-san",
-                "source": "lichess",
-                "username": "testuser",
-                "white": "testuser",
-                "black": "opponent",
-                "result": "1-0",
-                "date": "2025.01.15",
-                "end_time_utc": "2025-01-15T12:00:00",
-                "time_control": "300+0",
-                "pgn_content": "1. e4 1-0\n",
-            }
+            make_game_metadata(
+                "review-no-san",
+                source="lichess",
+                username="testuser",
+                white="testuser",
+                black="opponent",
+                result="1-0",
+                date="2025.01.15",
+                end_time_utc="2025-01-15T12:00:00",
+                time_control="300+0",
+                pgn_content="1. e4 1-0\n",
+            )
         ]
     )
     await analysis_repo.write_analysis(

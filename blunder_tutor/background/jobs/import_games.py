@@ -9,6 +9,7 @@ from blunder_tutor.constants import PLATFORM_CHESSCOM, PLATFORM_LICHESS
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
 from blunder_tutor.fetchers import chesscom, lichess
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.repositories.profile_types import Profile
 
 if TYPE_CHECKING:
@@ -23,8 +24,7 @@ _DEFAULT_MAX_GAMES = 1000
 _VALID_SOURCES: frozenset[str] = frozenset((PLATFORM_LICHESS, PLATFORM_CHESSCOM))
 
 # Hoisted to keep annotation depth under WPS234.
-GameRow = dict[str, object]
-FetchResult = tuple[list[GameRow], Any]
+FetchResult = tuple[list[GameMetadata], Any]
 
 
 def _import_result(stored: int, skipped: int) -> dict[str, int]:

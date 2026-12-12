@@ -5,7 +5,7 @@ from __future__ import annotations
 from blunder_tutor.repositories.analysis import AnalysisRepository, AnalyzedMove
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.utils.time_control import GAME_TYPE_FROM_STRING
-from tests.helpers.factories import make_analyzed_move
+from tests.helpers.factories import make_analyzed_move, make_game_metadata
 
 
 def _blunder_move(
@@ -184,18 +184,18 @@ class TestFetchBlundersWithTactics:
     async def _seed(self, analysis_repo, game_repo):
         await game_repo.insert_games(
             [
-                {
-                    "id": "g1",
-                    "source": "lichess",
-                    "username": "testuser",
-                    "white": "testuser",
-                    "black": "opponent",
-                    "result": "1-0",
-                    "date": "2024.01.10",
-                    "end_time_utc": "2024-01-10T12:00:00",
-                    "time_control": "300+0",
-                    "pgn_content": '[Event "Test"]\n1. e4 e5 1-0',
-                }
+                make_game_metadata(
+                    "g1",
+                    source="lichess",
+                    username="testuser",
+                    white="testuser",
+                    black="opponent",
+                    result="1-0",
+                    date="2024.01.10",
+                    end_time_utc="2024-01-10T12:00:00",
+                    time_control="300+0",
+                    pgn_content='[Event "Test"]\n1. e4 e5 1-0',
+                )
             ]
         )
         await _write_game(

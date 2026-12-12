@@ -114,8 +114,8 @@ class TestLichessFetch:
 
         assert len(games) == 2
         assert len(seen_ids) == 2
-        assert games[0]["source"] == "lichess"
-        assert games[0]["username"] == "testuser"
+        assert games[0].source == "lichess"
+        assert games[0].username == "testuser"
 
     async def test_fetch_respects_max_games(self, monkeypatch: pytest.MonkeyPatch):
         pgn_response = SAMPLE_PGN_1 + "\n" + SAMPLE_PGN_2 + "\n" + SAMPLE_PGN_3
@@ -223,8 +223,8 @@ class TestChesscomFetch:
 
         assert len(games) == 2
         assert len(seen_ids) == 2
-        assert games[0]["source"] == "chesscom"
-        assert games[0]["username"] == "testuser"
+        assert games[0].source == "chesscom"
+        assert games[0].username == "testuser"
 
     async def test_fetch_multiple_archives(self, monkeypatch: pytest.MonkeyPatch):
         archives_response = {
@@ -438,7 +438,7 @@ class TestChesscomFetch:
 
         assert len(games) == 1
         # Should get the newest game (2024.01.15), not the oldest
-        assert games[0]["date"] == "2024.01.15"
+        assert games[0].date == "2024.01.15"
 
 
 class TestProgressCallbackBehavior:

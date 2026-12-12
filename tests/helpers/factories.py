@@ -10,6 +10,7 @@ import chess.pgn
 
 from blunder_tutor.events.event_types import Event, EventType
 from blunder_tutor.repositories.analysis import AnalyzedMove, MoveAnalysis
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.utils.time import now_iso
 
 
@@ -95,6 +96,33 @@ def make_analyzed_move(  # noqa: WPS211 — mirrors the analysis_moves row.
         game_phase=game_phase,
         tactical_pattern=tactical_pattern,
         tactical_reason=tactical_reason,
+    )
+
+
+def make_game_metadata(  # noqa: WPS211 — mirrors the game_index_cache row.
+    id: str = "game1",  # noqa: A002, WPS125 — matches the GameMetadata field.
+    *,
+    source: str = "lichess",
+    username: str = "testuser",
+    white: str | None = "testuser",
+    black: str | None = "opponent",
+    result: str | None = "1-0",
+    date: str | None = "2024.01.10",
+    end_time_utc: str | None = "2024-01-10T12:00:00+00:00",
+    time_control: str | None = "180+0",
+    pgn_content: str = '[Event "Test"]\n1. e4 e5 1-0',
+) -> GameMetadata:
+    return GameMetadata(
+        id=id,
+        source=source,
+        username=username,
+        pgn_content=pgn_content,
+        white=white,
+        black=black,
+        result=result,
+        date=date,
+        end_time_utc=end_time_utc,
+        time_control=time_control,
     )
 
 

@@ -1,16 +1,15 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from datetime import datetime
 
 import chess.pgn
 
 from blunder_tutor.repositories.base import BaseDbRepository
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.utils.pgn_utils import load_game_from_string
 from blunder_tutor.utils.time import now_iso, parse_dt
 from blunder_tutor.utils.time_control import classify_game_type
-
-GameRow = dict[str, object]
 
 
 class GameRepository(BaseDbRepository):
@@ -32,7 +31,7 @@ class GameRepository(BaseDbRepository):
 
     async def insert_games(
         self,
-        games: list[dict[str, object]],
+        games: Iterable[GameMetadata],
         *,
         profile_id: int | None = None,
     ) -> int:
@@ -43,8 +42,7 @@ class GameRepository(BaseDbRepository):
 
         async with self.write_transaction() as conn:
             for game in games:
-                time_control = game.get("time_control")
-                game_type = int(classify_game_type(time_control))
+                game_type = int(classify_game_type(game.time_control))
                 cursor = await conn.execute(
                     """
                     INSERT INTO game_index_cache (
@@ -55,16 +53,16 @@ class GameRepository(BaseDbRepository):
                     ON CONFLICT(game_id) DO NOTHING
                     """,
                     (
-                        game.get("id"),
-                        game.get("source"),
-                        game.get("username"),
-                        game.get("white"),
-                        game.get("black"),
-                        game.get("result"),
-                        game.get("date"),
-                        game.get("end_time_utc"),
-                        time_control,
-                        game.get("pgn_content"),
+                        game.id,
+                        game.source,
+                        game.username,
+                        game.white,
+                        game.black,
+                        game.result,
+                        game.date,
+                        game.end_time_utc,
+                        game.time_control,
+                        game.pgn_content,
                         timestamp,
                         game_type,
                         profile_id,

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from blunder_tutor.auth.fastapi import UserContextDep
 from blunder_tutor.constants import JOB_TYPE_IMPORT_PGN
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.web.dependencies import (
     ConfigDep,
     EventBusDep,
@@ -71,25 +72,25 @@ def _generate_game_id(pgn_text: str) -> str:
     return f"manual-{ts}-{h}"
 
 
-def _build_game_dict(
+def _build_game_metadata(
     game_id: str,
     game: chess.pgn.Game,
     pgn_text: str,
     username: str,
-) -> dict[str, object]:
+) -> GameMetadata:
     headers = game.headers
-    return {
-        "id": game_id,
-        "source": "manual-import",
-        "username": username,
-        "white": headers.get("White", "?"),
-        "black": headers.get("Black", "?"),
-        "result": headers.get("Result", "*"),
-        "date": _normalize_pgn_date(headers.get("Date", "")),
-        "end_time_utc": _normalize_pgn_date(headers.get("Date", "")),
-        "time_control": headers.get("TimeControl", ""),
-        "pgn_content": pgn_text,
-    }
+    return GameMetadata(
+        id=game_id,
+        source="manual-import",
+        username=username,
+        white=headers.get("White", "?"),
+        black=headers.get("Black", "?"),
+        result=headers.get("Result", "*"),
+        date=_normalize_pgn_date(headers.get("Date", "")),
+        end_time_utc=_normalize_pgn_date(headers.get("Date", "")),
+        time_control=headers.get("TimeControl", ""),
+        pgn_content=pgn_text,
+    )
 
 
 @import_router.post("/api/import/pgn", response_model=ImportResponse)
@@ -119,8 +120,9 @@ async def import_pgn(
     if existing:
         return {"success": False, "errors": ["Game already imported"]}
 
-    game_dict = _build_game_dict(game_id, game, payload.pgn.strip(), username)
-    await game_repo.insert_games([game_dict])
+    await game_repo.insert_games(
+        [_build_game_metadata(game_id, game, payload.pgn.strip(), username)]
+    )
 
     job_id = await job_service.create_job(
         job_type=JOB_TYPE_IMPORT_PGN,

@@ -17,10 +17,12 @@ from blunder_tutor.constants import (
 )
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.repositories.job_repository import JobRepository
 from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.services.job_service import JobService
+from tests.helpers.factories import make_game_metadata
 
 
 def _read_game_rows(db: Path) -> list[tuple]:
@@ -31,19 +33,16 @@ def _read_game_rows(db: Path) -> list[tuple]:
         ).fetchall()
 
 
-def _make_game(game_id: str, *, source: str, username: str) -> dict[str, object]:
-    return {
-        "id": game_id,
-        "source": source,
-        "username": username,
-        "white": username,
-        "black": "opponent",
-        "result": "1-0",
-        "date": "2026-04-30",
-        "end_time_utc": "2026-04-30T12:00:00",
-        "time_control": "180+0",
-        "pgn_content": '[Event "Test"]\n1. e4 *',
-    }
+def _make_game(game_id: str, *, source: str, username: str) -> GameMetadata:
+    return make_game_metadata(
+        game_id,
+        source=source,
+        username=username,
+        white=username,
+        date="2026-04-30",
+        end_time_utc="2026-04-30T12:00:00",
+        pgn_content='[Event "Test"]\n1. e4 *',
+    )
 
 
 @pytest.fixture
@@ -56,11 +55,10 @@ async def job_id(job_service: JobService) -> str:
     return await job_service.create_job(JOB_TYPE_IMPORT)
 
 
-GameRow = dict[str, object]
-FetchResult = tuple[list[GameRow], dict]
+FetchResult = tuple[list[GameMetadata], dict]
 
 
-def _stub_fetcher(captured: dict[str, Any], games: list[GameRow]):
+def _stub_fetcher(captured: dict[str, Any], games: list[GameMetadata]):
     """Record the call args + return the supplied games tuple shape."""
 
     async def _fetch(

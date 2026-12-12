@@ -3,12 +3,16 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
+from blunder_tutor.repositories.game_types import GameMetadata
+
+type FetchResult = tuple[list[GameMetadata], set[str]]
+
 
 @dataclass
 class FetchState:
     max_games: int | None
     progress_callback: Callable[[int, int], Awaitable[None]] | None
-    games: list[dict[str, object]] = field(default_factory=list)
+    games: list[GameMetadata] = field(default_factory=list)
     seen_ids: set[str] = field(default_factory=set)
     remaining: int | None = field(init=False)
 

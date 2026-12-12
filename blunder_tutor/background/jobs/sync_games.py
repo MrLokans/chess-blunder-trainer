@@ -16,6 +16,7 @@ from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
 from blunder_tutor.fetchers import chesscom, lichess
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.repositories.profile_types import Profile
 from blunder_tutor.repositories.settings import SettingsRepository
@@ -25,8 +26,7 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_MAX_GAMES = 1000
 
-GameRow = dict[str, object]
-FetchResult = tuple[list[GameRow], Any]
+FetchResult = tuple[list[GameMetadata], Any]
 
 
 def _sync_result(stored: int, skipped: int) -> dict[str, int]:

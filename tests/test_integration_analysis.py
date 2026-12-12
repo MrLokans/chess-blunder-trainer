@@ -29,6 +29,7 @@ from blunder_tutor.repositories.analysis import AnalysisRepository
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.repositories.puzzle_attempt_repository import PuzzleAttemptRepository
 from blunder_tutor.trainer import BlunderFilter, Trainer
+from tests.helpers.factories import make_game_metadata
 
 STOCKFISH_PATHS = [
     os.environ.get("STOCKFISH_BINARY"),
@@ -108,18 +109,18 @@ async def store_test_game(
     """
     await game_repo.insert_games(
         [
-            {
-                "id": game_id,
-                "source": source,
-                "username": "testuser",
-                "white": white,
-                "black": black,
-                "result": "1-0",
-                "date": "2024.01.01",
-                "end_time_utc": None,
-                "time_control": "600",
-                "pgn_content": pgn_text,
-            }
+            make_game_metadata(
+                game_id,
+                source=source,
+                username="testuser",
+                white=white,
+                black=black,
+                result="1-0",
+                date="2024.01.01",
+                end_time_utc=None,
+                time_control="600",
+                pgn_content=pgn_text,
+            )
         ]
     )
 

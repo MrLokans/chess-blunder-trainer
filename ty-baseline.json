@@ -167,28 +167,6 @@
         "startColumn": 35,
         "endColumn": 43,
         "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 23,
-        "endColumn": 31,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/fetchers/filesystem.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 25,
-        "endColumn": 33,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/fetchers/lichess.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 23,
-        "endColumn": 31,
-        "lineCount": 1
       }
     ],
     "blunder_tutor/i18n/manager.py": [
@@ -196,14 +174,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 28,
         "endColumn": 33,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/repositories/game_repository.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 51,
-        "endColumn": 63,
         "lineCount": 1
       }
     ],
@@ -479,27 +449,7 @@
         "lineCount": 1
       }
     ],
-    "scripts/download_benchmark_games.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 19,
-        "endColumn": 31,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 40,
-        "endColumn": 43,
-        "lineCount": 1
-      }
-    ],
     "scripts/profile_bulk_analysis.py": [
-      {
-        "rule": "invalid-parameter-default",
-        "startColumn": 20,
-        "endColumn": 39,
-        "lineCount": 1
-      },
       {
         "rule": "missing-attribute",
         "startColumn": 18,

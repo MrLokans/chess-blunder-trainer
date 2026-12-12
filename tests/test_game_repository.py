@@ -6,24 +6,7 @@ import chess.pgn
 import pytest
 
 from blunder_tutor.repositories.game_repository import GameRepository
-
-SAMPLE_GAME = {
-    "id": "game1",
-    "source": "lichess",
-    "username": "testuser",
-    "white": "testuser",
-    "black": "opponent",
-    "result": "1-0",
-    "date": "2024.01.10",
-    "end_time_utc": "2024-01-10T12:00:00+00:00",
-    "time_control": "180+0",
-    "pgn_content": '[Event "Test"]\n1. e4 e5 1-0',
-}
-
-
-def _game(**overrides: object) -> dict[str, object]:
-    g = {**SAMPLE_GAME, **overrides}
-    return g
+from tests.helpers.factories import make_game_metadata
 
 
 class TestGetLatestGameTime:
@@ -34,8 +17,10 @@ class TestGetLatestGameTime:
     async def test_returns_latest_game_time(self, game_repo: GameRepository):
         await game_repo.insert_games(
             [
-                _game(id="game1", end_time_utc="2024-01-10T12:00:00+00:00"),
-                _game(
+                make_game_metadata(
+                    id="game1", end_time_utc="2024-01-10T12:00:00+00:00"
+                ),
+                make_game_metadata(
                     id="game2",
                     end_time_utc="2024-01-15T14:30:00+00:00",
                     date="2024.01.15",
@@ -49,10 +34,10 @@ class TestGetLatestGameTime:
     async def test_filters_by_source(self, game_repo: GameRepository):
         await game_repo.insert_games(
             [
-                _game(
+                make_game_metadata(
                     id="lg", source="lichess", end_time_utc="2024-01-10T12:00:00+00:00"
                 ),
-                _game(
+                make_game_metadata(
                     id="cg", source="chesscom", end_time_utc="2024-01-20T12:00:00+00:00"
                 ),
             ]
@@ -63,8 +48,8 @@ class TestGetLatestGameTime:
     async def test_filters_by_username(self, game_repo: GameRepository):
         await game_repo.insert_games(
             [
-                _game(id="u1g", username="user1", white="user1"),
-                _game(
+                make_game_metadata(id="u1g", username="user1", white="user1"),
+                make_game_metadata(
                     id="u2g",
                     username="user2",
                     white="user2",
@@ -78,24 +63,28 @@ class TestGetLatestGameTime:
 
 class TestInsertAndListGames:
     async def test_insert_returns_count(self, game_repo: GameRepository):
-        count = await game_repo.insert_games([_game(), _game(id="game2")])
+        count = await game_repo.insert_games(
+            [make_game_metadata(), make_game_metadata(id="game2")]
+        )
         assert count == 2
 
     async def test_duplicate_insert_ignored(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game()])
-        count = await game_repo.insert_games([_game()])
+        await game_repo.insert_games([make_game_metadata()])
+        count = await game_repo.insert_games([make_game_metadata()])
         assert count == 0
 
     async def test_list_games_returns_all(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game(id="g1"), _game(id="g2")])
+        await game_repo.insert_games(
+            [make_game_metadata(id="g1"), make_game_metadata(id="g2")]
+        )
         games = [g async for g in game_repo.list_games()]
         assert len(games) == 2
 
     async def test_list_games_source_filter(self, game_repo: GameRepository):
         await game_repo.insert_games(
             [
-                _game(id="g1", source="lichess"),
-                _game(id="g2", source="chesscom"),
+                make_game_metadata(id="g1", source="lichess"),
+                make_game_metadata(id="g2", source="chesscom"),
             ]
         )
         games = [g async for g in game_repo.list_games(source="lichess")]
@@ -105,8 +94,8 @@ class TestInsertAndListGames:
     async def test_list_games_username_filter(self, game_repo: GameRepository):
         await game_repo.insert_games(
             [
-                _game(id="g1", username="alice"),
-                _game(id="g2", username="bob"),
+                make_game_metadata(id="g1", username="alice"),
+                make_game_metadata(id="g2", username="bob"),
             ]
         )
         games = [g async for g in game_repo.list_games(username="alice")]
@@ -114,7 +103,7 @@ class TestInsertAndListGames:
         assert games[0]["username"] == "alice"
 
     async def test_list_games_limit(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game(id=f"g{i}") for i in range(5)])
+        await game_repo.insert_games([make_game_metadata(id=f"g{i}") for i in range(5)])
         games = [g async for g in game_repo.list_games(limit=2)]
         assert len(games) == 2
 
@@ -122,7 +111,7 @@ class TestInsertAndListGames:
 class TestGetAllGameSideMap:
     async def test_white_player(self, game_repo: GameRepository):
         await game_repo.insert_games(
-            [_game(id="g1", username="testuser", white="testuser")]
+            [make_game_metadata(id="g1", username="testuser", white="testuser")]
         )
         result = await game_repo.get_all_game_side_map()
         assert result["g1"] == 0
@@ -130,42 +119,44 @@ class TestGetAllGameSideMap:
     async def test_black_player(self, game_repo: GameRepository):
         await game_repo.insert_games(
             [
-                _game(id="g1", username="testuser", white="opponent", black="testuser"),
+                make_game_metadata(
+                    id="g1", username="testuser", white="opponent", black="testuser"
+                ),
             ]
         )
         result = await game_repo.get_all_game_side_map()
         assert result["g1"] == 1
 
     async def test_no_username_skipped(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game(id="g1", username="")])
+        await game_repo.insert_games([make_game_metadata(id="g1", username="")])
         result = await game_repo.get_all_game_side_map()
         assert "g1" not in result
 
 
 class TestGetPgnContentAndLoadGame:
     async def test_get_pgn_content(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game(id="g1")])
+        await game_repo.insert_games([make_game_metadata(id="g1")])
         pgn = await game_repo.get_pgn_content("g1")
-        assert pgn == SAMPLE_GAME["pgn_content"]
+        assert pgn == make_game_metadata().pgn_content
 
     async def test_get_pgn_content_not_found(self, game_repo: GameRepository):
         with pytest.raises(FileNotFoundError):
             await game_repo.get_pgn_content("nonexistent")
 
     async def test_load_game(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game(id="g1")])
+        await game_repo.insert_games([make_game_metadata(id="g1")])
         game = await game_repo.load_game("g1")
         assert isinstance(game, chess.pgn.Game)
 
 
 class TestGetGame:
     async def test_found(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game(id="g1")])
+        await game_repo.insert_games([make_game_metadata(id="g1")])
         result = await game_repo.get_game("g1")
         assert result is not None
         assert result["id"] == "g1"
         assert result["white"] == "testuser"
-        assert result["pgn_content"] == SAMPLE_GAME["pgn_content"]
+        assert result["pgn_content"] == make_game_metadata().pgn_content
 
     async def test_not_found(self, game_repo: GameRepository):
         result = await game_repo.get_game("nonexistent")
@@ -174,7 +165,7 @@ class TestGetGame:
 
 class TestMarkGameAnalyzedAndUnanalyzed:
     async def test_mark_analyzed(self, game_repo: GameRepository):
-        await game_repo.insert_games([_game(id="g1")])
+        await game_repo.insert_games([make_game_metadata(id="g1")])
         unanalyzed = await game_repo.list_unanalyzed_game_ids()
         assert "g1" in unanalyzed
 
@@ -185,8 +176,8 @@ class TestMarkGameAnalyzedAndUnanalyzed:
     async def test_list_unanalyzed_filters(self, game_repo: GameRepository):
         await game_repo.insert_games(
             [
-                _game(id="g1", source="lichess", username="alice"),
-                _game(id="g2", source="chesscom", username="bob"),
+                make_game_metadata(id="g1", source="lichess", username="alice"),
+                make_game_metadata(id="g2", source="chesscom", username="bob"),
             ]
         )
         ids = await game_repo.list_unanalyzed_game_ids(source="lichess")

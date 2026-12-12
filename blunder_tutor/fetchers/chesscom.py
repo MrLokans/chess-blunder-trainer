@@ -10,7 +10,7 @@ from tqdm import tqdm
 
 from blunder_tutor.fetchers import USER_AGENT, ExistenceCheck, RateLimitError
 from blunder_tutor.fetchers._modes import chesscom_to_canonical
-from blunder_tutor.fetchers._state import FetchState
+from blunder_tutor.fetchers._state import FetchResult, FetchState
 from blunder_tutor.fetchers.resilience import RetryableHTTPError, fetch_with_retry
 from blunder_tutor.repositories.profile_types import ProfileStatSnapshot
 from blunder_tutor.utils.pgn_utils import (
@@ -24,8 +24,6 @@ CHESSCOM_USER_URL = f"{CHESSCOM_BASE_URL}/pub/player/{{username}}"
 CHESSCOM_STATS_URL = f"{CHESSCOM_BASE_URL}/pub/player/{{username}}/stats"
 _USER_AGENT_HEADER_KEY = "User-Agent"
 ARCHIVE_URL_PATTERN = re.compile(r"/games/(\d{4})/(\d{2})$")
-
-type _FetchResult = tuple[list[dict[str, object]], set[str]]
 
 
 def _parse_archive_month(archive_url: str) -> tuple[int, int] | None:
@@ -57,7 +55,7 @@ async def fetch(
     max_games: int | None = None,
     since: datetime | None = None,
     progress_callback: Callable[[int, int], Awaitable[None]] | None = None,
-) -> _FetchResult:
+) -> FetchResult:
     state = FetchState(max_games=max_games, progress_callback=progress_callback)
     since_ts = int(since.timestamp()) if since is not None else None
 
