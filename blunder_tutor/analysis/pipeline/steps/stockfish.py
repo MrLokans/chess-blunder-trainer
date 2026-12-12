@@ -135,7 +135,7 @@ async def _analyze_game(
     game_id: str,
     engine: chess.engine.UciProtocol,
     limit: chess.engine.Limit,
-    info_flags: int,
+    info_flags: chess.engine.Info,
 ) -> tuple[MoveEval, ...]:
     walk = _collect_positions(game)
     infos: list[chess.engine.InfoDict | None] = []

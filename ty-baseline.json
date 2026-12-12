@@ -1,14 +1,6 @@
 {
   "version": 0,
   "files": {
-    "blunder_tutor/analysis/pipeline/steps/stockfish.py": [
-      {
-        "rule": "no-matching-overload",
-        "startColumn": 22,
-        "endColumn": 79,
-        "lineCount": 1
-      }
-    ],
     "scripts/profile_bulk_analysis.py": [
       {
         "rule": "missing-attribute",
