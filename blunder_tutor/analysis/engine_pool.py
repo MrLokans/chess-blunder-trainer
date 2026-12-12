@@ -22,9 +22,35 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 type EngineTask[ResultT] = Callable[[chess.engine.UciProtocol], Awaitable[ResultT]]
 
+_QUIT_TIMEOUT_S = 5.0
+
 
 def _is_alive(engine: chess.engine.UciProtocol) -> bool:
-    return not engine.returncode.done()
+    # A closed transport counts as dead: python-chess never resolves `returncode`
+    # for an engine killed mid-analysis (its `connection_lost` raises first).
+    transport = engine.transport
+    return (
+        transport is not None
+        and not transport.is_closing()
+        and not engine.returncode.done()
+    )
+
+
+def _close(engine: chess.engine.UciProtocol) -> None:
+    # Kills the process if it is still running; a no-op once closed.
+    if engine.transport is not None:
+        engine.transport.close()
+
+
+async def _quit(engine: chess.engine.UciProtocol) -> None:
+    try:
+        if _is_alive(engine):
+            async with asyncio.timeout(_QUIT_TIMEOUT_S):
+                await engine.quit()
+    except Exception:
+        logger.debug("Engine quit error during shutdown", exc_info=True)
+    finally:
+        _close(engine)
 
 
 _SENTINEL = object()
@@ -108,12 +134,7 @@ class EnginePool:
             await asyncio.gather(*self._workers, return_exceptions=True)
         self._workers.clear()
 
-        for engine in self._engines:
-            try:
-                if _is_alive(engine):
-                    await engine.quit()
-            except Exception:
-                logger.debug("Engine quit error during shutdown", exc_info=True)
+        await asyncio.gather(*(_quit(engine) for engine in self._engines))
         self._engines.clear()
         logger.info("Engine pool shut down")
 
@@ -139,16 +160,6 @@ class EnginePool:
         logger.warning("Dead engine detected, spawning replacement")
         if engine in self._engines:
             self._engines.remove(engine)
-        return await self._spawn_engine()
-
-    async def _kill_and_respawn(
-        self, engine: chess.engine.UciProtocol
-    ) -> chess.engine.UciProtocol:
-        if engine in self._engines:
-            self._engines.remove(engine)
-        # A hung engine won't answer `quit`; closing the transport kills the process.
-        if engine.transport is not None:
-            engine.transport.close()
         return await self._spawn_engine()
 
     async def _worker(self, engine: chess.engine.UciProtocol) -> None:
@@ -202,7 +213,9 @@ class EnginePool:
         except TimeoutError:
             outcome = "timeout"
             logger.error("Task timed out after %ss, killing engine", self._task_timeout)
-            engine = await self._kill_and_respawn(engine)
+            # A hung engine won't answer `quit`. The next task's `_ensure_alive`
+            # spawns the replacement, so a failed spawn fails that task, not the worker.
+            _close(engine)
             if not future.done():
                 future.set_exception(
                     TimeoutError(f"Engine task timed out after {self._task_timeout}s")

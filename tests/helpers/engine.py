@@ -36,7 +36,12 @@ def make_pool_engine() -> MagicMock:
     # Autospecced so calling a method the real protocol lacks fails the test
     # instead of passing silently (it once hid a non-existent `engine.kill()`).
     engine = create_autospec(chess.engine.UciProtocol, instance=True)
-    engine.transport = create_autospec(asyncio.SubprocessTransport, instance=True)
+    transport = create_autospec(asyncio.SubprocessTransport, instance=True)
+    transport.is_closing.return_value = False
+    transport.close.side_effect = lambda: setattr(
+        transport.is_closing, "return_value", True
+    )
+    engine.transport = transport
     engine.options = {
         "Threads": MagicMock(default=1, min=1, max=512),
         "Hash": MagicMock(default=16, min=1, max=33554432),
