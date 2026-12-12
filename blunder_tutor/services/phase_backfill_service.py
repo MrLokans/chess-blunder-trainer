@@ -31,12 +31,9 @@ class PhaseBackfillService:
             return 0
 
         updates: list[tuple[int, str, int]] = []
-        for move_data in moves:
-            ply = move_data["ply"]
-            move_number = move_data["move_number"]
-            board = board_before_ply(game, ply)
-            phase = classify_phase(board, move_number)
-            updates.append((phase, game_id, ply))
+        for move in moves:
+            phase = classify_phase(board_before_ply(game, move.ply), move.move_number)
+            updates.append((phase, game_id, move.ply))
 
         if updates:
             await self.analysis_repo.update_moves_phases_batch(updates)

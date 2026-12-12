@@ -9,6 +9,7 @@ from blunder_tutor.constants import PLATFORM_CHESSCOM, PLATFORM_LICHESS
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
 from blunder_tutor.fetchers import chesscom, lichess
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.repositories.profile_types import Profile
 
 if TYPE_CHECKING:
@@ -23,8 +24,7 @@ _DEFAULT_MAX_GAMES = 1000
 _VALID_SOURCES: frozenset[str] = frozenset((PLATFORM_LICHESS, PLATFORM_CHESSCOM))
 
 # Hoisted to keep annotation depth under WPS234.
-GameRow = dict[str, object]
-FetchResult = tuple[list[GameRow], Any]
+FetchResult = tuple[list[GameMetadata], Any]
 
 
 def _import_result(stored: int, skipped: int) -> dict[str, int]:
@@ -68,7 +68,7 @@ class ImportGamesJob(BaseJob):
         self.user_id = user_id
         self.event_bus = event_bus
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         profile_id = kwargs.get("profile_id")
         if profile_id is not None:
             return await self._execute_for_profile(job_id, int(profile_id))
@@ -82,7 +82,7 @@ class ImportGamesJob(BaseJob):
 
     async def _execute_for_profile(
         self, job_id: str, profile_id: int
-    ) -> dict[str, Any]:
+    ) -> dict[str, int] | None:
         profile = await self.profile_repo.get(profile_id)
         if profile is None:
             logger.warning(f"import {job_id}: profile {profile_id} not found, skipping")
@@ -102,9 +102,10 @@ class ImportGamesJob(BaseJob):
                 profile_id=profile.id,
             ),
         )
-        await self._trigger_auto_analysis(
-            profile.platform, profile.username, int(result["stored"])
-        )
+        if result is not None:
+            await self._trigger_auto_analysis(
+                profile.platform, profile.username, result["stored"]
+            )
         return result
 
     # Legacy username-pair entry point (via /api/import/start). Delete this, the
@@ -112,7 +113,7 @@ class ImportGamesJob(BaseJob):
     # TREK-113. Rows get profile_id=NULL; the cleanup migration backfills them.
     async def _execute_legacy(
         self, job_id: str, kwargs: dict[str, Any]
-    ) -> dict[str, Any]:
+    ) -> dict[str, int] | None:
         source, username = _required_source_and_username(kwargs)
         max_games = await self._resolve_max_games(kwargs.get("max_games"))
 
@@ -121,12 +122,13 @@ class ImportGamesJob(BaseJob):
             max_games,
             lambda progress: self._import(source, username, max_games, progress),
         )
-        await self._trigger_auto_analysis(source, username, int(result["stored"]))
+        if result is not None:
+            await self._trigger_auto_analysis(source, username, result["stored"])
         return result
 
-    async def _resolve_max_games(self, override: object) -> int:
+    async def _resolve_max_games(self, override: int | None) -> int:
         if override is not None:
-            return int(override)
+            return override
         max_games_str = await self.settings_repo.read_setting("sync_max_games")
         return int(max_games_str) if max_games_str else _DEFAULT_MAX_GAMES
 
@@ -144,7 +146,7 @@ class ImportGamesJob(BaseJob):
         progress: ProgressCallback,
         *,
         profile_id: int | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, int]:
         async def fetcher_progress(current: int, _total: int) -> None:  # noqa: WPS430 — fetcher API expects (current, total); we forward current to our progress(int) shape.
             await progress(current)
 

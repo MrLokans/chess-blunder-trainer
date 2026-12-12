@@ -4,6 +4,8 @@ from fastapi.responses import HTMLResponse
 from blunder_tutor.features import FEATURE_GROUPS, FEATURE_LABELS
 from blunder_tutor.web.template_context import LOCALE_DISPLAY_NAMES
 
+ui_router = APIRouter()
+
 
 def _page(
     request: Request, template: str, title: str | None = None, **extra
@@ -14,18 +16,22 @@ def _page(
     return request.app.state.templates.TemplateResponse(request, template, context)
 
 
+@ui_router.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
     return _page(request, "trainer.html", "Blunder Trainer")
 
 
+@ui_router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request) -> HTMLResponse:
     return _page(request, "dashboard.html", "Dashboard")
 
 
+@ui_router.get("/management", response_class=HTMLResponse)
 async def management(request: Request) -> HTMLResponse:
     return _page(request, "management.html", "Management")
 
 
+@ui_router.get("/settings", response_class=HTMLResponse)
 async def settings(request: Request) -> HTMLResponse:
     feature_groups_tuples = [
         (group_label, [(f.value, FEATURE_LABELS[f]) for f in group_features])
@@ -65,49 +71,26 @@ async def settings(request: Request) -> HTMLResponse:
     )
 
 
+@ui_router.get("/traps", response_class=HTMLResponse)
 async def traps_page(request: Request) -> HTMLResponse:
     return _page(request, "traps.html", "Traps & Attacks")
 
 
+@ui_router.get("/import", response_class=HTMLResponse)
 async def import_page(request: Request) -> HTMLResponse:
     return _page(request, "import.html", "Import PGN")
 
 
+@ui_router.get("/game/{game_id}", response_class=HTMLResponse)
 async def game_review_page(request: Request, game_id: str) -> HTMLResponse:
     return _page(request, "game_review.html", "Game Review", game_id=game_id)
 
 
+@ui_router.get("/starred", response_class=HTMLResponse)
 async def starred_page(request: Request) -> HTMLResponse:
     return _page(request, "starred.html", "Starred Puzzles")
 
 
+@ui_router.get("/profiles", response_class=HTMLResponse)
 async def profiles_page(request: Request) -> HTMLResponse:
     return _page(request, "profiles.html", "Profiles")
-
-
-_GET = frozenset(("GET",))
-
-ui_router = APIRouter()
-ui_router.add_api_route("/", home, response_class=HTMLResponse, methods=_GET)
-ui_router.add_api_route(
-    "/dashboard", dashboard, response_class=HTMLResponse, methods=_GET
-)
-ui_router.add_api_route(
-    "/management", management, response_class=HTMLResponse, methods=_GET
-)
-ui_router.add_api_route("/traps", traps_page, response_class=HTMLResponse, methods=_GET)
-ui_router.add_api_route(
-    "/import", import_page, response_class=HTMLResponse, methods=_GET
-)
-ui_router.add_api_route(
-    "/starred", starred_page, response_class=HTMLResponse, methods=_GET
-)
-ui_router.add_api_route(
-    "/game/{game_id}", game_review_page, response_class=HTMLResponse, methods=_GET
-)
-ui_router.add_api_route(
-    "/settings", settings, response_class=HTMLResponse, methods=_GET
-)
-ui_router.add_api_route(
-    "/profiles", profiles_page, response_class=HTMLResponse, methods=_GET
-)

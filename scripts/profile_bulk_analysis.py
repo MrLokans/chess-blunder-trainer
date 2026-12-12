@@ -49,6 +49,7 @@ from blunder_tutor.fetchers.filesystem import load_from_directory
 from blunder_tutor.migrations import run_migrations
 from blunder_tutor.repositories.analysis import AnalysisRepository
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.web.config import get_engine_path
 
 logging.basicConfig(
@@ -232,7 +233,7 @@ class Profiler:
 
 
 async def _run_single_benchmark(
-    game_records: list[dict[str, object]],
+    game_records: list[GameMetadata],
     db_path: Path,
     engine_path: str,
     depth: int,
@@ -247,7 +248,7 @@ async def _run_single_benchmark(
 
     try:
         await game_repo.insert_games(game_records)
-        game_ids = [g["id"] for g in game_records]
+        game_ids = [g.id for g in game_records]
 
         analyzer = GameAnalyzer(
             analysis_repo=analysis_repo,
@@ -270,6 +271,7 @@ async def _run_single_benchmark(
         profiler.wall_start()
 
         try:
+            batch = []
             for game_id in game_ids:
 
                 async def process_game(
@@ -292,9 +294,9 @@ async def _run_single_benchmark(
                             async with lock:
                                 results["failed"] += 1
 
-                coordinator.submit(process_game)
+                batch.append(process_game)
 
-            await coordinator.drain()
+            await coordinator.run_all(batch)
         finally:
             await coordinator.shutdown()
 

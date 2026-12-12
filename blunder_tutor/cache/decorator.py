@@ -6,7 +6,7 @@ import hashlib
 import json
 import logging
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, Protocol
 
 from fastapi import Request
 from pydantic import BaseModel
@@ -19,6 +19,19 @@ logger = logging.getLogger(__name__)
 @dataclasses.dataclass(slots=True)
 class _CacheWrapper:
     value: Any
+
+
+class _NamedAsyncCallable[**Params, Result](Protocol):
+    __qualname__: str
+
+    def __call__(
+        self, *args: Params.args, **kwargs: Params.kwargs
+    ) -> Awaitable[Result]: ...
+
+
+type _CacheDecorator[**Params, Result] = Callable[
+    [_NamedAsyncCallable[Params, Result]], Callable[Params, Awaitable[Result]]
+]
 
 
 # sha256 truncated to 128 bits: collisions are practically impossible and keys stay
@@ -51,7 +64,7 @@ def _serialize_param(value: Any) -> str:
 
 
 def _build_cache_key(
-    func: Callable,
+    func: _NamedAsyncCallable[..., object],
     version: int,
     scope: str,
     key_params: list[str],
@@ -81,7 +94,9 @@ def _resolve_request(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Request |
 
 
 def _resolve_request_scope(
-    func: Callable, args: tuple[Any, ...], kwargs: dict[str, Any]
+    func: _NamedAsyncCallable[..., object],
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
 ) -> tuple[Request, str]:
     """Fail closed: a `@cached` route without `request.state.user_scope` is a
     misconfiguration, and raising beats serving a guessed bucket that could leak across
@@ -117,16 +132,18 @@ async def _get_or_compute(
     return result
 
 
-def cached(
+def cached[**Params, Result](
     *,
     tag: str,
     ttl: int | None = None,
     version: int = 1,
     key_params: list[str],
-) -> Callable:
-    def decorator(func: Callable) -> Callable:
+) -> _CacheDecorator[Params, Result]:
+    def decorator(
+        func: _NamedAsyncCallable[Params, Result],
+    ) -> Callable[Params, Awaitable[Result]]:
         @functools.wraps(func)
-        async def wrapper(*args: Any, **kwargs: Any) -> Any:
+        async def wrapper(*args: Params.args, **kwargs: Params.kwargs) -> Result:
             request, scope = _resolve_request_scope(func, args, kwargs)
             app_state = request.app.state
             backend: CacheBackend = app_state.cache

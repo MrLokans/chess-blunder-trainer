@@ -29,6 +29,7 @@ from blunder_tutor.repositories.analysis import AnalysisRepository
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.repositories.puzzle_attempt_repository import PuzzleAttemptRepository
 from blunder_tutor.trainer import BlunderFilter, Trainer
+from tests.helpers.factories import make_game_metadata
 
 STOCKFISH_PATHS = [
     os.environ.get("STOCKFISH_BINARY"),
@@ -108,18 +109,18 @@ async def store_test_game(
     """
     await game_repo.insert_games(
         [
-            {
-                "id": game_id,
-                "source": source,
-                "username": "testuser",
-                "white": white,
-                "black": black,
-                "result": "1-0",
-                "date": "2024.01.01",
-                "end_time_utc": None,
-                "time_control": "600",
-                "pgn_content": pgn_text,
-            }
+            make_game_metadata(
+                game_id,
+                source=source,
+                username="testuser",
+                white=white,
+                black=black,
+                result="1-0",
+                date="2024.01.01",
+                end_time_utc=None,
+                time_control="600",
+                pgn_content=pgn_text,
+            )
         ]
     )
 
@@ -236,9 +237,9 @@ class TestPipelineIntegration:
 
         # Each move should have evaluation data
         for move in moves:
-            assert move["eval_before"] is not None
-            assert move["eval_after"] is not None
-            assert move["san"] is not None
+            assert move.eval_before is not None
+            assert move.eval_after is not None
+            assert move.san is not None
 
 
 @pytest.mark.integration
@@ -477,7 +478,7 @@ class TestTrainingPipelineIntegration:
         blunders = [
             move
             for move in await analysis_repo.fetch_moves(game_id)
-            if move["classification"] == CLASSIFICATION_BLUNDER
+            if move.classification == CLASSIFICATION_BLUNDER
         ]
         assert len(blunders) > 0, "Should detect at least one blunder"
 
@@ -572,14 +573,12 @@ class TestMoveQualityClassification:
         moves = await analysis_repo.fetch_moves(game_id)
 
         # Find the queen blunder move (2...Qh4)
-        blunder_moves = [
-            m for m in moves if m.get("classification") == CLASSIFICATION_BLUNDER
-        ]
+        blunder_moves = [m for m in moves if m.classification == CLASSIFICATION_BLUNDER]
         assert len(blunder_moves) > 0, "Should have at least one blunder"
 
         # The blunder should have significant cp_loss
         for blunder in blunder_moves:
-            assert blunder["cp_loss"] >= 200
+            assert blunder.cp_loss >= 200
 
     async def test_quality_thresholds(
         self,
@@ -603,7 +602,7 @@ class TestMoveQualityClassification:
         valid_classifications = {0, 1, 2, 3}
 
         for move in moves:
-            classification = move.get("classification")
+            classification = move.classification
             assert classification in valid_classifications, (
                 f"Invalid classification: {classification}"
             )
@@ -646,7 +645,7 @@ class TestGamePhaseDetection:
         # Check that phases are assigned
         phases_found = set()
         for move in moves:
-            phase = move.get("game_phase")
+            phase = move.game_phase
             if phase is not None:
                 phases_found.add(phase)
 

@@ -14,7 +14,7 @@ async def insert_test_game(
     black: str,
     result: str = "1-0",
     time_control: str = "300+0",
-    end_time_utc: str = "2025-01-15T10:00:00Z",
+    end_time_utc: str | None = "2025-01-15T10:00:00Z",
     eco_code: str | None = None,
     eco_name: str | None = None,
 ) -> None:

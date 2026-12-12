@@ -29,6 +29,13 @@ A suppressed diagnostic is a type-design problem left in place. Fix the types in
 ## Patterns
 
 - **Database rows**: map `aiosqlite.Row` to a dataclass at the repository boundary and return that, not the row or `dict[str, object]`. `Row.__getitem__` is untyped, so passing rows on hides every downstream error. Example: `_row_to_profile` in `repositories/profile.py` with its dataclasses in `repositories/profile_types.py`.
+  - Since `Row` reads are `Any`, ty reaching zero proves nothing here. The real finish line: `row[...]` appears only in `_row_to_*`/`_rows_to_*` mappers or fetch helpers, no other helper takes a `Row`, and no internal value is typed `dict[str, object]`.
+  - Take each field's nullability from the schema and the SQL, not from what quiets ty: `AVG`/`SUM` over no rows, `LEFT JOIN` aggregates and `CASE` without `ELSE` are all nullable.
+  - When several queries share a shape, alias the varying column to one name (`AS bucket_id`) so a single row type fits them all. Example: `_BucketRow` in `repositories/stats_repository.py`.
+- **API results**: a repository returns frozen dataclasses, never `dict[str, object]`. When a route's response has the same shape, that dataclass is the route's `response_model` too: FastAPI accepts stdlib dataclasses, so there is no pydantic twin to keep in sync. When the route adds or computes fields, the web layer keeps its own model and builds it with an explicit constructor. Examples: `repositories/stats_types.py` and the routes in `web/api/stats.py`.
+  - Use tuples for collections, so cached results can't be mutated.
+  - FastAPI does not re-validate a returned instance of the response dataclass, so its field types are the only check on the JSON contract: take nullability from the schema and the SQL (e.g. `DATE()` returns NULL for an unparseable value).
+  - Field descriptions for OpenAPI go in attribute docstrings, with `__pydantic_config__ = ConfigDict(use_attribute_docstrings=True)` (a shared module constant is fine) in the class.
 - **Read-only dict parameters**: annotate as `Mapping[str, ...]`, not `dict`, so callers can pass any mapping.
 - **Protocols over concrete classes**: when a function needs a few methods, type it with the protocol the DI container provides (e.g. `ProfileRepository`), not the SQLite implementation. Tests can then pass fakes that satisfy the protocol.
 - **FastDepends `@inject` functions our code calls directly** (job runners, scheduler dispatch): declare injected parameters as defaults, `repo: GameRepository = Depends(get_game_repository)`. Callers omit them and the type checker accepts the call; the `Annotated[X, Depends(...)]` form makes every call look like it is missing arguments. FastAPI routes keep `Annotated`, since only the framework calls them.

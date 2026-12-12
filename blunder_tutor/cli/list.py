@@ -37,9 +37,9 @@ class ListCommand(CLICommand):
             source=args.source, username=args.username, limit=args.limit
         ):
             print(
-                f"{record.get('id')} | {record.get('source')} | "
-                f"{record.get('white')} vs {record.get('black')} | "
-                f"{record.get('result')} | {record.get('date')}"
+                f"{record.id} | {record.source} | "
+                f"{record.white} vs {record.black} | "
+                f"{record.result} | {record.date}"
             )
             count += 1
         print(f"Listed {count} games.")

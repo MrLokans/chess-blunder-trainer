@@ -41,8 +41,8 @@ async def download(username: str, max_games: int) -> None:
 
     manifest = []
     for game in games:
-        pgn = game["pgn_content"]
-        game_id = game["id"]
+        pgn = game.pgn_content
+        game_id = game.id
         short_id = game_id[:12]
         filename = f"{short_id}.pgn"
 
@@ -51,13 +51,13 @@ async def download(username: str, max_games: int) -> None:
             {
                 "filename": filename,
                 "game_id": game_id,
-                "white": game.get("white"),
-                "black": game.get("black"),
-                "result": game.get("result"),
-                "date": game.get("date"),
-                "time_control": game.get("time_control"),
-                "source": game.get("source"),
-                "username": game.get("username"),
+                "white": game.white,
+                "black": game.black,
+                "result": game.result,
+                "date": game.date,
+                "time_control": game.time_control,
+                "source": game.source,
+                "username": game.username,
             }
         )
 

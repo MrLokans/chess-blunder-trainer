@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from blunder_tutor.analysis.pipeline.context import StepResult
+from blunder_tutor.analysis.pipeline.outputs import (
+    BlunderTactic,
+    EcoOutput,
+    MoveQualityOutput,
+    PhaseOutput,
+    TacticsOutput,
+)
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
+from blunder_tutor.repositories.analysis import AnalyzedMove
 
 if TYPE_CHECKING:
     from blunder_tutor.analysis.pipeline.context import StepContext
@@ -38,30 +47,25 @@ class WriteAnalysisStep(AnalysisStep):
                 error="phase step not completed",
             )
 
-        moves = move_quality_result.data.get("moves", [])
-        phases = {p["ply"]: p["phase"] for p in phase_result.data.get("phases", [])}  # noqa: WPS226 — `ply` is the dict-key projection across phases/tactics/moves; renaming would obscure the join.
+        quality = move_quality_result.output_as(MoveQualityOutput)
+        analyzed_moves = quality.moves if quality else ()
+        phases = phase_result.output_as(PhaseOutput)
+        phase_by_ply = phases.phase_by_ply if phases else frozendict()
+        tactic_by_ply = _tactics_by_ply(ctx.get_step_result("tactics"))
+        moves = [
+            _with_phase_and_tactic(
+                move, phase_by_ply.get(move.ply), tactic_by_ply.get(move.ply)
+            )
+            for move in analyzed_moves
+        ]
 
-        tactics_result = ctx.get_step_result("tactics")
-        tactics_map = {}
-        if tactics_result and tactics_result.success:
-            for t in tactics_result.data.get("tactics", []):
-                tactics_map[t["ply"]] = {
-                    "tactical_pattern": t.get("primary_pattern"),
-                    "tactical_reason": t.get("blunder_reason"),
-                }
-
-        for move in moves:
-            move["game_phase"] = phases.get(move["ply"])
-            tactic = tactics_map.get(move["ply"])
-            if tactic is not None:
-                move["tactical_pattern"] = tactic["tactical_pattern"]
-                move["tactical_reason"] = tactic["tactical_reason"]
-
-        eco_code = None
-        eco_name = None
-        if eco_result and eco_result.success:
-            eco_code = eco_result.data.get("eco_code")
-            eco_name = eco_result.data.get("eco_name")
+        eco = (
+            eco_result.output_as(EcoOutput)
+            if eco_result and eco_result.success
+            else None
+        )
+        eco_code = eco.eco_code if eco else None
+        eco_name = eco.eco_name if eco else None
 
         analyzed_at = datetime.now(UTC).isoformat()
         await ctx.analysis_repo.write_analysis(
@@ -81,8 +85,24 @@ class WriteAnalysisStep(AnalysisStep):
             eco_name=eco_name,
         )
 
-        return StepResult(
-            step_id=self.step_id,
-            success=True,
-            data={"moves_written": len(moves)},
-        )
+        return StepResult(step_id=self.step_id, success=True)
+
+
+def _tactics_by_ply(result: StepResult | None) -> dict[int, BlunderTactic]:
+    if result is None or not result.success:
+        return {}
+    tactics = result.output_as(TacticsOutput)
+    return {tactic.ply: tactic for tactic in tactics.tactics} if tactics else {}
+
+
+def _with_phase_and_tactic(
+    move: AnalyzedMove, phase: int | None, tactic: BlunderTactic | None
+) -> AnalyzedMove:
+    if tactic is None:
+        return dataclasses.replace(move, game_phase=phase)
+    return dataclasses.replace(
+        move,
+        game_phase=phase,
+        tactical_pattern=tactic.pattern,
+        tactical_reason=tactic.reason,
+    )

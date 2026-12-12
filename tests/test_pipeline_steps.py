@@ -7,6 +7,13 @@ import chess.pgn
 import pytest
 
 from blunder_tutor.analysis.pipeline.context import StepContext, StepResult
+from blunder_tutor.analysis.pipeline.outputs import (
+    EcoOutput,
+    MoveQualityOutput,
+    PhaseOutput,
+    StockfishOutput,
+    TacticsOutput,
+)
 from blunder_tutor.analysis.pipeline.steps import get_all_steps
 from blunder_tutor.analysis.pipeline.steps.eco import ECOClassifyStep
 from blunder_tutor.analysis.pipeline.steps.move_quality import MoveQualityStep
@@ -20,6 +27,9 @@ from blunder_tutor.constants import (
     MATE_SCORE_ANALYSIS,
     MATE_THRESHOLD,
 )
+from blunder_tutor.repositories.analysis import AnalyzedMove
+from tests.helpers.factories import make_analyzed_move
+from tests.helpers.pipeline import make_move_eval, quality_moves, stockfish_result
 
 
 def _make_score_mock(*, is_mate: bool, mate: int | None = None) -> MagicMock:
@@ -29,41 +39,6 @@ def _make_score_mock(*, is_mate: bool, mate: int | None = None) -> MagicMock:
     score = MagicMock()
     score.pov.return_value = pov
     return score
-
-
-_BOARD_UNSET = object()
-
-
-def _make_move_eval(
-    *,
-    eval_before: int,
-    eval_after: int,
-    info_before_score: MagicMock | None = None,
-    board: object = _BOARD_UNSET,
-    ply: int = 1,
-    classification: int | None = None,
-) -> dict:
-    if info_before_score is None:
-        info_before_score = _make_score_mock(is_mate=False)
-    move_data = {
-        "ply": ply,
-        "move_number": 1,
-        "player": "white",
-        "uci": "e2e4",
-        "san": "e4",
-        "eval_before": eval_before,
-        "eval_after": eval_after,
-        "info_before": {"score": info_before_score},
-        "best_move_uci": "e2e4",
-        "best_move_san": "e4",
-        "best_line": "e4 e5",
-        "best_move_eval": eval_before,
-    }
-    if board is not _BOARD_UNSET:
-        move_data["board"] = board
-    if classification is not None:
-        move_data["classification"] = classification
-    return move_data
 
 
 @pytest.fixture
@@ -119,10 +94,7 @@ class TestECOClassifyStep:
         assert result.success is True
         assert result.step_id == "eco"
         # Ruy Lopez position should be classified
-        assert (
-            result.data.get("eco_code") is not None
-            or result.data.get("eco_code") is None
-        )
+        assert isinstance(result.output, EcoOutput)
         mock_context.analysis_repo.update_game_eco.assert_called_once()
 
 
@@ -141,15 +113,10 @@ class TestPhaseClassifyStep:
 
         assert result.success is True
         assert result.step_id == "phase"
-        assert "phases" in result.data
-
-        phases = result.data["phases"]
-        assert len(phases) > 0
-        for phase_entry in phases:
-            assert "ply" in phase_entry
-            assert "move_number" in phase_entry
-            assert "phase" in phase_entry
-            assert phase_entry["phase"] in [0, 1, 2]
+        phases = result.output_as(PhaseOutput)
+        assert phases is not None
+        assert phases.phase_by_ply
+        assert set(phases.phase_by_ply.values()) <= {0, 1, 2}
 
 
 class TestMoveQualityStep:
@@ -169,124 +136,71 @@ class TestMoveQualityStep:
         assert "Stockfish step not completed" in result.error
 
     async def test_execute_with_stockfish_results(self, mock_context):
-        stockfish_data = {
-            "move_evals": [
-                {
-                    "ply": 1,
-                    "move_number": 1,
-                    "player": "white",
-                    "uci": "e2e4",
-                    "san": "e4",
-                    "eval_before": 20,
-                    "eval_after": 15,
-                    "info_before": {"score": MagicMock()},
-                    "best_move_uci": "e2e4",
-                    "best_move_san": "e4",
-                    "best_line": "e4 e5",
-                    "best_move_eval": 20,
-                    "board": MagicMock(),
-                },
-            ]
-        }
-        stockfish_result = StepResult(
-            step_id="stockfish", success=True, data=stockfish_data
+        mock_context.add_step_result(
+            stockfish_result(
+                make_move_eval(
+                    eval_before=20,
+                    eval_after=15,
+                    score_before=_make_score_mock(is_mate=False),
+                )
+            )
         )
-        mock_context.add_step_result(stockfish_result)
-
-        # Mock the is_mate method
-        stockfish_data["move_evals"][0]["info_before"][
-            "score"
-        ].pov.return_value.is_mate.return_value = False
 
         step = MoveQualityStep()
         result = await step.execute(mock_context)
 
         assert result.success is True
-        assert "moves" in result.data
-        moves = result.data["moves"]
+        moves = quality_moves(result)
         assert len(moves) == 1
-        assert moves[0]["ply"] == 1
-        assert "cp_loss" in moves[0]
-        assert "classification" in moves[0]
+        assert moves[0].ply == 1
+        assert moves[0].cp_loss == 5
+        assert moves[0].classification == CLASSIFICATION_NORMAL
 
     async def test_execute_classifies_mate_created(self, mock_context):
-        move_eval = _make_move_eval(
+        move_eval = make_move_eval(
             eval_before=200,
             eval_after=-MATE_THRESHOLD - 100,
-            info_before_score=_make_score_mock(is_mate=False),
-            board=chess.Board(),
+            score_before=_make_score_mock(is_mate=False),
         )
-        mock_context.add_step_result(
-            StepResult(
-                step_id="stockfish", success=True, data={"move_evals": [move_eval]}
-            )
-        )
+        mock_context.add_step_result(stockfish_result(move_eval))
 
         result = await MoveQualityStep().execute(mock_context)
 
         assert result.success is True
         # eval_before=200 ≥ -700 → BLUNDER per _classify_mate_created.
-        assert result.data["moves"][0]["classification"] == CLASSIFICATION_BLUNDER
+        assert quality_moves(result)[0].classification == CLASSIFICATION_BLUNDER
 
     async def test_execute_classifies_mate_delayed(self, mock_context):
-        move_eval = _make_move_eval(
+        move_eval = make_move_eval(
             eval_before=MATE_THRESHOLD + 200,
             eval_after=-MATE_THRESHOLD - 100,
-            info_before_score=_make_score_mock(is_mate=True, mate=5),
-            board=chess.Board(),
+            score_before=_make_score_mock(is_mate=True, mate=5),
         )
-        mock_context.add_step_result(
-            StepResult(
-                step_id="stockfish", success=True, data={"move_evals": [move_eval]}
-            )
-        )
+        mock_context.add_step_result(stockfish_result(move_eval))
 
         result = await MoveQualityStep().execute(mock_context)
 
         assert result.success is True
-        moves = result.data["moves"]
+        moves = quality_moves(result)
         # has_winning_mate_before AND has_losing_mate_after → mate_delayed → BLUNDER.
-        assert moves[0]["classification"] == CLASSIFICATION_BLUNDER
+        assert moves[0].classification == CLASSIFICATION_BLUNDER
         # has_winning_mate_before sets missed_mate_depth.
-        assert moves[0]["missed_mate_depth"] == 5
+        assert moves[0].missed_mate_depth == 5
 
     async def test_execute_records_checkmate_delivered_as_good(self, mock_context):
-        move_eval = _make_move_eval(
+        move_eval = make_move_eval(
             eval_before=500,
             eval_after=MATE_SCORE_ANALYSIS,
-            info_before_score=_make_score_mock(is_mate=False),
-            board=chess.Board(),
+            score_before=_make_score_mock(is_mate=False),
         )
-        mock_context.add_step_result(
-            StepResult(
-                step_id="stockfish", success=True, data={"move_evals": [move_eval]}
-            )
-        )
+        mock_context.add_step_result(stockfish_result(move_eval))
 
         result = await MoveQualityStep().execute(mock_context)
 
         assert result.success is True
-        moves = result.data["moves"]
-        assert moves[0]["cp_loss"] == 0
-        assert moves[0]["classification"] == CLASSIFICATION_NORMAL
-
-    async def test_execute_difficulty_none_when_board_missing(self, mock_context):
-        move_eval = _make_move_eval(
-            eval_before=20,
-            eval_after=15,
-            info_before_score=_make_score_mock(is_mate=False),
-            # board key intentionally absent
-        )
-        mock_context.add_step_result(
-            StepResult(
-                step_id="stockfish", success=True, data={"move_evals": [move_eval]}
-            )
-        )
-
-        result = await MoveQualityStep().execute(mock_context)
-
-        assert result.success is True
-        assert result.data["moves"][0]["difficulty"] is None
+        moves = quality_moves(result)
+        assert moves[0].cp_loss == 0
+        assert moves[0].classification == CLASSIFICATION_NORMAL
 
 
 class TestTacticsClassifyStep:
@@ -299,12 +213,10 @@ class TestTacticsClassifyStep:
         result.allowed_tactic = None
         return result
 
-    def _move_data(self, ply: int, classification: int) -> dict:
-        return {
-            "ply": ply,
-            "classification": classification,
-            "best_move_uci": "e2e4",
-        }
+    def _move_data(self, ply: int, classification: int) -> AnalyzedMove:
+        return make_analyzed_move(
+            ply, classification=classification, best_move_uci="e2e4"
+        )
 
     async def test_execute_fails_without_move_quality(self, mock_context):
         step = TacticsClassifyStep()
@@ -320,7 +232,11 @@ class TestTacticsClassifyStep:
             self._move_data(ply=3, classification=2),
         ]
         mock_context.add_step_result(
-            StepResult(step_id="move_quality", success=True, data={"moves": moves})
+            StepResult(
+                step_id="move_quality",
+                success=True,
+                output=MoveQualityOutput(moves=tuple(moves)),
+            )
         )
 
         with patch(
@@ -330,7 +246,7 @@ class TestTacticsClassifyStep:
             mock_classify.assert_not_called()
 
         assert result.success is True
-        assert result.data["tactics"] == []
+        assert result.output == TacticsOutput(tactics=())
 
     async def test_execute_runs_tactics_for_blunder_with_correct_board_state(
         self, mock_context
@@ -343,7 +259,11 @@ class TestTacticsClassifyStep:
             self._move_data(ply=3, classification=CLASSIFICATION_BLUNDER),
         ]
         mock_context.add_step_result(
-            StepResult(step_id="move_quality", success=True, data={"moves": moves})
+            StepResult(
+                step_id="move_quality",
+                success=True,
+                output=MoveQualityOutput(moves=tuple(moves)),
+            )
         )
 
         expected_board = mock_context.game.board()
@@ -422,7 +342,9 @@ class TestStockfishAnalysisStep:
         n_positions = n_moves + 1
         assert mock_engine.analyse.call_count == n_positions
 
-        assert len(result.data["move_evals"]) == n_moves
+        stockfish = result.output_as(StockfishOutput)
+        assert stockfish is not None
+        assert len(stockfish.move_evals) == n_moves
 
     async def test_output_fields_present(self, short_game):
         def analyse_side_effect(board, _limit, **_kwargs):
@@ -447,23 +369,11 @@ class TestStockfishAnalysisStep:
         step = StockfishAnalysisStep()
         result = await step.execute(ctx)
 
-        required_keys = {
-            "ply",
-            "move_number",
-            "player",
-            "uci",
-            "san",
-            "eval_before",
-            "eval_after",
-            "info_before",
-            "best_move_uci",
-            "best_move_san",
-            "best_line",
-            "best_move_eval",
-            "board",
-        }
-        for entry in result.data["move_evals"]:
-            assert set(entry.keys()) == required_keys
+        stockfish = result.output_as(StockfishOutput)
+        assert stockfish is not None
+        for entry in stockfish.move_evals:
+            assert entry.best_move_uci == next(iter(entry.board.legal_moves)).uci()
+            assert entry.best_line == entry.best_move_san
 
 
 class TestStepIntegration:

@@ -21,4 +21,6 @@ async def test_job_row_reaches_completed(job_repo: JobRepository):
     )
 
     assert result == {"games_processed": 1, "blunders_classified": 0}
-    assert (await job_repo.get_job(job_id))["status"] == JOB_STATUS_COMPLETED
+    job = await job_repo.get_job(job_id)
+    assert job is not None
+    assert job.status == JOB_STATUS_COMPLETED

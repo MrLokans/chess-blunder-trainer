@@ -256,7 +256,7 @@ class LocaleMiddleware(BaseHTTPMiddleware):
         available = i18n.available_locales() if i18n else ()
 
         cookie_locale = request.cookies.get("locale")
-        if cookie_locale in available:
+        if cookie_locale is not None and cookie_locale in available:
             return cookie_locale
 
         cached = request.app.state.locale_cache.get(_cache_key(request))
@@ -264,7 +264,7 @@ class LocaleMiddleware(BaseHTTPMiddleware):
             return cached
 
         snapshot = await get_settings_snapshot(request)
-        if snapshot.locale in available:
+        if snapshot.locale is not None and snapshot.locale in available:
             return snapshot.locale
 
         accept = request.headers.get("accept-language", "")

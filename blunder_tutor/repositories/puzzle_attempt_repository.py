@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from blunder_tutor.repositories.base import BaseDbRepository
+from blunder_tutor.repositories.stats_types import DailyActivityItem, TrainingStats
 from blunder_tutor.utils.time import now_iso, utcnow
 
 
@@ -52,7 +53,7 @@ class PuzzleAttemptRepository(BaseDbRepository):
 
         return {(row["game_id"], row["ply"]) for row in rows}
 
-    async def get_user_stats(self) -> dict[str, object]:
+    async def get_user_stats(self) -> TrainingStats:
         conn = await self.get_connection()
         async with conn.execute(
             """
@@ -66,24 +67,24 @@ class PuzzleAttemptRepository(BaseDbRepository):
             row = await cursor.fetchone()
 
         if not row or row["total_attempts"] == 0:
-            return {
-                "total_attempts": 0,
-                "correct_attempts": 0,
-                "incorrect_attempts": 0,
-                "unique_puzzles": 0,
-                "accuracy": 0.0,
-            }
+            return TrainingStats(
+                total_attempts=0,
+                correct_attempts=0,
+                incorrect_attempts=0,
+                unique_puzzles=0,
+                accuracy=0.0,
+            )
 
         total = row["total_attempts"]
         correct = row["correct_attempts"] or 0
 
-        return {
-            "total_attempts": total,
-            "correct_attempts": correct,
-            "incorrect_attempts": total - correct,
-            "unique_puzzles": row["unique_puzzles"] or 0,
-            "accuracy": round((correct / total * 100), 1) if total > 0 else 0.0,
-        }
+        return TrainingStats(
+            total_attempts=total,
+            correct_attempts=correct,
+            incorrect_attempts=total - correct,
+            unique_puzzles=row["unique_puzzles"] or 0,
+            accuracy=round((correct / total * 100), 1),
+        )
 
     async def get_failure_rates_by_pattern(self) -> dict[int | None, float]:
         conn = await self.get_connection()
@@ -108,7 +109,7 @@ class PuzzleAttemptRepository(BaseDbRepository):
 
     async def get_daily_attempt_counts(
         self, days: int = 365
-    ) -> dict[str, dict[str, int]]:
+    ) -> dict[str, DailyActivityItem]:
         cutoff_date = (utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
 
         conn = await self.get_connection()
@@ -128,10 +129,10 @@ class PuzzleAttemptRepository(BaseDbRepository):
             rows = await cursor.fetchall()
 
         return {
-            row["date"]: {
-                "total": row["total"],
-                "correct": row["correct"] or 0,
-                "incorrect": row["total"] - (row["correct"] or 0),
-            }
+            row["date"]: DailyActivityItem(
+                total=row["total"],
+                correct=row["correct"] or 0,
+                incorrect=row["total"] - (row["correct"] or 0),
+            )
             for row in rows
         }

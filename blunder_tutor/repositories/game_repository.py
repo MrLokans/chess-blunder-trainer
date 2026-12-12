@@ -1,16 +1,25 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from datetime import datetime
 
+import aiosqlite
 import chess.pgn
 
 from blunder_tutor.repositories.base import BaseDbRepository
+from blunder_tutor.repositories.game_types import (
+    GameMetadata,
+    RatingHistoryRow,
+    StoredGame,
+)
 from blunder_tutor.utils.pgn_utils import load_game_from_string
 from blunder_tutor.utils.time import now_iso, parse_dt
 from blunder_tutor.utils.time_control import classify_game_type
 
-GameRow = dict[str, object]
+_STORED_GAME_COLUMNS = """
+    game_id, source, username, white, black, result,
+    date, end_time_utc, time_control, pgn_content, analyzed
+"""
 
 
 class GameRepository(BaseDbRepository):
@@ -32,7 +41,7 @@ class GameRepository(BaseDbRepository):
 
     async def insert_games(
         self,
-        games: list[dict[str, object]],
+        games: Iterable[GameMetadata],
         *,
         profile_id: int | None = None,
     ) -> int:
@@ -43,8 +52,7 @@ class GameRepository(BaseDbRepository):
 
         async with self.write_transaction() as conn:
             for game in games:
-                time_control = game.get("time_control")
-                game_type = int(classify_game_type(time_control))
+                game_type = int(classify_game_type(game.time_control))
                 cursor = await conn.execute(
                     """
                     INSERT INTO game_index_cache (
@@ -55,16 +63,16 @@ class GameRepository(BaseDbRepository):
                     ON CONFLICT(game_id) DO NOTHING
                     """,
                     (
-                        game.get("id"),
-                        game.get("source"),
-                        game.get("username"),
-                        game.get("white"),
-                        game.get("black"),
-                        game.get("result"),
-                        game.get("date"),
-                        game.get("end_time_utc"),
-                        time_control,
-                        game.get("pgn_content"),
+                        game.id,
+                        game.source,
+                        game.username,
+                        game.white,
+                        game.black,
+                        game.result,
+                        game.date,
+                        game.end_time_utc,
+                        game.time_control,
+                        game.pgn_content,
                         timestamp,
                         game_type,
                         profile_id,
@@ -100,10 +108,9 @@ class GameRepository(BaseDbRepository):
         source: str | None = None,
         username: str | None = None,
         limit: int | None = None,
-    ) -> AsyncIterator[dict[str, object]]:
-        query = """
-            SELECT game_id AS id, source, username, white, black, result,
-                   date, end_time_utc, time_control, analyzed
+    ) -> AsyncIterator[StoredGame]:
+        query = f"""
+            SELECT {_STORED_GAME_COLUMNS}
             FROM game_index_cache
             WHERE 1=1
         """
@@ -126,14 +133,13 @@ class GameRepository(BaseDbRepository):
         conn = await self.get_connection()
         async with conn.execute(query, params) as cursor:
             async for row in cursor:
-                yield dict(row)
+                yield _row_to_stored_game(row)
 
-    async def get_game(self, game_id: str) -> dict[str, object] | None:
+    async def get_game(self, game_id: str) -> StoredGame | None:
         conn = await self.get_connection()
         async with conn.execute(
-            """
-            SELECT game_id AS id, source, username, white, black, result,
-                   date, end_time_utc, time_control, pgn_content, analyzed
+            f"""
+            SELECT {_STORED_GAME_COLUMNS}
             FROM game_index_cache
             WHERE game_id = ?
             """,
@@ -141,10 +147,7 @@ class GameRepository(BaseDbRepository):
         ) as cursor:
             row = await cursor.fetchone()
 
-        if row:
-            return dict(row)
-
-        return None
+        return _row_to_stored_game(row) if row else None
 
     async def mark_game_analyzed(self, game_id: str) -> None:
         async with self.write_transaction() as conn:
@@ -190,7 +193,7 @@ class GameRepository(BaseDbRepository):
         *,
         game_type: int | None = None,
         since: str | None = None,
-    ) -> list[dict[str, object]]:
+    ) -> list[RatingHistoryRow]:
         """One row per day (latest `end_time_utc`) to minimise PGN parsing in the service."""
         params: list[object] = [profile_id]
         game_type_clause = ""
@@ -226,7 +229,7 @@ class GameRepository(BaseDbRepository):
         async with conn.execute(query, params) as cursor:
             rows = await cursor.fetchall()
 
-        return [dict(row) for row in rows]
+        return [_row_to_rating_history_row(row) for row in rows]
 
     async def get_latest_game_time(
         self,
@@ -246,3 +249,30 @@ class GameRepository(BaseDbRepository):
         if row and row["end_time_utc"]:
             return parse_dt(row["end_time_utc"])
         return None
+
+
+def _row_to_stored_game(row: aiosqlite.Row) -> StoredGame:
+    return StoredGame(
+        id=row["game_id"],
+        source=row["source"],
+        username=row["username"],
+        pgn_content=row["pgn_content"],
+        white=row["white"],
+        black=row["black"],
+        result=row["result"],
+        date=row["date"],
+        end_time_utc=row["end_time_utc"],
+        time_control=row["time_control"],
+        analyzed=bool(row["analyzed"]),
+    )
+
+
+def _row_to_rating_history_row(row: aiosqlite.Row) -> RatingHistoryRow:
+    return RatingHistoryRow(
+        game_id=row["game_id"],
+        white=row["white"],
+        black=row["black"],
+        end_time_utc=row["end_time_utc"],
+        game_type=row["game_type"],
+        pgn_content=row["pgn_content"],
+    )

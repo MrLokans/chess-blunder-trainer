@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from blunder_tutor.analysis.eco import classify_opening
 from blunder_tutor.analysis.pipeline.context import StepResult
+from blunder_tutor.analysis.pipeline.outputs import EcoOutput
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
 
 if TYPE_CHECKING:
@@ -40,5 +41,5 @@ class ECOClassifyStep(AnalysisStep):
         return StepResult(
             step_id=self.step_id,
             success=True,
-            data={"eco_code": eco_code, "eco_name": eco_name},
+            output=EcoOutput(eco_code=eco_code, eco_name=eco_name),
         )

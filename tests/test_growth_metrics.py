@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from http import HTTPStatus
 
+from blunder_tutor.repositories.stats_types import GameGrowthEntry
 from blunder_tutor.web.api.stats import _compute_growth_windows
 from tests.helpers.stats_db import insert_test_game, insert_test_move
 
@@ -11,16 +12,16 @@ def _make_game_data(
     avg_cpl: float = 50.0,
     avg_blunder_cpl: float = 300.0,
     catastrophic_count: int = 0,
-) -> dict:
-    return {
-        "game_id": "g",
-        "end_time_utc": "2025-01-01",
-        "blunder_count": blunder_count,
-        "avg_cpl": avg_cpl,
-        "avg_blunder_cpl": avg_blunder_cpl,
-        "catastrophic_count": catastrophic_count,
-        "total_blunders": blunder_count,
-    }
+) -> GameGrowthEntry:
+    return GameGrowthEntry(
+        game_id="g",
+        end_time_utc="2025-01-01",
+        blunder_count=blunder_count,
+        avg_cpl=avg_cpl,
+        avg_blunder_cpl=avg_blunder_cpl,
+        catastrophic_count=catastrophic_count,
+        total_blunders=blunder_count,
+    )
 
 
 class TestComputeGrowthWindows:
@@ -80,7 +81,7 @@ class TestComputeGrowthWindows:
 class TestGetGrowthMetricsRepository:
     async def test_empty_returns_empty(self, stats_repo):
         result = await stats_repo.get_growth_metrics()
-        assert result == []
+        assert result == ()
 
     async def test_returns_per_game_aggregates(self, stats_repo):
         await insert_test_game(
@@ -98,8 +99,8 @@ class TestGetGrowthMetricsRepository:
         result = await stats_repo.get_growth_metrics()
         assert len(result) == 1
         game = result[0]
-        assert game["blunder_count"] == 2
-        assert game["catastrophic_count"] == 1
+        assert game.blunder_count == 2
+        assert game.catastrophic_count == 1
 
     async def test_excludes_opponent_moves(self, stats_repo):
         await insert_test_game(
@@ -115,7 +116,7 @@ class TestGetGrowthMetricsRepository:
 
         result = await stats_repo.get_growth_metrics()
         assert len(result) == 1
-        assert result[0]["blunder_count"] == 1
+        assert result[0].blunder_count == 1
 
     async def test_ordered_by_time(self, stats_repo):
         await insert_test_game(
@@ -138,8 +139,8 @@ class TestGetGrowthMetricsRepository:
         await insert_test_move(stats_repo, "g2", 1, 0, cp_loss=20)
 
         result = await stats_repo.get_growth_metrics()
-        assert result[0]["game_id"] == "g1"
-        assert result[1]["game_id"] == "g2"
+        assert result[0].game_id == "g1"
+        assert result[1].game_id == "g2"
 
 
 class TestGrowthApiEndpoint:

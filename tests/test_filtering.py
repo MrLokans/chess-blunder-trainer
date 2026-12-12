@@ -8,6 +8,8 @@ from blunder_tutor.constants import (
     MATE_THRESHOLD,
     STILL_WINNING_THRESHOLD,
 )
+from blunder_tutor.repositories.analysis import MoveAnalysis
+from tests.helpers.factories import make_blunder
 
 
 def _blunder(
@@ -15,17 +17,14 @@ def _blunder(
     eval_after: int = -200,
     game_id: str = "g1",
     player: int = 0,
-) -> dict[str, object]:
-    return {
-        "game_id": game_id,
-        "ply": 10,
-        "player": player,
-        "uci": "e2e4",
-        "san": "e4",
-        "eval_before": eval_before,
-        "eval_after": eval_after,
-        "cp_loss": max(0, eval_before - eval_after),
-    }
+) -> MoveAnalysis:
+    return make_blunder(
+        game_id=game_id,
+        player=player,
+        eval_before=eval_before,
+        eval_after=eval_after,
+        cp_loss=max(0, eval_before - eval_after),
+    )
 
 
 VALID_BLUNDER_CASES = [
@@ -73,7 +72,7 @@ class TestFilterBlunders:
         game_side_map = {"g1": 0}
         result = filter_blunders(blunders, game_side_map)
         assert len(result) == 1
-        assert result[0]["player"] == 0
+        assert result[0].player == 0
 
     def test_filters_unknown_games(self):
         blunders = [_blunder(game_id="unknown")]
@@ -88,7 +87,7 @@ class TestFilterBlunders:
         game_side_map = {"g1": 0}
         result = filter_blunders(blunders, game_side_map)
         assert len(result) == 1
-        assert result[0]["eval_before"] == 100
+        assert result[0].eval_before == 100
 
     def test_combined_filtering(self):
         blunders = [
@@ -101,5 +100,5 @@ class TestFilterBlunders:
         game_side_map = {"g1": 0, "g2": 1}
         result = filter_blunders(blunders, game_side_map)
         assert len(result) == 2
-        assert result[0]["eval_before"] == 100
-        assert result[1]["eval_before"] == 50
+        assert result[0].eval_before == 100
+        assert result[1].eval_before == 50

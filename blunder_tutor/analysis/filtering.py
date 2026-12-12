@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from blunder_tutor.constants import (
     ALREADY_LOST_THRESHOLD,
@@ -8,16 +8,17 @@ from blunder_tutor.constants import (
     MATE_THRESHOLD,
     STILL_WINNING_THRESHOLD,
 )
+from blunder_tutor.repositories.analysis import MoveAnalysis
 
 
-def puzzle_key(record: dict[str, object]) -> tuple[str, int]:
-    return str(record["game_id"]), int(record["ply"])
+def puzzle_key(record: MoveAnalysis) -> tuple[str, int]:
+    return record.game_id, record.ply
 
 
-def is_valid_blunder(blunder: dict[str, object]) -> bool:
-    eval_before = int(blunder.get("eval_before", 0))
-    eval_after = int(blunder.get("eval_after", 0))
-    missed_mate_depth = blunder.get("missed_mate_depth")
+def is_valid_blunder(blunder: MoveAnalysis) -> bool:
+    eval_before = blunder.eval_before
+    eval_after = blunder.eval_after
+    missed_mate_depth = blunder.missed_mate_depth
 
     if (
         missed_mate_depth is not None
@@ -38,17 +39,12 @@ def is_valid_blunder(blunder: dict[str, object]) -> bool:
 
 
 def filter_blunders(
-    blunders: Iterable[dict[str, object]],
-    game_side_map: dict[str, int],
-) -> list[dict[str, object]]:
-    filtered = []
-    for blunder in blunders:
-        game_id = str(blunder.get("game_id"))
-        player = blunder.get("player")
-        if (
-            game_id in game_side_map
-            and player == game_side_map[game_id]
-            and is_valid_blunder(blunder)
-        ):
-            filtered.append(blunder)
-    return filtered
+    blunders: Iterable[MoveAnalysis],
+    game_side_map: Mapping[str, int],
+) -> list[MoveAnalysis]:
+    return [
+        blunder
+        for blunder in blunders
+        if game_side_map.get(blunder.game_id) == blunder.player
+        and is_valid_blunder(blunder)
+    ]

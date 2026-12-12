@@ -231,10 +231,11 @@ def get_engine_path(environ: Mapping) -> str:
     )
 
 
-def config_factory(parsed_args: argparse.Namespace, environ: Mapping) -> AppConfig:
-    final_engine_path = (
-        parsed_args and parsed_args.engine_path or get_engine_path(environ)
-    )
+def config_factory(
+    parsed_args: argparse.Namespace | None, environ: Mapping
+) -> AppConfig:
+    cli_engine_path = parsed_args.engine_path if parsed_args else None
+    final_engine_path = cli_engine_path or get_engine_path(environ)
     throttle = ThrottleConfig()
     throttle_env = environ.get("DEMO_THROTTLE_RATE")
     if throttle_env:

@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
 from blunder_tutor.constants import CLASSIFICATION_LABELS, COLOR_LABELS, PHASE_LABELS
+from blunder_tutor.repositories.analysis import GameMove
 from blunder_tutor.utils.pgn_utils import extract_game_url_from_string
 from blunder_tutor.web.dependencies import AnalysisRepoDep, GameRepoDep
 
@@ -45,6 +46,23 @@ class GameReviewResponse(BaseModel):
     analyzed: bool = Field(description="Whether the game has been analyzed")
 
 
+def _review_move(move: GameMove) -> ReviewMove:
+    return ReviewMove(
+        ply=move.ply,
+        move_number=move.move_number,
+        player=COLOR_LABELS.get(move.player, "white"),
+        san=move.san or move.uci,
+        uci=move.uci,
+        eval_before=move.eval_before,
+        eval_after=move.eval_after,
+        cp_loss=move.cp_loss,
+        classification=CLASSIFICATION_LABELS.get(move.classification, "normal"),
+        game_phase=None
+        if move.game_phase is None
+        else PHASE_LABELS.get(move.game_phase),
+    )
+
+
 @game_review_router.get(
     "/api/games/{game_id}/review",
     response_model=GameReviewResponse,
@@ -67,39 +85,21 @@ async def get_game_review(
         analysis_repo.get_game_eco(game_id),
     )
 
-    game_url = extract_game_url_from_string(game.get("pgn_content", ""))
+    game_info = ReviewGameInfo(
+        id=game.id,
+        white=game.white or "?",
+        black=game.black or "?",
+        result=game.result or "?",
+        date=game.date,
+        time_control=game.time_control,
+        source=game.source,
+        game_url=extract_game_url_from_string(game.pgn_content),
+        eco_code=eco.get("eco_code") if eco else None,
+        eco_name=eco.get("eco_name") if eco else None,
+        username=game.username,
+    )
 
-    game_info = {
-        "id": game["id"],
-        "white": game.get("white", "?"),
-        "black": game.get("black", "?"),
-        "result": game.get("result", "?"),
-        "date": game.get("date"),
-        "time_control": game.get("time_control"),
-        "source": game.get("source"),
-        "game_url": game_url,
-        "eco_code": eco.get("eco_code") if eco else None,
-        "eco_name": eco.get("eco_name") if eco else None,
-        "username": game.get("username"),
-    }
-
-    moves = [
-        {
-            "ply": m["ply"],
-            "move_number": m["move_number"],
-            "player": COLOR_LABELS.get(m["player"], "white"),
-            "san": m.get("san", m.get("uci", "?")),
-            "uci": m.get("uci", "?"),
-            "eval_before": m["eval_before"],
-            "eval_after": m["eval_after"],
-            "cp_loss": m["cp_loss"],
-            "classification": CLASSIFICATION_LABELS.get(m["classification"], "normal"),
-            "game_phase": PHASE_LABELS.get(m.get("game_phase"))
-            if m.get("game_phase") is not None
-            else None,
-        }
-        for m in analysis_moves
-    ]
+    moves = [_review_move(m) for m in analysis_moves]
 
     return {
         "game": game_info,

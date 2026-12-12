@@ -7,6 +7,7 @@ from pathlib import Path
 import chess
 import chess.pgn
 
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.utils.date_utils import parse_pgn_datetime_iso
 
 
@@ -37,30 +38,30 @@ def compute_game_id(pgn_content: str) -> str:
 
 def build_game_metadata(
     pgn_text: str, source: str, username: str
-) -> dict[str, str | None]:
+) -> GameMetadata | None:
     normalized = normalize_pgn(pgn_text)
     stream = io.StringIO(normalized)
     game = chess.pgn.read_game(stream)
     if game is None:
-        return {}
+        return None
 
     headers = dict(game.headers)
     date = headers.get("UTCDate") or headers.get("Date")
     time = headers.get("UTCTime") or headers.get("Time")
     end_time = parse_pgn_datetime_iso(date, time)
 
-    return {
-        "id": compute_game_id(normalized),
-        "source": source,
-        "username": username,
-        "pgn_content": normalized,
-        "date": headers.get("Date"),
-        "end_time_utc": end_time,
-        "white": headers.get("White"),
-        "black": headers.get("Black"),
-        "result": headers.get("Result"),
-        "time_control": headers.get("TimeControl"),
-    }
+    return GameMetadata(
+        id=compute_game_id(normalized),
+        source=source,
+        username=username,
+        pgn_content=normalized,
+        date=headers.get("Date"),
+        end_time_utc=end_time,
+        white=headers.get("White"),
+        black=headers.get("Black"),
+        result=headers.get("Result"),
+        time_control=headers.get("TimeControl"),
+    )
 
 
 def extract_game_url(game: chess.pgn.Game) -> str | None:

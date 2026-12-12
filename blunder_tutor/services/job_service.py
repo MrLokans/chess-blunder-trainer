@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import cast
 
 from blunder_tutor.constants import (
     JOB_STATUS_COMPLETED,
@@ -19,6 +18,7 @@ from blunder_tutor.constants import (
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import EloRatingEvent, JobEvent, StatsEvent
 from blunder_tutor.repositories.job_repository import JobRepository
+from blunder_tutor.repositories.job_types import Job, JobSummary
 
 type ProgressCallback = Callable[[int], Awaitable[None]]
 type JobBody[T] = Callable[[ProgressCallback], Awaitable[T]]
@@ -37,8 +37,6 @@ _GAME_DATASET_JOB_TYPES: frozenset[str] = frozenset(
         JOB_TYPE_DELETE_ALL_DATA,
     )
 )
-
-_JOB_TYPE_KEY = "job_type"
 
 
 @dataclass
@@ -98,7 +96,7 @@ class JobService:
         if job:
             event = JobEvent.create_status_changed(
                 job_id=job_id,
-                job_type=job[_JOB_TYPE_KEY],
+                job_type=job.job_type,
                 status=status,
                 error_message=error_message,
                 scope=self.scope,
@@ -118,7 +116,7 @@ class JobService:
         state = self._progress.get(job_id)
         if state is None:
             job = await self.job_repository.get_job(job_id)
-            job_type = job[_JOB_TYPE_KEY] if job else "unknown"
+            job_type = job.job_type if job else "unknown"
             state = _ProgressState(job_type=job_type)
             self._progress[job_id] = state
 
@@ -155,7 +153,7 @@ class JobService:
     async def complete_job(
         self,
         job_id: str,
-        result: dict[str, object],
+        result: Mapping[str, object],
     ) -> None:
         await self.flush_progress(job_id)
         if not await self.job_repository.complete_job(job_id, result):
@@ -165,26 +163,26 @@ class JobService:
         if job:
             event = JobEvent.create_status_changed(
                 job_id=job_id,
-                job_type=job[_JOB_TYPE_KEY],
+                job_type=job.job_type,
                 status=JOB_STATUS_COMPLETED,
                 scope=self.scope,
             )
             await self.event_bus.publish(event)
             await self._publish_completion_fanout(job)
 
-    async def get_job(self, job_id: str) -> dict[str, object] | None:
+    async def get_job(self, job_id: str) -> Job | None:
         return await self.job_repository.get_job(job_id)
 
-    async def run_with_lifecycle[T: dict[str, object]](  # noqa: WPS217 — lifecycle manager coordinates 5 status transitions; the await count IS the contract.
+    async def run_with_lifecycle[T: Mapping[str, object]](  # noqa: WPS217 — lifecycle manager coordinates 5 status transitions; the await count IS the contract.
         self,
         job_id: str,
         total: int,
         body: JobBody[T],
-    ) -> T:
+    ) -> T | None:
         """An exception marks the job failed and re-raises. A job stopped while still
-        pending is skipped and returns an empty result."""
+        pending is skipped and returns None."""
         if not await self.update_job_status(job_id, JOB_STATUS_RUNNING):
-            return cast(T, {})
+            return None
         await self.update_job_progress(job_id, 0, total)
 
         async def progress(current: int) -> None:  # noqa: WPS430 — closure binds `job_id`/`total` so the body-callback signature stays `(current,) -> None`.
@@ -204,15 +202,15 @@ class JobService:
         job_type: str | None = None,
         status: str | None = None,
         limit: int = 50,
-    ) -> list[dict[str, object]]:
+    ) -> list[JobSummary]:
         return await self.job_repository.list_jobs(job_type, status, limit)
 
     async def delete_job(self, job_id: str) -> bool:
         return await self.job_repository.delete_job(job_id)
 
-    async def _publish_completion_fanout(self, job: dict[str, object]) -> None:
+    async def _publish_completion_fanout(self, job: JobSummary) -> None:
         await self.event_bus.publish(StatsEvent.create_stats_updated(scope=self.scope))
-        if job.get(_JOB_TYPE_KEY) in _GAME_DATASET_JOB_TYPES:
+        if job.job_type in _GAME_DATASET_JOB_TYPES:
             await self.event_bus.publish(
                 EloRatingEvent.create_elo_rating_updated(
                     scope=self.scope, trigger="game_sync_completed"

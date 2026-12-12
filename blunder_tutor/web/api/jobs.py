@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import HTTPException, Path, Query, status
-from fastapi.requests import Request
+from fastapi import HTTPException, Path, Query, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.routing import APIRouter
 from pydantic import BaseModel, Field
@@ -22,6 +21,7 @@ from blunder_tutor.constants import (
     JOB_TYPE_IMPORT,
 )
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
+from blunder_tutor.repositories.job_types import Job, JobSummary
 from blunder_tutor.utils.time import parse_dt
 from blunder_tutor.web.api._profile_schemas import USERNAME_MAX_LEN
 from blunder_tutor.web.api._settings_schemas import MAX_GAMES_CEILING
@@ -40,17 +40,20 @@ JOBS_HTML_LIMIT_DEFAULT = 20
 JOBS_HTML_LIMIT_MAX = 100
 
 
-def _attach_formatted_created_at(jobs: list[dict[str, Any]]) -> None:
-    for job in jobs:
-        created_at = job.get("created_at")
-        if not created_at:
-            job["created_at_formatted"] = "-"
-            continue
-        try:
-            dt = parse_dt(created_at)
-            job["created_at_formatted"] = dt.strftime("%Y-%m-%d %H:%M")
-        except ValueError, TypeError:
-            job["created_at_formatted"] = created_at
+def _format_created_at(created_at: str) -> str:
+    if not created_at:
+        return "-"
+    try:
+        return parse_dt(created_at).strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        return created_at
+
+
+def _jobs_table(request: Request, jobs: list[JobSummary]) -> HTMLResponse:
+    rows = [(job, _format_created_at(job.created_at)) for job in jobs]
+    return request.app.state.templates.TemplateResponse(
+        request, "_jobs_partial.html", {"rows": rows}
+    )
 
 
 class StartImportRequest(BaseModel):
@@ -131,7 +134,7 @@ async def start_import_job(
 async def get_import_status(
     job_service: JobServiceDep,
     job_id: str = Path(description="Job ID to check status for"),
-) -> dict[str, Any]:
+) -> Job:
     job = await job_service.get_job(job_id)
 
     if not job:
@@ -162,9 +165,8 @@ async def list_jobs(
         le=JOBS_JSON_LIMIT_MAX,
         description="Maximum number of jobs to return",
     ),
-) -> list[dict[str, Any]]:
-    jobs = await job_service.list_jobs(job_type=type, status=status, limit=limit)
-    return jobs
+) -> list[JobSummary]:
+    return await job_service.list_jobs(job_type=type, status=status, limit=limit)
 
 
 @jobs_router.get(
@@ -183,15 +185,7 @@ async def get_jobs_html(
         description="Maximum number of jobs to return",
     ),
 ) -> HTMLResponse:
-    jobs = await job_service.list_jobs(limit=limit)
-
-    _attach_formatted_created_at(jobs)
-
-    return request.app.state.templates.TemplateResponse(
-        request,
-        "_jobs_partial.html",
-        {"jobs": jobs},
-    )
+    return _jobs_table(request, await job_service.list_jobs(limit=limit))
 
 
 @jobs_router.post(
@@ -246,10 +240,10 @@ async def stop_analysis_job(
             status_code=status.HTTP_404_NOT_FOUND, detail="Job not found"
         )
 
-    if job["status"] not in (JOB_STATUS_PENDING, JOB_STATUS_RUNNING):
+    if job.status not in (JOB_STATUS_PENDING, JOB_STATUS_RUNNING):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Cannot stop job with status: {job['status']}",
+            detail=f"Cannot stop job with status: {job.status}",
         )
 
     await job_service.update_job_status(job_id, JOB_STATUS_FAILED, "Cancelled by user")
@@ -262,7 +256,9 @@ async def stop_analysis_job(
     summary="Get current analysis status",
     description="Get the status of the most recent or currently running analysis job.",
 )
-async def get_analysis_status(job_service: JobServiceDep) -> dict[str, Any]:
+async def get_analysis_status(
+    job_service: JobServiceDep,
+) -> JobSummary | dict[str, str]:
     running_jobs = await job_service.list_jobs(
         job_type=JOB_TYPE_ANALYZE, status=JOB_STATUS_RUNNING, limit=1
     )
@@ -299,7 +295,7 @@ async def delete_job(
             status_code=status.HTTP_404_NOT_FOUND, detail="Job not found"
         )
 
-    if job["status"] == "running":
+    if job.status == "running":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot delete running jobs. Stop the job first.",
@@ -312,14 +308,8 @@ async def delete_job(
             status_code=status.HTTP_404_NOT_FOUND, detail="Job not found"
         )
 
-    jobs = await job_service.list_jobs(limit=JOBS_HTML_LIMIT_DEFAULT)
-
-    _attach_formatted_created_at(jobs)
-
-    return request.app.state.templates.TemplateResponse(
-        request,
-        "_jobs_partial.html",
-        {"jobs": jobs},
+    return _jobs_table(
+        request, await job_service.list_jobs(limit=JOBS_HTML_LIMIT_DEFAULT)
     )
 
 
@@ -363,7 +353,9 @@ async def start_backfill_phases_job(
     summary="Get backfill phases status",
     description="Get the status of the most recent or currently running phase backfill job.",
 )
-async def get_backfill_phases_status(job_service: JobServiceDep) -> dict[str, Any]:
+async def get_backfill_phases_status(
+    job_service: JobServiceDep,
+) -> JobSummary | dict[str, str]:
     running_jobs = await job_service.list_jobs(
         job_type=JOB_TYPE_BACKFILL_PHASES, status=JOB_STATUS_RUNNING, limit=1
     )
@@ -435,7 +427,9 @@ async def start_backfill_eco_job(
     summary="Get backfill ECO status",
     description="Get the status of the most recent or currently running ECO backfill job.",
 )
-async def get_backfill_eco_status(job_service: JobServiceDep) -> dict[str, Any]:
+async def get_backfill_eco_status(
+    job_service: JobServiceDep,
+) -> JobSummary | dict[str, str]:
     running_jobs = await job_service.list_jobs(
         job_type=JOB_TYPE_BACKFILL_ECO, status=JOB_STATUS_RUNNING, limit=1
     )
@@ -501,7 +495,9 @@ async def start_backfill_tactics_job(
     summary="Get backfill tactics status",
     description="Get the status of the most recent or currently running tactics backfill job.",
 )
-async def get_backfill_tactics_status(job_service: JobServiceDep) -> dict[str, Any]:
+async def get_backfill_tactics_status(
+    job_service: JobServiceDep,
+) -> JobSummary | dict[str, str]:
     running_jobs = await job_service.list_jobs(
         job_type=JOB_TYPE_BACKFILL_TACTICS, status=JOB_STATUS_RUNNING, limit=1
     )
@@ -559,7 +555,9 @@ async def start_backfill_traps_job(
     summary="Get backfill traps status",
     description="Get the status of the most recent or currently running traps backfill job.",
 )
-async def get_backfill_traps_status(job_service: JobServiceDep) -> dict[str, Any]:
+async def get_backfill_traps_status(
+    job_service: JobServiceDep,
+) -> JobSummary | dict[str, str]:
     running_jobs = await job_service.list_jobs(
         job_type=JOB_TYPE_BACKFILL_TRAPS, status=JOB_STATUS_RUNNING, limit=1
     )

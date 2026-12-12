@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Set
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
@@ -9,7 +10,7 @@ from typing import Any, Protocol, runtime_checkable
 class CacheBackend(Protocol):
     async def get(self, key: str) -> Any | None: ...
     async def set(
-        self, key: str, value: Any, ttl: int | None = None, tags: set[str] | None = None
+        self, key: str, value: Any, ttl: int | None = None, tags: Set[str] | None = None
     ) -> None: ...
     async def delete(self, key: str) -> None: ...
     async def invalidate_tag(self, tag: str) -> None: ...
@@ -44,7 +45,7 @@ class InMemoryCacheBackend:
         return entry.value
 
     async def set(
-        self, key: str, value: Any, ttl: int | None = None, tags: set[str] | None = None
+        self, key: str, value: Any, ttl: int | None = None, tags: Set[str] | None = None
     ) -> None:
         if key in self._store:
             self._remove_key_from_tags(key)
@@ -81,7 +82,7 @@ class NullCacheBackend:
         pass
 
     async def set(
-        self, key: str, value: Any, ttl: int | None = None, tags: set[str] | None = None
+        self, key: str, value: Any, ttl: int | None = None, tags: Set[str] | None = None
     ) -> None:
         pass
 

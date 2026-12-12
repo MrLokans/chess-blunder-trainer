@@ -84,3 +84,28 @@ async def test_game_type_filter_narrows_results(app, seeded_db):
     all_data = all_resp.json()
     bullet_data = bullet_resp.json()
     assert all_data["total_blunders"] >= bullet_data["total_blunders"]
+
+
+async def test_blunders_by_eco_allows_opening_without_name(app, stats_repo):
+    await insert_test_game(
+        stats_repo, "g1", "testuser", "testuser", "opp", eco_code="C50", eco_name=None
+    )
+    await insert_test_move(stats_repo, "g1", 5, 0, classification=3)
+    response = app.get("/api/stats/blunders/by-eco")
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["by_opening"][0]["eco_name"] is None
+
+
+async def test_blunder_dates_allow_unparseable_end_time(app, stats_repo):
+    await insert_test_game(
+        stats_repo, "g1", "testuser", "testuser", "opp", end_time_utc="not-a-date"
+    )
+    await insert_test_move(stats_repo, "g1", 5, 0, classification=3)
+
+    breakdown = app.get("/api/stats/blunders")
+    by_color = app.get("/api/stats/blunders/by-color")
+
+    assert breakdown.status_code == HTTPStatus.OK
+    assert breakdown.json()["blunders_by_date"] == [{"date": None, "count": 1}]
+    assert by_color.status_code == HTTPStatus.OK
+    assert by_color.json()["blunders_by_date"][0]["date"] is None

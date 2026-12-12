@@ -250,18 +250,19 @@ class TestBuildGameMetadata:
 1. e4 e5 1-0
 """
         metadata = build_game_metadata(pgn_text, "lichess", "Player1")
-        assert metadata["source"] == "lichess"
-        assert metadata["username"] == "Player1"
-        assert metadata["white"] == "Player1"
-        assert metadata["black"] == "Player2"
-        assert metadata["result"] == "1-0"
-        assert metadata["end_time_utc"] is not None
-        assert "id" in metadata
-        assert "pgn_content" in metadata
+        assert metadata is not None
+        assert metadata.source == "lichess"
+        assert metadata.username == "Player1"
+        assert metadata.white == "Player1"
+        assert metadata.black == "Player2"
+        assert metadata.result == "1-0"
+        assert metadata.end_time_utc is not None
+        assert metadata.pgn_content == normalize_pgn(pgn_text)
+        assert metadata.id == compute_game_id(metadata.pgn_content)
 
     def test_build_metadata_empty(self):
         metadata = build_game_metadata("", "lichess", "test")
-        assert metadata == {}
+        assert metadata is None
 
     def test_build_metadata_minimal(self):
         pgn_text = """[White "Player1"]
@@ -271,7 +272,8 @@ class TestBuildGameMetadata:
 *
 """
         metadata = build_game_metadata(pgn_text, "chesscom", "Player1")
-        assert metadata["white"] == "Player1"
-        assert metadata["black"] == "Player2"
-        assert metadata["source"] == "chesscom"
-        assert metadata["username"] == "Player1"
+        assert metadata is not None
+        assert metadata.white == "Player1"
+        assert metadata.black == "Player2"
+        assert metadata.source == "chesscom"
+        assert metadata.username == "Player1"

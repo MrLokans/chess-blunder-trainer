@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import chess
 import chess.engine
 
 from blunder_tutor.analysis.thresholds import winning_chances
 from blunder_tutor.constants import MATE_SCORE_ANALYSIS, MATE_THRESHOLD, MAX_CP_LOSS
+from blunder_tutor.repositories.analysis import AnalyzedMove
 
 if TYPE_CHECKING:
+    from blunder_tutor.analysis.pipeline.outputs import MoveEval
     from blunder_tutor.analysis.thresholds import Thresholds
 
 
@@ -97,11 +99,9 @@ def _pick_label(
     )
 
 
-def classify_move(
-    move_data: dict[str, Any], thresholds: Thresholds
-) -> MoveClassification:
-    eval_before = move_data["eval_before"]
-    eval_after = move_data["eval_after"]
+def classify_move(move_data: MoveEval, thresholds: Thresholds) -> MoveClassification:
+    eval_before = move_data.eval_before
+    eval_after = move_data.eval_after
 
     if eval_after == MATE_SCORE_ANALYSIS:
         return MoveClassification(
@@ -111,8 +111,7 @@ def classify_move(
     delta = eval_before - eval_after
     cp_loss = min(max(0, delta), MAX_CP_LOSS)
 
-    player = chess.WHITE if move_data["player"] == "white" else chess.BLACK
-    mate_before = _get_mate_depth(move_data["info_before"]["score"], player)
+    mate_before = _get_mate_depth(move_data.score_before, move_data.player)
     label = _pick_label(mate_before, eval_before, eval_after, thresholds)
 
     return MoveClassification(
@@ -126,25 +125,25 @@ def classify_move(
 
 
 def build_move_record(
-    move_data: dict[str, Any],
+    move_data: MoveEval,
     classification: MoveClassification,
     difficulty: int | None,
-) -> dict[str, Any]:
-    return {
-        "ply": move_data["ply"],
-        "move_number": move_data["move_number"],
-        "player": move_data["player"],
-        "uci": move_data["uci"],
-        "san": move_data["san"],
-        "eval_before": move_data["eval_before"],
-        "eval_after": move_data["eval_after"],
-        "delta": classification.delta,
-        "cp_loss": classification.cp_loss,
-        "classification": class_to_int(classification.label),
-        "best_move_uci": move_data["best_move_uci"],
-        "best_move_san": move_data["best_move_san"],
-        "best_line": move_data["best_line"],
-        "best_move_eval": move_data["best_move_eval"],
-        "difficulty": difficulty,
-        "missed_mate_depth": classification.missed_mate_depth,
-    }
+) -> AnalyzedMove:
+    return AnalyzedMove(
+        ply=move_data.ply,
+        move_number=move_data.move_number,
+        player=0 if move_data.player == chess.WHITE else 1,
+        uci=move_data.uci,
+        san=move_data.san,
+        eval_before=move_data.eval_before,
+        eval_after=move_data.eval_after,
+        delta=classification.delta,
+        cp_loss=classification.cp_loss,
+        classification=class_to_int(classification.label),
+        best_move_uci=move_data.best_move_uci,
+        best_move_san=move_data.best_move_san,
+        best_line=move_data.best_line,
+        best_move_eval=move_data.best_move_eval,
+        difficulty=difficulty,
+        missed_mate_depth=classification.missed_mate_depth,
+    )

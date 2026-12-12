@@ -11,7 +11,7 @@ from tqdm import tqdm
 
 from blunder_tutor.fetchers import USER_AGENT, ExistenceCheck, RateLimitError
 from blunder_tutor.fetchers._modes import lichess_to_canonical
-from blunder_tutor.fetchers._state import FetchState
+from blunder_tutor.fetchers._state import FetchResult, FetchState
 from blunder_tutor.fetchers.resilience import RetryableHTTPError, fetch_with_retry
 from blunder_tutor.repositories.profile_types import ProfileStatSnapshot
 from blunder_tutor.utils.date_utils import parse_pgn_datetime_ms
@@ -24,8 +24,6 @@ from blunder_tutor.utils.pgn_utils import (
 LICHESS_BASE_URL = "https://lichess.org"
 LICHESS_USER_URL = f"{LICHESS_BASE_URL}/api/user/{{username}}"
 _USER_AGENT_HEADER_KEY = "User-Agent"
-
-type _FetchResult = tuple[list[dict[str, object]], set[str]]
 
 
 def _split_pgn_stream(pgn_text: str) -> Iterable[tuple[str, int | None]]:
@@ -47,7 +45,7 @@ async def fetch(
     since: datetime | None = None,
     batch_size: int = 200,
     progress_callback: Callable[[int, int], Awaitable[None]] | None = None,
-) -> _FetchResult:
+) -> FetchResult:
     state = FetchState(max_games=max_games, progress_callback=progress_callback)
     since_ms = int(since.timestamp() * 1000) if since is not None else None
     until_ms: int | None = None

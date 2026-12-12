@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
@@ -64,6 +64,18 @@ async def settle_abandoned_connections() -> None:
         if not pending:
             return
         await asyncio.wait(pending)
+
+
+async def fetch_single_row(
+    conn: aiosqlite.Connection, query: str, params: Sequence[object] = ()
+) -> aiosqlite.Row:
+    """For queries that always yield exactly one row, such as an aggregate without
+    GROUP BY."""
+    async with conn.execute(query, params) as cursor:
+        row = await cursor.fetchone()
+    if row is None:
+        raise LookupError(f"Query returned no row: {query}")
+    return row
 
 
 class BaseDbRepository:

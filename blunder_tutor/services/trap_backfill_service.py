@@ -9,16 +9,17 @@ from blunder_tutor.analysis.traps import get_trap_database
 
 if TYPE_CHECKING:
     from blunder_tutor.repositories.game_repository import GameRepository
+    from blunder_tutor.repositories.game_types import StoredGame
     from blunder_tutor.repositories.trap_repository import TrapRepository
 
 
-def _resolve_user_color(game_info: dict) -> chess.Color | None:
-    username = str(game_info.get("username", "")).lower()
+def _resolve_user_color(game_info: StoredGame) -> chess.Color | None:
+    username = game_info.username.lower()
     if not username:
         return None
-    if str(game_info.get("white", "")).lower() == username:
+    if (game_info.white or "").lower() == username:
         return chess.WHITE
-    if str(game_info.get("black", "")).lower() == username:
+    if (game_info.black or "").lower() == username:
         return chess.BLACK
     return None
 

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import chess.engine
 import chess.pgn
 
+from blunder_tutor.analysis.pipeline.outputs import StepOutput
 from blunder_tutor.constants import DEFAULT_ENGINE_DEPTH
 
 if TYPE_CHECKING:
@@ -18,8 +19,12 @@ if TYPE_CHECKING:
 class StepResult:
     step_id: str
     success: bool
-    data: dict[str, Any] = field(default_factory=dict)
+    output: StepOutput | None = None
     error: str | None = None
+
+    def output_as[T: StepOutput](self, output_type: type[T]) -> T | None:
+        # A step skipped as already completed leaves no output; callers read that as empty.
+        return self.output if isinstance(self.output, output_type) else None
 
 
 @dataclass

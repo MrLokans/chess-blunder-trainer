@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from blunder_tutor.auth import UserId
 from blunder_tutor.background.jobs.import_games import ImportGamesJob
 from blunder_tutor.background.jobs.sync_games import SyncGamesJob
 from blunder_tutor.constants import (
@@ -17,10 +18,12 @@ from blunder_tutor.constants import (
 )
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.repositories.job_repository import JobRepository
 from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.services.job_service import JobService
+from tests.helpers.factories import make_game_metadata
 
 
 def _read_game_rows(db: Path) -> list[tuple]:
@@ -31,19 +34,16 @@ def _read_game_rows(db: Path) -> list[tuple]:
         ).fetchall()
 
 
-def _make_game(game_id: str, *, source: str, username: str) -> dict[str, object]:
-    return {
-        "id": game_id,
-        "source": source,
-        "username": username,
-        "white": username,
-        "black": "opponent",
-        "result": "1-0",
-        "date": "2026-04-30",
-        "end_time_utc": "2026-04-30T12:00:00",
-        "time_control": "180+0",
-        "pgn_content": '[Event "Test"]\n1. e4 *',
-    }
+def _make_game(game_id: str, *, source: str, username: str) -> GameMetadata:
+    return make_game_metadata(
+        game_id,
+        source=source,
+        username=username,
+        white=username,
+        date="2026-04-30",
+        end_time_utc="2026-04-30T12:00:00",
+        pgn_content='[Event "Test"]\n1. e4 *',
+    )
 
 
 @pytest.fixture
@@ -56,11 +56,10 @@ async def job_id(job_service: JobService) -> str:
     return await job_service.create_job(JOB_TYPE_IMPORT)
 
 
-GameRow = dict[str, object]
-FetchResult = tuple[list[GameRow], dict]
+FetchResult = tuple[list[GameMetadata], dict]
 
 
-def _stub_fetcher(captured: dict[str, Any], games: list[GameRow]):
+def _stub_fetcher(captured: dict[str, Any], games: list[GameMetadata]):
     """Record the call args + return the supplied games tuple shape."""
 
     async def _fetch(
@@ -108,7 +107,7 @@ class TestImportPerProfile:
         )
         result = await job.execute(job_id=job_id, profile_id=profile.id)
 
-        assert result["stored"] == 1
+        assert result == {"stored": 1, "skipped": 0}
         assert captured["username"] == "alice"
         rows = _read_game_rows(db_path)
         assert rows == [("g1", "lichess", "alice", profile.id)]
@@ -199,7 +198,7 @@ class TestImportPerProfile:
             job_id=job_id, source="lichess", username="bob", max_games=50
         )
 
-        assert result["stored"] == 1
+        assert result == {"stored": 1, "skipped": 0}
         assert captured["username"] == "bob"
         # Legacy path leaves `profile_id` NULL on inserted rows.
         rows = _read_game_rows(db_path)
@@ -222,7 +221,9 @@ class TestImportPerProfile:
         )
         await job.execute(job_id=job_id, profile_id=999)
 
-        assert (await job_service.get_job(job_id))["status"] == JOB_STATUS_COMPLETED
+        job = await job_service.get_job(job_id)
+        assert job is not None
+        assert job.status == JOB_STATUS_COMPLETED
 
 
 class TestSyncPerProfile:
@@ -266,9 +267,42 @@ class TestSyncPerProfile:
         )
         result = await job.execute(job_id=job_id, profile_id=target.id)
 
-        assert result["stored"] == 1
+        assert result == {"stored": 1, "skipped": 0}
         rows = _read_game_rows(db_path)
         assert rows == [("g-sync", "lichess", "alice", target.id)]
+
+    async def test_stopped_while_pending_skips_fetch(
+        self,
+        profile_repo: SqliteProfileRepository,
+        settings_repo: SettingsRepository,
+        game_repo: GameRepository,
+        job_service: JobService,
+        monkeypatch: pytest.MonkeyPatch,
+    ):
+        async def _fetch_should_not_be_called(*_args, **_kwargs):
+            raise AssertionError("fetcher invoked for a job stopped while pending")
+
+        monkeypatch.setattr(
+            "blunder_tutor.background.jobs.sync_games.lichess.fetch",
+            _fetch_should_not_be_called,
+        )
+        profile = await profile_repo.create("lichess", "alice", make_primary=True)
+        job_id = await job_service.create_job(job_type=JOB_TYPE_SYNC)
+        await job_service.update_job_status(job_id, JOB_STATUS_FAILED, "Cancelled")
+        job = SyncGamesJob(
+            job_service=job_service,
+            settings_repo=settings_repo,
+            game_repo=game_repo,
+            profile_repo=profile_repo,
+            user_id=UserId("testuser"),
+        )
+
+        result = await job.execute(job_id=job_id, profile_id=profile.id)
+
+        assert result is None
+        stopped = await job_service.get_job(job_id)
+        assert stopped is not None
+        assert stopped.status == JOB_STATUS_FAILED
 
     async def test_parent_job_lifecycled_to_completed(
         self,
@@ -303,11 +337,11 @@ class TestSyncPerProfile:
 
         parent = await job_service.get_job(parent_job_id)
         assert parent is not None
-        assert parent["status"] == JOB_STATUS_COMPLETED
+        assert parent.status == JOB_STATUS_COMPLETED
 
         # No phantom child row should be created — the parent IS the sync job.
         sync_jobs = await job_service.list_jobs(job_type=JOB_TYPE_SYNC)
-        assert [row["job_id"] for row in sync_jobs] == [parent_job_id]
+        assert [row.job_id for row in sync_jobs] == [parent_job_id]
 
     async def test_dispatch_without_profile_id_marks_parent_failed_and_raises(
         self,
@@ -334,8 +368,8 @@ class TestSyncPerProfile:
 
         parent = await job_service.get_job(parent_job_id)
         assert parent is not None
-        assert parent["status"] == JOB_STATUS_FAILED
-        assert parent["error_message"] == "sync requires profile_id"
+        assert parent.status == JOB_STATUS_FAILED
+        assert parent.error_message == "sync requires profile_id"
 
     async def test_missing_profile_completes_parent_with_zero_result(
         self,
@@ -360,7 +394,7 @@ class TestSyncPerProfile:
         assert result == {"stored": 0, "skipped": 0}
         parent = await job_service.get_job(parent_job_id)
         assert parent is not None
-        assert parent["status"] == JOB_STATUS_COMPLETED
+        assert parent.status == JOB_STATUS_COMPLETED
 
     async def test_per_profile_max_games_override(
         self,

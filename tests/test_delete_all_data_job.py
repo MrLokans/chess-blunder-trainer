@@ -50,6 +50,7 @@ async def test_job_wipes_in_one_call_and_keeps_own_row(
     async with DataManagementRepository(db_path) as repo:
         result = await DeleteAllDataJob(job_service, repo).execute(own)
 
+    assert result is not None
     assert result["deleted_by_table"]["background_jobs"] == 1
     assert await job_repo.get_job(other) is None
     assert await job_repo.get_job(own) is not None

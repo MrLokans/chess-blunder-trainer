@@ -56,7 +56,7 @@ class AnalyzeGamesJob(BaseJob):
         self._event_bus = event_bus
         self._coordinator = coordinator
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         game_ids = kwargs.get("game_ids")
         steps = kwargs.get("steps")
         concurrency = kwargs.get("concurrency", DEFAULT_CONCURRENCY)
@@ -80,7 +80,7 @@ class AnalyzeGamesJob(BaseJob):
         game_ids: list[str],
         steps: list[str] | None,
         concurrency: int,
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | None:
         owns_coordinator = self._coordinator is None
         coordinator = self._coordinator or WorkCoordinator(
             self.analyzer.engine_path,

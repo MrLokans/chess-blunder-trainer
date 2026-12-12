@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from blunder_tutor.repositories.base import BaseDbRepository
+from blunder_tutor.repositories.base import BaseDbRepository, fetch_single_row
 
 
 class TrapRepository(BaseDbRepository):
@@ -98,7 +98,8 @@ class TrapRepository(BaseDbRepository):
     async def get_trap_summary(self) -> dict:
         conn = await self.get_connection()
 
-        async with conn.execute(
+        row = await fetch_single_row(
+            conn,
             """
             SELECT
                 COUNT(DISTINCT game_id) as games_with_traps,
@@ -106,9 +107,8 @@ class TrapRepository(BaseDbRepository):
                 SUM(CASE WHEN match_type = 'entered' THEN 1 ELSE 0 END) as total_entered,
                 SUM(CASE WHEN match_type = 'executed' THEN 1 ELSE 0 END) as total_executed
             FROM trap_matches
-            """
-        ) as cursor:
-            row = await cursor.fetchone()
+            """,
+        )
 
         async with conn.execute(
             """

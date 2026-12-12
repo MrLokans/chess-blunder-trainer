@@ -31,7 +31,7 @@ DOUBLE_CHECK_MATERIAL_GAIN = 500
 MATE_THREAT_MATERIAL_GAIN = 10_000
 
 
-PATTERN_LABELS = frozendict(
+PATTERN_LABELS: frozendict[int, str] = frozendict(
     {
         TacticalPattern.NONE: "None",
         TacticalPattern.FORK: "Fork",
@@ -179,11 +179,9 @@ def detect_fork(board: chess.Board, move: chess.Move) -> TacticalMotif | None:
 
 
 def _find_pinner(
-    board: chess.Board, pin_mask: chess.Bitboard, enemy_color: chess.Color
+    board: chess.Board, pin_ray: chess.SquareSet, enemy_color: chess.Color
 ) -> chess.Square | None:
-    for pinner_sq in chess.SQUARES:
-        if not (pin_mask & chess.BB_SQUARES[pinner_sq]):
-            continue
+    for pinner_sq in pin_ray:
         pinner = board.piece_at(pinner_sq)
         if pinner and pinner.color == enemy_color:
             return pinner_sq
@@ -572,12 +570,12 @@ def _has_king_escape(
 def _is_back_rank_mate(
     board_after: chess.Board,
     move: chess.Move,
-    enemy_king_sq: chess.Square | None,
+    enemy_king_sq: chess.Square,
     enemy_color: chess.Color,
     attacker_color: chess.Color,
     back_rank: int,
 ) -> bool:
-    if enemy_king_sq is None or not board_after.is_check():
+    if not board_after.is_check():
         return False
     if chess.square_rank(enemy_king_sq) != back_rank:
         return False
@@ -599,7 +597,7 @@ def detect_back_rank_threat(
     enemy_king_sq = board_after.king(enemy_color)
     back_rank = 7 if enemy_color == chess.BLACK else 0
 
-    if not _is_back_rank_mate(
+    if enemy_king_sq is None or not _is_back_rank_mate(
         board_after, move, enemy_king_sq, enemy_color, moving_piece.color, back_rank
     ):
         return None

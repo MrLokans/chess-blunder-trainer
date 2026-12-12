@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import SupportsInt
 
 # Boundaries from the CLDR plural spec, not magic numbers.
 _LAST_DIGIT_BASE = 10
@@ -68,7 +69,7 @@ def _resolve_plural(message: str, params: dict[str, object], locale: str) -> str
         count = params.get(var_name, 0)
         if not isinstance(count, int | float):
             try:
-                count = int(count)
+                count = int(count) if isinstance(count, str | SupportsInt) else 0
             except ValueError, TypeError:
                 count = 0
 

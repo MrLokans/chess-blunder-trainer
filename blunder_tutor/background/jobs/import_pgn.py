@@ -9,8 +9,9 @@ from blunder_tutor.analysis.engine_pool import WorkCoordinator
 from blunder_tutor.analysis.logic import GameAnalyzer
 from blunder_tutor.background.base import BaseJob
 from blunder_tutor.events.event_bus import EventBus
-from blunder_tutor.repositories.analysis import AnalysisRepository
+from blunder_tutor.repositories.analysis import AnalysisRepository, GameMove
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import StoredGame
 from blunder_tutor.services.job_service import JobService, ProgressCallback
 
 logger = logging.getLogger(__name__)
@@ -39,7 +40,7 @@ class ImportPgnJob(BaseJob):
         self._event_bus = event_bus
         self._coordinator = coordinator
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         game_id: str = kwargs["game_id"]
         username: str = kwargs.get("username", "")
 
@@ -85,35 +86,33 @@ class ImportPgnJob(BaseJob):
         }
 
 
-def _resolve_user_side(game_meta: dict[str, Any] | None, username: str) -> int | None:
-    if not game_meta or not username:
+def _resolve_user_side(game: StoredGame | None, username: str) -> int | None:
+    if game is None or not username:
         return None
     uname_lower = username.lower()
-    if (game_meta.get("white") or "").lower() == uname_lower:
+    if (game.white or "").lower() == uname_lower:
         return 0
-    if (game_meta.get("black") or "").lower() == uname_lower:
+    if (game.black or "").lower() == uname_lower:
         return 1
     return None
 
 
 def _classify_moves(
-    moves: list[dict[str, Any]],
+    moves: list[GameMove],
     user_side: int | None,
 ) -> dict[str, int]:
     user_moves = (
-        [m for m in moves if m["player"] == user_side]
-        if user_side is not None
-        else moves
+        [m for m in moves if m.player == user_side] if user_side is not None else moves
     )
     return {
         "total_moves": len(user_moves),
         "blunders": sum(
-            1 for m in user_moves if m["classification"] == _CLASSIFICATION_BLUNDER
+            1 for m in user_moves if m.classification == _CLASSIFICATION_BLUNDER
         ),
         "mistakes": sum(
-            1 for m in user_moves if m["classification"] == _CLASSIFICATION_MISTAKE
+            1 for m in user_moves if m.classification == _CLASSIFICATION_MISTAKE
         ),
         "inaccuracies": sum(
-            1 for m in user_moves if m["classification"] == _CLASSIFICATION_INACCURACY
+            1 for m in user_moves if m.classification == _CLASSIFICATION_INACCURACY
         ),
     }

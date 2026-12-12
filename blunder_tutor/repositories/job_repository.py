@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import dataclasses
 import json
 import uuid
+from collections.abc import Mapping
+
+import aiosqlite
 
 from blunder_tutor.constants import (
     JOB_STATUS_COMPLETED,
@@ -11,10 +15,15 @@ from blunder_tutor.constants import (
     JOB_TYPE_IMPORT,
     JOB_TYPE_SYNC,
 )
-from blunder_tutor.repositories.base import BaseDbRepository
+from blunder_tutor.repositories.base import BaseDbRepository, fetch_single_row
+from blunder_tutor.repositories.job_types import Job, JobSummary
 from blunder_tutor.utils.time import now_iso
 
 _ACTIVE_STATUSES = (JOB_STATUS_PENDING, JOB_STATUS_RUNNING)
+_JOB_SUMMARY_COLUMNS = """
+    job_id, job_type, status, username, source, progress_current, progress_total,
+    created_at, started_at, completed_at, error_message
+"""
 
 
 class JobRepository(BaseDbRepository):
@@ -115,7 +124,7 @@ class JobRepository(BaseDbRepository):
     async def complete_job(
         self,
         job_id: str,
-        result: dict[str, object],
+        result: Mapping[str, object],
     ) -> bool:
         completed_at = now_iso()
         result_json = json.dumps(result)
@@ -137,14 +146,12 @@ class JobRepository(BaseDbRepository):
             )
             return cursor.rowcount > 0
 
-    async def get_job(self, job_id: str) -> dict[str, object] | None:
+    async def get_job(self, job_id: str) -> Job | None:
         conn = await self.get_connection()
         async with conn.execute(
-            """
-            SELECT job_id, job_type, status, username, source,
-                   start_date, end_date, max_games, progress_current,
-                   progress_total, created_at, started_at, completed_at,
-                   error_message, result_json
+            f"""
+            SELECT {_JOB_SUMMARY_COLUMNS},
+                   start_date, end_date, max_games, result_json
             FROM background_jobs
             WHERE job_id = ?
             """,
@@ -152,25 +159,16 @@ class JobRepository(BaseDbRepository):
         ) as cursor:
             row = await cursor.fetchone()
 
-        if not row:
-            return None
-
-        result_json = row["result_json"]
-        return {
-            **{key: row[key] for key in row.keys() if key != "result_json"},  # noqa: SIM118 — aiosqlite.Row iterates values; .keys() is required.
-            "result": json.loads(result_json) if result_json else None,
-        }
+        return _row_to_job(row) if row else None
 
     async def list_jobs(
         self,
         job_type: str | None = None,
         status: str | None = None,
         limit: int = 50,
-    ) -> list[dict[str, object]]:
-        query = """
-            SELECT job_id, job_type, status, username, source,
-                   progress_current, progress_total, created_at,
-                   started_at, completed_at, error_message
+    ) -> list[JobSummary]:
+        query = f"""
+            SELECT {_JOB_SUMMARY_COLUMNS}
             FROM background_jobs
             WHERE 1=1
         """
@@ -191,22 +189,7 @@ class JobRepository(BaseDbRepository):
         async with conn.execute(query, params) as cursor:
             rows = await cursor.fetchall()
 
-        return [
-            {
-                "job_id": row[0],
-                "job_type": row[1],
-                "status": row[2],
-                "username": row[3],
-                "source": row[4],
-                "progress_current": row[5],
-                "progress_total": row[6],
-                "created_at": row[7],
-                "started_at": row[8],
-                "completed_at": row[9],
-                "error_message": row[10],
-            }
-            for row in rows
-        ]
+        return [_row_to_job_summary(row) for row in rows]
 
     async def fail_interrupted_jobs(self) -> int:
         """Only safe at startup: the job queue is in-memory, so any active row is orphaned."""
@@ -234,8 +217,8 @@ class JobRepository(BaseDbRepository):
     ) -> tuple[str | None, bool]:
         """(latest attempt of any outcome, whether one is still pending/running), so the
         scheduler neither overlaps a running sync nor retries a failing one every tick."""
-        conn = await self.get_connection()
-        async with conn.execute(
+        row = await fetch_single_row(
+            await self.get_connection(),
             """
             SELECT MAX(created_at), COALESCE(MAX(status IN (?, ?)), 0)
             FROM background_jobs
@@ -244,8 +227,7 @@ class JobRepository(BaseDbRepository):
               AND job_type IN (?, ?)
             """,
             (*_ACTIVE_STATUSES, source, username, JOB_TYPE_IMPORT, JOB_TYPE_SYNC),
-        ) as cursor:
-            row = await cursor.fetchone()
+        )
         return row[0], bool(row[1])
 
     async def get_last_completed_sync_at(
@@ -267,3 +249,30 @@ class JobRepository(BaseDbRepository):
         if row is None or row[0] is None:
             return None
         return row[0]
+
+
+def _row_to_job_summary(row: aiosqlite.Row) -> JobSummary:
+    return JobSummary(
+        job_id=row["job_id"],
+        job_type=row["job_type"],
+        status=row["status"],
+        username=row["username"],
+        source=row["source"],
+        progress_current=row["progress_current"],
+        progress_total=row["progress_total"],
+        created_at=row["created_at"],
+        started_at=row["started_at"],
+        completed_at=row["completed_at"],
+        error_message=row["error_message"],
+    )
+
+
+def _row_to_job(row: aiosqlite.Row) -> Job:
+    result_json = row["result_json"]
+    return Job(
+        **dataclasses.asdict(_row_to_job_summary(row)),
+        start_date=row["start_date"],
+        end_date=row["end_date"],
+        max_games=row["max_games"],
+        result=json.loads(result_json) if result_json else None,
+    )

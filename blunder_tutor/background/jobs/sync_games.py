@@ -16,6 +16,7 @@ from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
 from blunder_tutor.fetchers import chesscom, lichess
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.repositories.profile_types import Profile
 from blunder_tutor.repositories.settings import SettingsRepository
@@ -25,8 +26,7 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_MAX_GAMES = 1000
 
-GameRow = dict[str, object]
-FetchResult = tuple[list[GameRow], Any]
+FetchResult = tuple[list[GameMetadata], Any]
 
 
 def _sync_result(stored: int, skipped: int) -> dict[str, int]:
@@ -77,7 +77,7 @@ class SyncGamesJob(BaseJob):
         self.user_id = user_id
         self.event_bus = event_bus
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         profile_id = kwargs.get("profile_id")
         if profile_id is None:
             # Live dispatchers always pass profile_id; a missing one is a stale
@@ -91,7 +91,7 @@ class SyncGamesJob(BaseJob):
 
     async def _execute_for_profile(
         self, job_id: str, profile_id: int
-    ) -> dict[str, Any]:
+    ) -> dict[str, int] | None:
         profile = await self.profile_repo.get(profile_id)
         if profile is None:
             logger.warning(f"sync {job_id}: profile {profile_id} not found, skipping")
@@ -100,7 +100,9 @@ class SyncGamesJob(BaseJob):
             return result
         return await self._sync_for_profile(job_id, profile)
 
-    async def _sync_for_profile(self, job_id: str, profile: Profile) -> dict[str, Any]:
+    async def _sync_for_profile(
+        self, job_id: str, profile: Profile
+    ) -> dict[str, int] | None:
         # Platform validation sits inside `_fetch_games` so a bad platform fails inside
         # the lifecycle and flips the job to FAILED; a pre-flight check would orphan it
         # at PENDING.
@@ -125,11 +127,10 @@ class SyncGamesJob(BaseJob):
                 profile_id=profile.id,
             ),
         )
-        await self._maybe_trigger_auto_analysis(
-            profile.platform,
-            profile.username,
-            int(sync_result["stored"]),
-        )
+        if sync_result is not None:
+            await self._maybe_trigger_auto_analysis(
+                profile.platform, profile.username, sync_result["stored"]
+            )
         return sync_result
 
     async def _resolve_max_games_for_profile(self, profile: Profile) -> int:
@@ -148,7 +149,7 @@ class SyncGamesJob(BaseJob):
         progress: ProgressCallback,
         *,
         profile_id: int | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, int]:
         async def fetcher_progress(current: int, _total: int) -> None:  # noqa: WPS430 — fetcher's (current, total) signature → our progress(int) shape.
             await progress(current)
 

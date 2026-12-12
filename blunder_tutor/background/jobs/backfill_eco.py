@@ -39,7 +39,7 @@ class BackfillECOJob(BaseJob):
             engine_path=engine_path,
         )
 
-    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any]:
+    async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         force = kwargs.get("force", False)
         game_ids = await self._select_game_ids(force)
 
@@ -90,4 +90,4 @@ class BackfillECOJob(BaseJob):
 
     async def _is_cancelled(self, job_id: str) -> bool:
         job = await self.job_service.get_job(job_id)
-        return bool(job and job.get("status") == "failed")
+        return job is not None and job.status == "failed"

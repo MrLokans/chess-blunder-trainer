@@ -44,8 +44,8 @@ def chesscom_to_canonical(stats: dict[str, object]) -> list[ProfileStatSnapshot]
         block = stats.get(cc_key)
         if not isinstance(block, dict):
             continue
-        last = block.get("last") if isinstance(block.get("last"), dict) else {}
-        record = block.get("record") if isinstance(block.get("record"), dict) else {}
+        last = _dict_or_empty(block.get("last"))
+        record = _dict_or_empty(block.get("record"))
         snapshots.append(
             ProfileStatSnapshot(
                 mode=canonical,
@@ -58,6 +58,10 @@ def chesscom_to_canonical(stats: dict[str, object]) -> list[ProfileStatSnapshot]
             )
         )
     return snapshots
+
+
+def _dict_or_empty(value: object) -> dict[str, object]:
+    return value if isinstance(value, dict) else {}
 
 
 def _int_or_none(value: object) -> int | None:

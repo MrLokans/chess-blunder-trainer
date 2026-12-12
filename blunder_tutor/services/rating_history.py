@@ -5,6 +5,7 @@ from datetime import timedelta
 from typing import Literal
 
 from blunder_tutor.repositories.game_repository import GameRepository
+from blunder_tutor.repositories.game_types import RatingHistoryRow
 from blunder_tutor.repositories.profile_types import (
     ProfileNotFoundError,
     ProfileRepository,
@@ -65,13 +66,15 @@ def _pick_side(
 
 
 def _row_to_point(
-    row: dict[str, object], *, profile_username: str
+    row: RatingHistoryRow, *, profile_username: str
 ) -> RatingPoint | None:
-    white_elo, black_elo = extract_player_elos(str(row["pgn_content"]))
+    if row.end_time_utc is None:
+        return None
+    white_elo, black_elo = extract_player_elos(row.pgn_content)
     picked = _pick_side(
         profile_username=profile_username,
-        white=row.get("white"),
-        black=row.get("black"),
+        white=row.white,
+        black=row.black,
         white_elo=white_elo,
         black_elo=black_elo,
     )
@@ -79,9 +82,11 @@ def _row_to_point(
         return None
     color, rating, opponent_rating = picked
     return RatingPoint(
-        end_time_utc=str(row["end_time_utc"]),
+        end_time_utc=row.end_time_utc,
         rating=rating,
-        game_type=get_game_type_label(int(row["game_type"])),
+        game_type="unknown"
+        if row.game_type is None
+        else get_game_type_label(row.game_type),
         color=color,
         opponent_rating=opponent_rating,
     )

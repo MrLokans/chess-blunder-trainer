@@ -4,6 +4,8 @@ from http import HTTPStatus
 
 from fastapi.testclient import TestClient
 
+from tests.helpers.factories import make_analyzed_move, make_game_metadata
+
 
 def test_debug_endpoint_game_not_found(app: TestClient) -> None:
     resp = app.get("/api/games/nonexistent/debug")
@@ -17,18 +19,18 @@ async def test_debug_endpoint_returns_text(
 ) -> None:
     await game_repo.insert_games(
         [
-            {
-                "id": "test-game-001",
-                "source": "lichess",
-                "username": "testuser",
-                "white": "testuser",
-                "black": "opponent",
-                "result": "1-0",
-                "date": "2025.01.15",
-                "end_time_utc": "2025-01-15T12:00:00",
-                "time_control": "300+3",
-                "pgn_content": '[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
-            }
+            make_game_metadata(
+                "test-game-001",
+                source="lichess",
+                username="testuser",
+                white="testuser",
+                black="opponent",
+                result="1-0",
+                date="2025.01.15",
+                end_time_utc="2025-01-15T12:00:00",
+                time_control="300+3",
+                pgn_content='[Site "https://lichess.org/abc123"]\n\n1. e4 e5 1-0\n',
+            )
         ]
     )
 
@@ -41,32 +43,32 @@ async def test_debug_endpoint_returns_text(
         time_limit=1.0,
         thresholds={"inaccuracy": 50, "mistake": 100, "blunder": 200},
         moves=[
-            {
-                "ply": 1,
-                "move_number": 1,
-                "player": "white",
-                "uci": "e2e4",
-                "san": "e4",
-                "eval_before": 20,
-                "eval_after": 30,
-                "delta": 10,
-                "cp_loss": 0,
-                "classification": 0,
-            },
-            {
-                "ply": 2,
-                "move_number": 1,
-                "player": "black",
-                "uci": "e7e5",
-                "san": "e5",
-                "eval_before": 30,
-                "eval_after": -250,
-                "delta": -280,
-                "cp_loss": 280,
-                "classification": 3,
-                "best_move_uci": "d7d5",
-                "best_move_san": "d5",
-            },
+            make_analyzed_move(
+                1,
+                move_number=1,
+                player=0,
+                uci="e2e4",
+                san="e4",
+                eval_before=20,
+                eval_after=30,
+                delta=10,
+                cp_loss=0,
+                classification=0,
+            ),
+            make_analyzed_move(
+                2,
+                move_number=1,
+                player=1,
+                uci="e7e5",
+                san="e5",
+                eval_before=30,
+                eval_after=-250,
+                delta=-280,
+                cp_loss=280,
+                classification=3,
+                best_move_uci="d7d5",
+                best_move_san="d5",
+            ),
         ],
     )
 

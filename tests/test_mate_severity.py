@@ -16,8 +16,15 @@ from blunder_tutor.constants import (
     MATE_SCORE_ANALYSIS,
     MAX_CP_LOSS,
 )
+from blunder_tutor.repositories.analysis import MoveAnalysis
 from blunder_tutor.trainer import Trainer
-from tests.helpers.pipeline import make_mock_context, make_move_eval, make_pov_score
+from tests.helpers.factories import make_blunder
+from tests.helpers.pipeline import (
+    make_mock_context,
+    make_move_eval,
+    make_pov_score,
+    quality_moves,
+)
 
 
 class TestGetMateDepth:
@@ -40,7 +47,7 @@ class TestCpLossCapping:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["cp_loss"] == 300
+        assert quality_moves(result)[0].cp_loss == 300
 
     async def test_cp_loss_capped_at_max(self):
         move = make_move_eval(
@@ -51,14 +58,14 @@ class TestCpLossCapping:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["cp_loss"] == MAX_CP_LOSS
+        assert quality_moves(result)[0].cp_loss == MAX_CP_LOSS
 
     async def test_large_non_mate_loss_also_capped(self):
         move = make_move_eval(eval_before=5000, eval_after=-5000)
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["cp_loss"] == MAX_CP_LOSS
+        assert quality_moves(result)[0].cp_loss == MAX_CP_LOSS
 
 
 class TestMissedMateDepth:
@@ -67,7 +74,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["missed_mate_depth"] is None
+        assert quality_moves(result)[0].missed_mate_depth is None
 
     async def test_mate_before_records_depth(self):
         move = make_move_eval(
@@ -78,7 +85,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["missed_mate_depth"] == 3
+        assert quality_moves(result)[0].missed_mate_depth == 3
 
     async def test_negative_mate_not_recorded(self):
         move = make_move_eval(
@@ -89,7 +96,7 @@ class TestMissedMateDepth:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        assert result.data["moves"][0]["missed_mate_depth"] is None
+        assert quality_moves(result)[0].missed_mate_depth is None
 
     async def test_checkmate_delivered_no_missed_mate(self):
         move = make_move_eval(
@@ -101,8 +108,8 @@ class TestMissedMateDepth:
         step = MoveQualityStep()
         result = await step.execute(ctx)
         # Checkmate was delivered — not a missed mate
-        assert result.data["moves"][0]["missed_mate_depth"] is None
-        assert result.data["moves"][0]["cp_loss"] == 0
+        assert quality_moves(result)[0].missed_mate_depth is None
+        assert quality_moves(result)[0].cp_loss == 0
 
 
 class TestMateLostClassification:
@@ -123,9 +130,9 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("blunder")
-        assert m["missed_mate_depth"] == 2
+        m = quality_moves(result)[0]
+        assert m.classification == class_to_int("blunder")
+        assert m.missed_mate_depth == 2
 
     async def test_mate_lost_still_crushing_is_inaccuracy(self):
         move = make_move_eval(
@@ -136,8 +143,8 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("inaccuracy")
+        m = quality_moves(result)[0]
+        assert m.classification == class_to_int("inaccuracy")
 
     async def test_mate_lost_still_winning_is_mistake(self):
         move = make_move_eval(
@@ -148,8 +155,8 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("mistake")
+        m = quality_moves(result)[0]
+        assert m.classification == class_to_int("mistake")
 
     async def test_mate_lost_to_equal_is_blunder(self):
         move = make_move_eval(
@@ -160,39 +167,35 @@ class TestMateLostClassification:
         ctx = make_mock_context([move])
         step = MoveQualityStep()
         result = await step.execute(ctx)
-        m = result.data["moves"][0]
-        assert m["classification"] == class_to_int("blunder")
+        m = quality_moves(result)[0]
+        assert m.classification == class_to_int("blunder")
 
 
 class TestFilteringWithMateDepth:
     def test_short_mate_miss_always_valid(self):
-        blunder = {
-            "eval_before": MATE_SCORE_ANALYSIS,
-            "eval_after": 600,
-            "missed_mate_depth": 2,
-        }
+        blunder = make_blunder(
+            eval_before=MATE_SCORE_ANALYSIS, eval_after=600, missed_mate_depth=2
+        )
         assert is_valid_blunder(blunder)
 
     def test_long_mate_miss_filtered_if_still_winning(self):
-        blunder = {
-            "eval_before": MATE_SCORE_ANALYSIS,
-            "eval_after": 600,
-            "missed_mate_depth": 10,
-        }
+        blunder = make_blunder(
+            eval_before=MATE_SCORE_ANALYSIS, eval_after=600, missed_mate_depth=10
+        )
         # missed_mate_depth > threshold, so the short-mate bypass doesn't apply,
         # and eval_after >= STILL_WINNING_THRESHOLD filters it out
         assert not is_valid_blunder(blunder)
 
     def test_no_mate_depth_uses_standard_rules(self):
-        blunder = {"eval_before": 200, "eval_after": -100, "missed_mate_depth": None}
+        blunder = make_blunder(eval_before=200, eval_after=-100)
         assert is_valid_blunder(blunder)
 
     def test_mate_at_threshold_is_valid(self):
-        blunder = {
-            "eval_before": MATE_SCORE_ANALYSIS,
-            "eval_after": 600,
-            "missed_mate_depth": LONG_MATE_DEPTH_THRESHOLD,
-        }
+        blunder = make_blunder(
+            eval_before=MATE_SCORE_ANALYSIS,
+            eval_after=600,
+            missed_mate_depth=LONG_MATE_DEPTH_THRESHOLD,
+        )
         assert is_valid_blunder(blunder)
 
 
@@ -205,20 +208,8 @@ class TestTrainerWeightsWithMateDepth:
             analysis=MagicMock(),
         )
 
-    def _blunder(self, missed_mate_depth: int | None = None) -> dict:
-        return {
-            "game_id": "g1",
-            "ply": 10,
-            "player": 0,
-            "uci": "e2e4",
-            "san": "e4",
-            "eval_before": 50,
-            "eval_after": -200,
-            "cp_loss": 300,
-            "tactical_pattern": None,
-            "difficulty": None,
-            "missed_mate_depth": missed_mate_depth,
-        }
+    def _blunder(self, missed_mate_depth: int | None = None) -> MoveAnalysis:
+        return make_blunder(cp_loss=300, missed_mate_depth=missed_mate_depth)
 
     async def test_mate_in_1_gets_highest_boost(self, trainer):
         candidates = [
