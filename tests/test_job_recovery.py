@@ -23,11 +23,11 @@ async def _seed(db_path) -> tuple[str, str, str]:
     return running, pending, done
 
 
-async def _statuses(db_path, *job_ids: str) -> list[tuple[str, object]]:
+async def _statuses(db_path, *job_ids: str) -> list[tuple[str, str | None] | None]:
     repo = JobRepository(db_path)
     jobs = [await repo.get_job(job_id) for job_id in job_ids]
     await repo.close()
-    return [(job["status"], job["error_message"]) for job in jobs]
+    return [(job.status, job.error_message) if job else None for job in jobs]
 
 
 def test_startup_fails_interrupted_jobs(test_config, db_path):

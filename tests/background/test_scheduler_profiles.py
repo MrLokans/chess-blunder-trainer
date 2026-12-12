@@ -412,6 +412,6 @@ class TestGameSyncFanOut:
         # Verify the row was actually persisted.
         row = await job_repo.get_job(job_id)
         assert row is not None
-        assert row["job_type"] in (JOB_TYPE_SYNC, JOB_TYPE_IMPORT)
-        assert row["source"] == profile.platform
-        assert row["username"] == profile.username
+        assert row.job_type in (JOB_TYPE_SYNC, JOB_TYPE_IMPORT)
+        assert row.source == profile.platform
+        assert row.username == profile.username

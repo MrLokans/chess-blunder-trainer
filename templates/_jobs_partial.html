@@ -1,4 +1,4 @@
-{% for job in jobs %}
+{% for job, created_at_formatted in rows %}
 <tr>
   <td>{{ job.job_type }}</td>
   <td><span class="status {{ job.status }}">{{ job.status }}</span></td>
@@ -11,7 +11,7 @@
       -
     {%- endif -%}
   </td>
-  <td>{{ job.created_at_formatted }}</td>
+  <td>{{ created_at_formatted }}</td>
   <td>
     {%- if job.status != 'running' -%}
       <button class="btn-delete"

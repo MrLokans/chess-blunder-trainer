@@ -221,7 +221,9 @@ class TestImportPerProfile:
         )
         await job.execute(job_id=job_id, profile_id=999)
 
-        assert (await job_service.get_job(job_id))["status"] == JOB_STATUS_COMPLETED
+        job = await job_service.get_job(job_id)
+        assert job is not None
+        assert job.status == JOB_STATUS_COMPLETED
 
 
 class TestSyncPerProfile:
@@ -292,7 +294,7 @@ class TestSyncPerProfile:
         assert result is None
         stopped = await job_service.get_job(job_id)
         assert stopped is not None
-        assert stopped["status"] == JOB_STATUS_FAILED
+        assert stopped.status == JOB_STATUS_FAILED
 
     async def test_parent_job_lifecycled_to_completed(
         self,
@@ -327,11 +329,11 @@ class TestSyncPerProfile:
 
         parent = await job_service.get_job(parent_job_id)
         assert parent is not None
-        assert parent["status"] == JOB_STATUS_COMPLETED
+        assert parent.status == JOB_STATUS_COMPLETED
 
         # No phantom child row should be created — the parent IS the sync job.
         sync_jobs = await job_service.list_jobs(job_type=JOB_TYPE_SYNC)
-        assert [row["job_id"] for row in sync_jobs] == [parent_job_id]
+        assert [row.job_id for row in sync_jobs] == [parent_job_id]
 
     async def test_dispatch_without_profile_id_marks_parent_failed_and_raises(
         self,
@@ -358,8 +360,8 @@ class TestSyncPerProfile:
 
         parent = await job_service.get_job(parent_job_id)
         assert parent is not None
-        assert parent["status"] == JOB_STATUS_FAILED
-        assert parent["error_message"] == "sync requires profile_id"
+        assert parent.status == JOB_STATUS_FAILED
+        assert parent.error_message == "sync requires profile_id"
 
     async def test_missing_profile_completes_parent_with_zero_result(
         self,
@@ -384,7 +386,7 @@ class TestSyncPerProfile:
         assert result == {"stored": 0, "skipped": 0}
         parent = await job_service.get_job(parent_job_id)
         assert parent is not None
-        assert parent["status"] == JOB_STATUS_COMPLETED
+        assert parent.status == JOB_STATUS_COMPLETED
 
     async def test_per_profile_max_games_override(
         self,

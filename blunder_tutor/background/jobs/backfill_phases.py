@@ -77,4 +77,4 @@ class BackfillPhasesJob(BaseJob):
 
     async def _is_cancelled(self, job_id: str) -> bool:
         job = await self.job_service.get_job(job_id)
-        return bool(job and job.get("status") == "failed")
+        return job is not None and job.status == "failed"

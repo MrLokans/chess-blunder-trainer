@@ -16,6 +16,7 @@ from blunder_tutor.constants import (
     JOB_TYPE_DELETE_ALL_DATA,
 )
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
+from blunder_tutor.repositories.job_types import JobSummary
 from blunder_tutor.web.api import _settings_schemas as schemas
 from blunder_tutor.web.api.schemas import SuccessResponse
 from blunder_tutor.web.dependencies import (
@@ -378,7 +379,9 @@ async def delete_all_data(
     summary="Get delete all status",
     description="Get the status of the most recent or currently running delete all job.",
 )
-async def get_delete_all_status(job_service: JobServiceDep) -> dict[str, Any]:
+async def get_delete_all_status(
+    job_service: JobServiceDep,
+) -> JobSummary | dict[str, str]:
     running_jobs = await job_service.list_jobs(
         job_type=JOB_TYPE_DELETE_ALL_DATA, status=JOB_STATUS_RUNNING, limit=1
     )

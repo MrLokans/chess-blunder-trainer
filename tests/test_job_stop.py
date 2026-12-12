@@ -29,8 +29,9 @@ async def test_stop_while_running_is_not_overwritten_by_completion(
     await service.run_with_lifecycle(job_id, 1, body)
 
     job = await job_repo.get_job(job_id)
-    assert job["status"] == JOB_STATUS_FAILED
-    assert job["error_message"] == "Cancelled by user"
+    assert job is not None
+    assert job.status == JOB_STATUS_FAILED
+    assert job.error_message == "Cancelled by user"
 
 
 async def test_stop_while_pending_skips_body(job_repo: JobRepository):
@@ -42,7 +43,9 @@ async def test_stop_while_pending_skips_body(job_repo: JobRepository):
     await service.run_with_lifecycle(job_id, 1, body)
 
     body.assert_not_awaited()
-    assert (await job_repo.get_job(job_id))["status"] == JOB_STATUS_FAILED
+    job = await job_repo.get_job(job_id)
+    assert job is not None
+    assert job.status == JOB_STATUS_FAILED
 
 
 async def test_normal_run_completes(job_repo: JobRepository):
@@ -51,4 +54,6 @@ async def test_normal_run_completes(job_repo: JobRepository):
 
     await service.run_with_lifecycle(job_id, 1, AsyncMock(return_value={"ok": 1}))
 
-    assert (await job_repo.get_job(job_id))["status"] == JOB_STATUS_COMPLETED
+    job = await job_repo.get_job(job_id)
+    assert job is not None
+    assert job.status == JOB_STATUS_COMPLETED

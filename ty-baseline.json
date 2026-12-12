@@ -165,26 +165,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/services/job_service.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 16,
-        "endColumn": 43,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 35,
-        "endColumn": 52,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 16,
-        "endColumn": 43,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/web/app.py": [
       {
         "rule": "invalid-argument-type",
@@ -513,14 +493,6 @@
         "lineCount": 1
       }
     ],
-    "tests/background/test_backfill_tactics_job.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 11,
-        "endColumn": 53,
-        "lineCount": 1
-      }
-    ],
     "tests/background/test_game_sync_per_profile.py": [
       {
         "rule": "invalid-argument-type",
@@ -550,12 +522,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 12,
         "endColumn": 30,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 15,
-        "endColumn": 60,
         "lineCount": 1
       },
       {
@@ -826,52 +792,6 @@
         "rule": "invalid-explicit-return",
         "startColumn": 11,
         "endColumn": 61,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_job_recovery.py": [
-      {
-        "rule": "invalid-explicit-return",
-        "startColumn": 11,
-        "endColumn": 66,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 13,
-        "endColumn": 26,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 28,
-        "endColumn": 48,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_job_stop.py": [
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 11,
-        "endColumn": 24,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 11,
-        "endColumn": 31,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 11,
-        "endColumn": 53,
-        "lineCount": 1
-      },
-      {
-        "rule": "not-subscriptable",
-        "startColumn": 11,
-        "endColumn": 53,
         "lineCount": 1
       }
     ],
