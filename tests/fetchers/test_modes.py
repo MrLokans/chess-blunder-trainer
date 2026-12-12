@@ -15,8 +15,10 @@ FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 @pytest.fixture
-def lichess_payload() -> dict[str, object]:
-    return json.loads((FIXTURES_DIR / "lichess_user_response.json").read_text())
+def lichess_perfs() -> dict[str, object]:
+    return json.loads((FIXTURES_DIR / "lichess_user_response.json").read_text())[
+        "perfs"
+    ]
 
 
 @pytest.fixture
@@ -26,24 +28,22 @@ def chesscom_payload() -> dict[str, object]:
 
 class TestLichessToCanonical:
     def test_returns_only_canonical_modes(
-        self, lichess_payload: dict[str, object]
+        self, lichess_perfs: dict[str, object]
     ) -> None:
-        snapshots = lichess_to_canonical(lichess_payload["perfs"])
+        snapshots = lichess_to_canonical(lichess_perfs)
         modes = {snap.mode for snap in snapshots}
         assert modes == set(CANONICAL_MODES)
 
-    def test_drops_puzzle_and_variants(
-        self, lichess_payload: dict[str, object]
-    ) -> None:
-        snapshots = lichess_to_canonical(lichess_payload["perfs"])
+    def test_drops_puzzle_and_variants(self, lichess_perfs: dict[str, object]) -> None:
+        snapshots = lichess_to_canonical(lichess_perfs)
         modes = {snap.mode for snap in snapshots}
         for dropped in ("puzzle", "racingKings", "atomic", "ultraBullet"):
             assert dropped not in modes
 
     def test_carries_rating_and_games_count(
-        self, lichess_payload: dict[str, object]
+        self, lichess_perfs: dict[str, object]
     ) -> None:
-        snapshots = lichess_to_canonical(lichess_payload["perfs"])
+        snapshots = lichess_to_canonical(lichess_perfs)
         bullet = next(s for s in snapshots if s.mode == "bullet")
         assert bullet.rating == 2400
         assert bullet.games_count == 1200

@@ -125,7 +125,10 @@ def _passes_initial_filter(
     raw_game: dict[str, object],
     since_ts: int | None,
 ) -> bool:
-    if since_ts is not None and (raw_game.get("end_time") or 0) < since_ts:
+    end_time = raw_game.get("end_time")
+    if since_ts is not None and not (
+        isinstance(end_time, int) and end_time >= since_ts
+    ):
         return False
     return bool(raw_game.get("pgn"))
 
@@ -136,6 +139,8 @@ def _try_add_game(
     state: FetchState,
 ) -> None:
     pgn_text = raw_game["pgn"]
+    if not isinstance(pgn_text, str):
+        return
     game_id = compute_game_id(normalize_pgn(pgn_text))
     if game_id in state.seen_ids:
         return

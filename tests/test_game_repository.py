@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import chess.pgn
 import pytest
 
@@ -42,8 +44,12 @@ class TestGetLatestGameTime:
                 ),
             ]
         )
-        assert (await game_repo.get_latest_game_time("lichess", "testuser")).day == 10
-        assert (await game_repo.get_latest_game_time("chesscom", "testuser")).day == 20
+        assert await game_repo.get_latest_game_time("lichess", "testuser") == datetime(
+            2024, 1, 10, 12, tzinfo=UTC
+        )
+        assert await game_repo.get_latest_game_time("chesscom", "testuser") == datetime(
+            2024, 1, 20, 12, tzinfo=UTC
+        )
 
     async def test_filters_by_username(self, game_repo: GameRepository):
         await game_repo.insert_games(
@@ -57,8 +63,12 @@ class TestGetLatestGameTime:
                 ),
             ]
         )
-        assert (await game_repo.get_latest_game_time("lichess", "user1")).day == 10
-        assert (await game_repo.get_latest_game_time("lichess", "user2")).day == 20
+        assert await game_repo.get_latest_game_time("lichess", "user1") == datetime(
+            2024, 1, 10, 12, tzinfo=UTC
+        )
+        assert await game_repo.get_latest_game_time("lichess", "user2") == datetime(
+            2024, 1, 20, 12, tzinfo=UTC
+        )
 
 
 class TestInsertAndListGames:

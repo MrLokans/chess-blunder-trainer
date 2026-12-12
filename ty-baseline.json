@@ -123,52 +123,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/fetchers/_modes.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 36,
-        "endColumn": 44,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 33,
-        "endColumn": 43,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 35,
-        "endColumn": 45,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 35,
-        "endColumn": 45,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/fetchers/chesscom.py": [
-      {
-        "rule": "unsupported-operator",
-        "startColumn": 33,
-        "endColumn": 74,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 44,
-        "endColumn": 52,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 35,
-        "endColumn": 43,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/i18n/manager.py": [
       {
         "rule": "invalid-argument-type",
@@ -801,26 +755,6 @@
         "lineCount": 1
       }
     ],
-    "tests/fetchers/test_modes.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 41,
-        "endColumn": 65,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 41,
-        "endColumn": 65,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 41,
-        "endColumn": 65,
-        "lineCount": 1
-      }
-    ],
     "tests/profiles/test_profile_api.py": [
       {
         "rule": "missing-attribute",
@@ -924,32 +858,6 @@
         "rule": "missing-attribute",
         "startColumn": 30,
         "endColumn": 43,
-        "lineCount": 1
-      }
-    ],
-    "tests/test_game_repository.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 15,
-        "endColumn": 80,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 15,
-        "endColumn": 81,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 15,
-        "endColumn": 77,
-        "lineCount": 1
-      },
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 15,
-        "endColumn": 77,
         "lineCount": 1
       }
     ],
