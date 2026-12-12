@@ -7,13 +7,12 @@ from blunder_tutor.fetchers import ExistenceCheck
 from blunder_tutor.fetchers.resilience import RetryableHTTPError
 from blunder_tutor.fetchers.validation import check_username_existence
 from blunder_tutor.repositories.job_repository import JobRepository
-from blunder_tutor.repositories.profile import (
+from blunder_tutor.repositories.profile_types import (
     Profile,
+    ProfileRepository,
     ProfileStatSnapshot,
-    SqliteProfileRepository,
 )
 from blunder_tutor.web.api._profile_schemas import (
-    PreferencesPatch,
     PreferencesShape,
     ProfileShape,
     ProfileUpdateRequest,
@@ -94,7 +93,7 @@ async def ensure_upstream_username_exists(platform: str, username: str) -> None:
 
 
 async def validate_username_change(
-    repo: SqliteProfileRepository,
+    repo: ProfileRepository,
     *,
     profile_id: int,
     platform: str,
@@ -120,21 +119,8 @@ async def validate_username_change(
     return check.exists and not check.rate_limited
 
 
-def _preferences_kwargs(prefs: PreferencesPatch) -> dict[str, object]:
-    kwargs: dict[str, object] = {}
-    fields = prefs.model_fields_set
-    if "auto_sync_enabled" in fields:
-        kwargs["auto_sync_enabled"] = prefs.auto_sync_enabled
-    if "sync_max_games" in fields:
-        if prefs.sync_max_games is None:
-            kwargs["clear_sync_max_games"] = True
-        else:
-            kwargs["sync_max_games"] = prefs.sync_max_games
-    return kwargs
-
-
 async def apply_patch_identity(
-    repo: SqliteProfileRepository,
+    repo: ProfileRepository,
     *,
     profile_id: int,
     existing: Profile,
@@ -161,20 +147,30 @@ async def apply_patch_identity(
 
 
 async def apply_patch_preferences(
-    repo: SqliteProfileRepository,
+    repo: ProfileRepository,
     *,
     profile_id: int,
     payload: ProfileUpdateRequest,
 ) -> None:
     if "preferences" not in payload.model_fields_set or payload.preferences is None:
         return
-    kwargs = _preferences_kwargs(payload.preferences)
-    if kwargs:
-        await repo.update_preferences(profile_id, **kwargs)
+    prefs = payload.preferences
+    fields = prefs.model_fields_set
+    if not fields:
+        return
+    # `update_preferences` treats None as "leave unchanged"; an explicit null
+    # `sync_max_games` in the patch means "clear it".
+    await repo.update_preferences(
+        profile_id,
+        auto_sync_enabled=prefs.auto_sync_enabled,
+        sync_max_games=prefs.sync_max_games,
+        clear_sync_max_games="sync_max_games" in fields
+        and prefs.sync_max_games is None,
+    )
 
 
 async def finalize_new_profile(
-    repo: SqliteProfileRepository, profile_id: int
+    repo: ProfileRepository, profile_id: int
 ) -> ProfileShape:
     await repo.touch_validated_at(profile_id)
     refreshed = await repo.get(profile_id)
@@ -187,7 +183,7 @@ async def finalize_new_profile(
 
 
 async def finalize_patch(
-    repo: SqliteProfileRepository,
+    repo: ProfileRepository,
     jobs: JobRepository,
     *,
     profile_id: int,

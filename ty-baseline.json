@@ -787,26 +787,6 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/web/api/_profile_helpers.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 50,
-        "endColumn": 58,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 50,
-        "endColumn": 58,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 50,
-        "endColumn": 58,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/web/api/analysis.py": [
       {
         "rule": "invalid-argument-type",
@@ -838,44 +818,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 43,
         "endColumn": 62,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/web/api/profiles.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 38,
-        "endColumn": 42,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 12,
-        "endColumn": 16,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 38,
-        "endColumn": 42,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 8,
-        "endColumn": 12,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 32,
-        "endColumn": 36,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 47,
-        "endColumn": 51,
         "lineCount": 1
       }
     ],

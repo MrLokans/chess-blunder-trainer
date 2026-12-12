@@ -11,11 +11,8 @@ from blunder_tutor.cache.scope import user_scope
 from blunder_tutor.constants import JOB_TYPE_IMPORT
 from blunder_tutor.events.event_types import EloRatingEvent, JobExecutionRequestEvent
 from blunder_tutor.fetchers import RateLimitError
-from blunder_tutor.repositories.profile import (
-    ProfileNotFoundError,
-    SqliteProfileRepository,
-)
-from blunder_tutor.repositories.profile_types import Profile
+from blunder_tutor.repositories.profile import ProfileNotFoundError
+from blunder_tutor.repositories.profile_types import Profile, ProfileRepository
 from blunder_tutor.web.api._profile_helpers import (
     apply_patch_identity,
     apply_patch_preferences,
@@ -265,7 +262,7 @@ async def refresh_profile_stats(
     return await _build_stats_refresh_response(repo, profile_id)
 
 
-async def _do_stats_refresh(repo: SqliteProfileRepository, profile: Profile) -> None:
+async def _do_stats_refresh(repo: ProfileRepository, profile: Profile) -> None:
     """Fetch, upsert and touch `last_validated_at`.
 
     Split from `_build_stats_refresh_response` so the `RateLimitError` to 429 window
@@ -278,7 +275,7 @@ async def _do_stats_refresh(repo: SqliteProfileRepository, profile: Profile) -> 
 
 
 async def _build_stats_refresh_response(
-    repo: SqliteProfileRepository, profile_id: int
+    repo: ProfileRepository, profile_id: int
 ) -> ProfileStatsRefreshResponse:
     refreshed = await repo.get(profile_id)
     if refreshed is None:
