@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
 from blunder_tutor.constants import CLASSIFICATION_LABELS, COLOR_LABELS, PHASE_LABELS
+from blunder_tutor.repositories.analysis import GameMove
 from blunder_tutor.utils.pgn_utils import extract_game_url_from_string
 from blunder_tutor.web.dependencies import AnalysisRepoDep, GameRepoDep
 
@@ -43,6 +44,23 @@ class GameReviewResponse(BaseModel):
     game: ReviewGameInfo = Field(description="Game metadata")
     moves: list[ReviewMove] = Field(description="Analyzed moves")
     analyzed: bool = Field(description="Whether the game has been analyzed")
+
+
+def _review_move(move: GameMove) -> ReviewMove:
+    return ReviewMove(
+        ply=move.ply,
+        move_number=move.move_number,
+        player=COLOR_LABELS.get(move.player, "white"),
+        san=move.san or move.uci,
+        uci=move.uci,
+        eval_before=move.eval_before,
+        eval_after=move.eval_after,
+        cp_loss=move.cp_loss,
+        classification=CLASSIFICATION_LABELS.get(move.classification, "normal"),
+        game_phase=None
+        if move.game_phase is None
+        else PHASE_LABELS.get(move.game_phase),
+    )
 
 
 @game_review_router.get(
@@ -83,23 +101,7 @@ async def get_game_review(
         "username": game.get("username"),
     }
 
-    moves = [
-        {
-            "ply": m["ply"],
-            "move_number": m["move_number"],
-            "player": COLOR_LABELS.get(m["player"], "white"),
-            "san": m.get("san", m.get("uci", "?")),
-            "uci": m.get("uci", "?"),
-            "eval_before": m["eval_before"],
-            "eval_after": m["eval_after"],
-            "cp_loss": m["cp_loss"],
-            "classification": CLASSIFICATION_LABELS.get(m["classification"], "normal"),
-            "game_phase": PHASE_LABELS.get(m.get("game_phase"))
-            if m.get("game_phase") is not None
-            else None,
-        }
-        for m in analysis_moves
-    ]
+    moves = [_review_move(m) for m in analysis_moves]
 
     return {
         "game": game_info,

@@ -8,6 +8,7 @@ from blunder_tutor.constants import (
     MATE_THRESHOLD,
     PHASE_LABELS,
 )
+from blunder_tutor.repositories.analysis import GameMove
 from blunder_tutor.utils.pgn_utils import extract_game_url_from_string
 
 CENTIPAWNS_PER_PAWN = 100
@@ -25,13 +26,13 @@ def _player_label(player: int) -> str:
     return "white" if player == 0 else "black"
 
 
-def _phase_label(move: dict) -> str:
-    phase = move.get("game_phase")
+def _phase_label(move: GameMove) -> str:
+    phase = move.game_phase
     return PHASE_LABELS.get(phase, "?") if phase is not None else "?"
 
 
-def _move_san_or_uci(move: dict) -> str:
-    return move.get("san", move.get("uci", "?"))
+def _move_san_or_uci(move: GameMove) -> str:
+    return move.san or move.uci
 
 
 def _render_header(game: dict, eco: dict) -> list[str]:
@@ -66,46 +67,46 @@ def _render_pgn(game: dict) -> list[str]:
     ]
 
 
-def _render_focus(focus_move: dict, focus_ply: int) -> list[str]:
-    cls_label = CLASSIFICATION_LABELS.get(focus_move["classification"], "normal")
+def _render_focus(focus_move: GameMove, focus_ply: int) -> list[str]:
+    cls_label = CLASSIFICATION_LABELS.get(focus_move.classification, "normal")
     eval_str = (
-        f"{_format_eval(focus_move['eval_before'])}"
-        f" → {_format_eval(focus_move['eval_after'])}"
+        f"{_format_eval(focus_move.eval_before)}"
+        f" → {_format_eval(focus_move.eval_after)}"
     )
     return [
         "",
         f"## ⚠️ Currently Investigating (ply {focus_ply})",
         "",
         f"- **Move**: {_move_san_or_uci(focus_move)} "
-        f"({_player_label(focus_move['player'])}, "
-        f"move {focus_move['move_number']})",
+        f"({_player_label(focus_move.player)}, "
+        f"move {focus_move.move_number})",
         f"- **Classification**: {cls_label}",
         f"- **Eval**: {eval_str}",
-        f"- **CP Loss**: {focus_move['cp_loss']}",
+        f"- **CP Loss**: {focus_move.cp_loss}",
         f"- **Phase**: {_phase_label(focus_move)}",
     ]
 
 
-def _format_analysis_row(move: dict, focus_ply: int | None) -> str:
-    cls_label = CLASSIFICATION_LABELS.get(move["classification"], "normal")
+def _format_analysis_row(move: GameMove, focus_ply: int | None) -> str:
+    cls_label = CLASSIFICATION_LABELS.get(move.classification, "normal")
     marker = (
         f" **{cls_label.upper()}**"
-        if move["classification"] >= CLASSIFICATION_INACCURACY
+        if move.classification >= CLASSIFICATION_INACCURACY
         else ""
     )
-    focus_marker = " ← 🔍" if focus_ply is not None and move["ply"] == focus_ply else ""
-    eval_before = _format_eval(move["eval_before"])
-    eval_after = _format_eval(move["eval_after"])
+    focus_marker = " ← 🔍" if focus_ply is not None and move.ply == focus_ply else ""
+    eval_before = _format_eval(move.eval_before)
+    eval_after = _format_eval(move.eval_after)
     return (
-        f"| {move['ply']} | {move['move_number']} | {_player_label(move['player'])} "
+        f"| {move.ply} | {move.move_number} | {_player_label(move.player)} "
         f"| {_move_san_or_uci(move)} | {eval_before} | {eval_after} "
-        f"| {move['cp_loss']} | {cls_label}{marker} "
+        f"| {move.cp_loss} | {cls_label}{marker} "
         f"| {_phase_label(move)}{focus_marker} |"
     )
 
 
 def _render_analysis_table(
-    analysis_moves: list[dict], focus_ply: int | None
+    analysis_moves: list[GameMove], focus_ply: int | None
 ) -> list[str]:
     lines = [
         "",
@@ -120,26 +121,22 @@ def _render_analysis_table(
     return lines
 
 
-def _format_blunder_summary(move: dict, focus_ply: int | None) -> str:
-    prefix = "🔍 " if focus_ply is not None and move["ply"] == focus_ply else ""
-    eval_str = (
-        f"{_format_eval(move['eval_before'])} → {_format_eval(move['eval_after'])}"
-    )
-    phase = PHASE_LABELS.get(move.get("game_phase"), "?")
+def _format_blunder_summary(move: GameMove, focus_ply: int | None) -> str:
+    prefix = "🔍 " if focus_ply is not None and move.ply == focus_ply else ""
+    eval_str = f"{_format_eval(move.eval_before)} → {_format_eval(move.eval_after)}"
+    phase = _phase_label(move)
     return (
-        f"- {prefix}**Ply {move['ply']}** ({_player_label(move['player'])}, "
-        f"move {move['move_number']}): {_move_san_or_uci(move)} — "
-        f"eval {eval_str} (cp_loss={move['cp_loss']}, phase={phase})"
+        f"- {prefix}**Ply {move.ply}** ({_player_label(move.player)}, "
+        f"move {move.move_number}): {_move_san_or_uci(move)} — "
+        f"eval {eval_str} (cp_loss={move.cp_loss}, phase={phase})"
     )
 
 
 def _render_blunders_summary(
-    analysis_moves: list[dict], focus_ply: int | None
+    analysis_moves: list[GameMove], focus_ply: int | None
 ) -> list[str]:
     blunders = [
-        move
-        for move in analysis_moves
-        if move["classification"] == CLASSIFICATION_BLUNDER
+        move for move in analysis_moves if move.classification == CLASSIFICATION_BLUNDER
     ]
     if not blunders:
         return []
@@ -148,15 +145,17 @@ def _render_blunders_summary(
     ]
 
 
-def _find_focus_move(analysis_moves: list[dict], focus_ply: int | None) -> dict | None:
+def _find_focus_move(
+    analysis_moves: list[GameMove], focus_ply: int | None
+) -> GameMove | None:
     if focus_ply is None or not analysis_moves:
         return None
-    return next((m for m in analysis_moves if m["ply"] == focus_ply), None)
+    return next((m for m in analysis_moves if m.ply == focus_ply), None)
 
 
 def build_debug_text(
     game: dict,
-    analysis_moves: list[dict],
+    analysis_moves: list[GameMove],
     eco: dict,
     focus_ply: int | None = None,
 ) -> str:

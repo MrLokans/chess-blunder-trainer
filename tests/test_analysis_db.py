@@ -136,7 +136,7 @@ class TestWriteAnalysis:
 
         game_moves = await analysis_repo.fetch_moves("game123")
         assert len(game_moves) == 1
-        assert game_moves[0]["uci"] == "d2d4"
+        assert game_moves[0].uci == "d2d4"
 
 
 class TestFetchGameMoves:
@@ -181,8 +181,8 @@ class TestFetchGameMoves:
 
         game_moves = await analysis_repo.fetch_moves("game123")
         assert len(game_moves) == 2
-        assert game_moves[0]["uci"] == "e2e4"
-        assert game_moves[1]["uci"] == "e7e5"
+        assert game_moves[0].uci == "e2e4"
+        assert game_moves[1].uci == "e7e5"
 
     async def test_fetch_nonexistent_game(self, analysis_repo):
         game_moves = await analysis_repo.fetch_moves("nonexistent")

@@ -160,3 +160,54 @@ def test_review_ui_route_returns_html(app: TestClient) -> None:
     resp = app.get("/game/some-game-id")
     assert resp.status_code == HTTPStatus.OK
     assert "text/html" in resp.headers["content-type"]
+
+
+async def test_review_falls_back_to_uci_when_san_missing(
+    app: TestClient,
+    game_repo,
+    analysis_repo,
+) -> None:
+    await game_repo.insert_games(
+        [
+            {
+                "id": "review-no-san",
+                "source": "lichess",
+                "username": "testuser",
+                "white": "testuser",
+                "black": "opponent",
+                "result": "1-0",
+                "date": "2025.01.15",
+                "end_time_utc": "2025-01-15T12:00:00",
+                "time_control": "300+0",
+                "pgn_content": "1. e4 1-0\n",
+            }
+        ]
+    )
+    await analysis_repo.write_analysis(
+        game_id="review-no-san",
+        pgn_path="test.pgn",
+        analyzed_at="2025-01-15T12:00:00",
+        engine_path="/usr/bin/stockfish",
+        depth=10,
+        time_limit=1.0,
+        thresholds={"inaccuracy": 50, "mistake": 100, "blunder": 200},
+        moves=[
+            {
+                "ply": 1,
+                "move_number": 1,
+                "player": "white",
+                "uci": "e2e4",
+                "san": None,
+                "eval_before": 20,
+                "eval_after": 30,
+                "delta": 10,
+                "cp_loss": 0,
+                "classification": 0,
+            },
+        ],
+    )
+
+    resp = app.get("/api/games/review-no-san/review")
+
+    assert resp.status_code == HTTPStatus.OK
+    assert resp.json()["moves"][0]["san"] == "e2e4"

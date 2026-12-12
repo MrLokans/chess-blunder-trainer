@@ -40,6 +40,21 @@ class MoveAnalysis:
     missed_mate_depth: int | None
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class GameMove:
+    ply: int
+    move_number: int
+    player: int
+    uci: str
+    san: str | None
+    eval_before: int
+    eval_after: int
+    delta: int
+    cp_loss: int
+    classification: int
+    game_phase: int | None
+
+
 class AnalysisRepository(BaseDbRepository):
     async def analysis_exists(self, game_id: str) -> bool:
         conn = await self.get_connection()
@@ -143,7 +158,7 @@ class AnalysisRepository(BaseDbRepository):
 
         return _row_to_move_analysis(row)
 
-    async def fetch_moves(self, game_id: str) -> list[dict[str, object]]:
+    async def fetch_moves(self, game_id: str) -> list[GameMove]:
         conn = await self.get_connection()
         async with conn.execute(
             """
@@ -156,7 +171,7 @@ class AnalysisRepository(BaseDbRepository):
             (game_id,),
         ) as cursor:
             rows = await cursor.fetchall()
-        return [dict(row) for row in rows]
+        return [_row_to_game_move(row) for row in rows]
 
     async def get_game_ids_missing_phase(self) -> list[str]:
         conn = await self.get_connection()
@@ -349,6 +364,22 @@ class AnalysisRepository(BaseDbRepository):
             if not game_types_set
             or int(classify_game_type(row["time_control"])) in game_types_set
         ]
+
+
+def _row_to_game_move(row: aiosqlite.Row) -> GameMove:
+    return GameMove(
+        ply=row["ply"],
+        move_number=row["move_number"],
+        player=row["player"],
+        uci=row["uci"],
+        san=row["san"],
+        eval_before=row["eval_before"],
+        eval_after=row["eval_after"],
+        delta=row["delta"],
+        cp_loss=row["cp_loss"],
+        classification=row["classification"],
+        game_phase=row["game_phase"],
+    )
 
 
 def _row_to_move_analysis(row: aiosqlite.Row) -> MoveAnalysis:

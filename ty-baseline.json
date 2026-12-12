@@ -383,37 +383,11 @@
         "lineCount": 1
       }
     ],
-    "blunder_tutor/web/api/_debug_render.py": [
-      {
-        "rule": "no-matching-overload",
-        "startColumn": 12,
-        "endColumn": 57,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/web/api/game_review.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 44,
         "endColumn": 71,
-        "lineCount": 1
-      },
-      {
-        "rule": "no-matching-overload",
-        "startColumn": 22,
-        "endColumn": 60,
-        "lineCount": 1
-      },
-      {
-        "rule": "no-matching-overload",
-        "startColumn": 30,
-        "endColumn": 86,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 43,
-        "endColumn": 62,
         "lineCount": 1
       }
     ],
@@ -1156,12 +1130,6 @@
         "rule": "invalid-explicit-return",
         "startColumn": 11,
         "endColumn": 61,
-        "lineCount": 1
-      },
-      {
-        "rule": "unsupported-operator",
-        "startColumn": 19,
-        "endColumn": 44,
         "lineCount": 1
       }
     ],

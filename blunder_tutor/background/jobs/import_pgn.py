@@ -9,7 +9,7 @@ from blunder_tutor.analysis.engine_pool import WorkCoordinator
 from blunder_tutor.analysis.logic import GameAnalyzer
 from blunder_tutor.background.base import BaseJob
 from blunder_tutor.events.event_bus import EventBus
-from blunder_tutor.repositories.analysis import AnalysisRepository
+from blunder_tutor.repositories.analysis import AnalysisRepository, GameMove
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.services.job_service import JobService, ProgressCallback
 
@@ -97,23 +97,21 @@ def _resolve_user_side(game_meta: dict[str, Any] | None, username: str) -> int |
 
 
 def _classify_moves(
-    moves: list[dict[str, Any]],
+    moves: list[GameMove],
     user_side: int | None,
 ) -> dict[str, int]:
     user_moves = (
-        [m for m in moves if m["player"] == user_side]
-        if user_side is not None
-        else moves
+        [m for m in moves if m.player == user_side] if user_side is not None else moves
     )
     return {
         "total_moves": len(user_moves),
         "blunders": sum(
-            1 for m in user_moves if m["classification"] == _CLASSIFICATION_BLUNDER
+            1 for m in user_moves if m.classification == _CLASSIFICATION_BLUNDER
         ),
         "mistakes": sum(
-            1 for m in user_moves if m["classification"] == _CLASSIFICATION_MISTAKE
+            1 for m in user_moves if m.classification == _CLASSIFICATION_MISTAKE
         ),
         "inaccuracies": sum(
-            1 for m in user_moves if m["classification"] == _CLASSIFICATION_INACCURACY
+            1 for m in user_moves if m.classification == _CLASSIFICATION_INACCURACY
         ),
     }
