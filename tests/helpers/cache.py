@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import types
-
-from fastapi import Request
+from fastapi import FastAPI, Request
 
 from blunder_tutor.auth import UserContext, UserId, Username
 from blunder_tutor.auth.fastapi import set_user_context
 from blunder_tutor.cache.backend import CacheBackend
+from blunder_tutor.cache.runtime import CacheRuntime, set_cache_runtime
 from blunder_tutor.web.dependencies import set_request_scope
 
 
@@ -31,14 +30,8 @@ async def scoped_request(
     the real write-path scope derivation, never a hard-coded literal that
     could mask a write-vs-invalidate key mismatch.
     """
-    app = types.SimpleNamespace(
-        state=types.SimpleNamespace(
-            cache=backend,
-            config=types.SimpleNamespace(
-                cache=types.SimpleNamespace(default_ttl=default_ttl)
-            ),
-        )
-    )
+    app = FastAPI()
+    set_cache_runtime(app, CacheRuntime(backend, default_ttl))
     request = Request(
         {"type": "http", "method": method, "path": path, "headers": [], "app": app}
     )

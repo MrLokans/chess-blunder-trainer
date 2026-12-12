@@ -54,7 +54,7 @@ async def _seed_two_scopes(backend: InMemoryCacheBackend, scope: str) -> None:
 
 class TestClearCacheEndpoint:
     def test_router_carries_scope_dependency(self) -> None:
-        # Without set_request_scope the handler's request.state.user_scope
+        # Without set_request_scope the handler's cache scope
         # is never populated — scope resolution (identical in none and
         # credentials) is a property of the router, so lock it here.
         deps = [d.dependency for d in cache_router.dependencies]

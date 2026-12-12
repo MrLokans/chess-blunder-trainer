@@ -23,6 +23,7 @@ from blunder_tutor.background.executor import DbPathResolver, JobExecutor
 from blunder_tutor.background.scheduler import BackgroundScheduler
 from blunder_tutor.cache.backend import InMemoryCacheBackend, NullCacheBackend
 from blunder_tutor.cache.invalidation import CacheInvalidator
+from blunder_tutor.cache.runtime import CacheRuntime, set_cache_runtime
 from blunder_tutor.constants import AUTH_MODE_CREDENTIALS, AUTH_MODE_NONE
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.websocket_manager import ConnectionManager
@@ -434,13 +435,6 @@ def build_resources(config: AppConfig) -> AppResources:
     )
 
 
-def _mirror_legacy_state(app: FastAPI, app_res: AppResources) -> None:
-    # shortcut: `cache/decorator.py` still reads these two keys; removed once it reads
-    # its own CacheRuntime.
-    app.state.config = app_res.config
-    app.state.cache = app_res.cache
-
-
 def _register_middleware(app: FastAPI, config: AppConfig) -> None:
     # Middleware runs in reverse add order: the last one added is outermost.
     app.add_middleware(SetupCheckMiddleware)
@@ -487,7 +481,7 @@ def build_app(config: AppConfig) -> FastAPI:
     app = FastAPI(lifespan=lifespan)
     app_res = build_resources(config)
     set_app_resources(app, app_res)
-    _mirror_legacy_state(app, app_res)
+    set_cache_runtime(app, CacheRuntime(app_res.cache, config.cache.default_ttl))
 
     static_dir = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
