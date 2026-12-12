@@ -1,14 +1,6 @@
 {
   "version": 0,
   "files": {
-    "alembic/versions/013_reclassify_blunder_tactics.py": [
-      {
-        "rule": "invalid-explicit-return",
-        "startColumn": 11,
-        "endColumn": 18,
-        "lineCount": 1
-      }
-    ],
     "blunder_tutor/analysis/engine_pool.py": [
       {
         "rule": "not-subscriptable",
@@ -72,14 +64,6 @@
         "rule": "missing-union-attribute",
         "startColumn": 47,
         "endColumn": 62,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/background/jobs/backfill_tactics.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 64,
-        "endColumn": 71,
         "lineCount": 1
       }
     ],
@@ -340,26 +324,6 @@
         "rule": "invalid-argument-type",
         "startColumn": 16,
         "endColumn": 43,
-        "lineCount": 1
-      }
-    ],
-    "blunder_tutor/services/phase_backfill_service.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 43,
-        "endColumn": 46,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 42,
-        "endColumn": 53,
-        "lineCount": 1
-      },
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 27,
-        "endColumn": 48,
         "lineCount": 1
       }
     ],

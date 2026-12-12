@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 import chess
@@ -69,7 +70,14 @@ class BackfillTacticsJob(BaseJob):
         updates = [
             update
             for blunder_data in blunders
-            if (update := classify_blunder(blunder_data, ply_to_board, game_id))
+            if (
+                update := classify_blunder(
+                    blunder_data.ply,
+                    blunder_data.best_move_uci,
+                    ply_to_board,
+                    game_id,
+                )
+            )
         ]
 
         if updates:
@@ -89,15 +97,15 @@ def build_ply_to_board(
 
 
 def classify_blunder(
-    blunder_data: dict[str, Any],
-    ply_to_board: dict[int, tuple[chess.Board, chess.Move]],
+    ply: int,
+    best_move_uci: str | None,
+    ply_to_board: Mapping[int, tuple[chess.Board, chess.Move]],
     game_id: str,
 ) -> tuple[int, str, str, int] | None:
-    ply = blunder_data["ply"]
     if ply not in ply_to_board:
         return None
     board_before, actual_move = ply_to_board[ply]
-    best_move = _parse_uci(blunder_data.get("best_move_uci"))
+    best_move = _parse_uci(best_move_uci)
     result = classify_blunder_tactics(board_before, actual_move, best_move)
     return (result.primary_pattern.value, result.blunder_reason, game_id, ply)
 

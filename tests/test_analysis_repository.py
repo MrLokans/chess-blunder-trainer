@@ -158,8 +158,8 @@ class TestFetchMovesForPhaseBackfill:
         )
         moves = await analysis_repo.fetch_moves_for_phase_backfill("g1")
         assert len(moves) == 2
-        assert moves[0]["ply"] == 1
-        assert moves[1]["ply"] == 3
+        assert moves[0].ply == 1
+        assert moves[1].ply == 3
 
 
 class TestUpdateMovesTacticsBatch:
@@ -284,4 +284,4 @@ class TestTacticsBackfill:
         )
         blunders = await analysis_repo.fetch_blunders_for_tactics_backfill("g1")
         assert len(blunders) == 1
-        assert blunders[0]["ply"] == 1
+        assert blunders[0].ply == 1

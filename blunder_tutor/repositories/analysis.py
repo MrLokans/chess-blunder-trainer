@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 
 import aiosqlite
@@ -53,6 +53,18 @@ class GameMove:
     cp_loss: int
     classification: int
     game_phase: int | None
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PhaseBackfillMove:
+    ply: int
+    move_number: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class TacticsBackfillBlunder:
+    ply: int
+    best_move_uci: str | None
 
 
 class AnalysisRepository(BaseDbRepository):
@@ -185,7 +197,7 @@ class AnalysisRepository(BaseDbRepository):
 
     async def fetch_moves_for_phase_backfill(
         self, game_id: str
-    ) -> list[dict[str, object]]:
+    ) -> list[PhaseBackfillMove]:
         conn = await self.get_connection()
         async with conn.execute(
             """
@@ -197,7 +209,10 @@ class AnalysisRepository(BaseDbRepository):
             (game_id,),
         ) as cursor:
             rows = await cursor.fetchall()
-        return [dict(row) for row in rows]
+        return [
+            PhaseBackfillMove(ply=row["ply"], move_number=row["move_number"])
+            for row in rows
+        ]
 
     async def update_moves_phases_batch(
         self, updates: list[tuple[int, str, int]]
@@ -291,11 +306,11 @@ class AnalysisRepository(BaseDbRepository):
 
     async def fetch_blunders_for_tactics_backfill(
         self, game_id: str
-    ) -> list[dict[str, object]]:
+    ) -> list[TacticsBackfillBlunder]:
         conn = await self.get_connection()
         async with conn.execute(
             """
-            SELECT ply, uci, best_move_uci
+            SELECT ply, best_move_uci
             FROM analysis_moves
             WHERE game_id = ? AND classification = 3 AND tactical_pattern IS NULL
             ORDER BY ply
@@ -303,10 +318,13 @@ class AnalysisRepository(BaseDbRepository):
             (game_id,),
         ) as cursor:
             rows = await cursor.fetchall()
-        return [dict(row) for row in rows]
+        return [
+            TacticsBackfillBlunder(ply=row["ply"], best_move_uci=row["best_move_uci"])
+            for row in rows
+        ]
 
     async def update_moves_tactics_batch(
-        self, updates: list[tuple[int | None, str | None, str, int]]
+        self, updates: Sequence[tuple[int, str, str, int]]
     ) -> None:
         async with self.write_transaction() as conn:
             await conn.executemany(

@@ -61,9 +61,11 @@ def _changed_rows(connection: sa.Connection, game_id: str) -> list[dict[str, obj
     if not blunders:
         return []
     ply_to_board = build_ply_to_board(load_game_from_string(blunders[0]["pgn_content"]))
-    changed = []
+    changed: list[dict[str, object]] = []
     for blunder in blunders:
-        update = classify_blunder(dict(blunder), ply_to_board, game_id)
+        update = classify_blunder(
+            blunder["ply"], blunder["best_move_uci"], ply_to_board, game_id
+        )
         if update is None:
             continue
         pattern, reason, _, ply = update
