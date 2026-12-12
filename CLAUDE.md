@@ -13,7 +13,11 @@ This project uses **Trekker** for issue tracking. CLI commands work for any LLM 
 
 **Quick reference:** `trekker ready` (find work), `trekker search "<keyword>"`, `trekker task show <id>`, `trekker task update <id> --status in-progress|completed`.
 
-**Workflow:** `trekker ready` → find issue → `update --status in-progress` → follow steps, `uv run pytest tests/ -v` after each, `make fix` → `update --status completed`. When adding new work: analyze codebase first, break into verifiable steps, consider localStorage/DB persistence and data-wipe cleanup.
+**Workflow:** `trekker ready` → find issue → `update --status in-progress` → follow steps, `uv run pytest tests/ -v` after each, `make fix`, `make check` → `update --status completed`. When adding new work: analyze codebase first, break into verifiable steps, consider localStorage/DB persistence and data-wipe cleanup.
+
+## Type Checking
+
+Python is type-checked with ty: `make typecheck/be` is the fast loop, `make check` runs everything before you finish. Fix type errors; never silence them with `# ty: ignore`, `# type: ignore`, `@no_type_check`, `cast()` or `Any`. Regenerate `ty-baseline.json` (`make typecheck/be-baseline`) only to drop fixed diagnostics, never to absorb new ones. Details: [`docs/development/type-checking.md`](docs/development/type-checking.md).
 
 
 ## Guides
@@ -21,6 +25,7 @@ This project uses **Trekker** for issue tracking. CLI commands work for any LLM 
 - Browser automation and screenshots: [`docs/development/agent-browser.md`](docs/development/agent-browser.md)
 - Debugging game analysis, classifications, and eval swings: [`docs/development/debugging-game-analysis.md`](docs/development/debugging-game-analysis.md)
 - Writing tests: [`docs/development/writing-tests.md`](docs/development/writing-tests.md)
+- Type checking with ty, the baseline, and typing patterns: [`docs/development/type-checking.md`](docs/development/type-checking.md)
 - Cross-cutting feature gotchas: [`docs/development/common-gotchas.md`](docs/development/common-gotchas.md)
 - Frontend development: [`docs/development/frontend.md`](docs/development/frontend.md)
 - Backend lifecycle, DI, jobs, storage, and runtime limits: [`docs/platform.md`](docs/platform.md)
