@@ -12,6 +12,14 @@ from pydantic import BaseModel, Field
 from blunder_tutor.cache.decorator import cached
 from blunder_tutor.constants import PHASE_FROM_STRING
 from blunder_tutor.repositories.stats_repository import StatsFilter
+from blunder_tutor.repositories.stats_types import (
+    BlundersByColor,
+    BlundersByDifficulty,
+    BlundersByECO,
+    BlundersByGameType,
+    BlundersByPhase,
+    BlundersByTacticalPattern,
+)
 from blunder_tutor.utils.time_control import GAME_TYPE_FROM_STRING
 from blunder_tutor.web.dependencies import (
     PuzzleAttemptRepoDep,
@@ -122,72 +130,6 @@ class TrainingStats(BaseModel):
     incorrect_attempts: int = Field(description="Incorrect puzzle attempts")
     unique_puzzles: int = Field(description="Unique puzzles attempted")
     accuracy: float = Field(description="Success rate (0.0 to 1.0)")
-
-
-class PhaseBlunderItem(BaseModel):
-    phase: str = Field(description="Game phase name (opening, middlegame, endgame)")
-    phase_id: int | None = Field(description="Game phase ID")
-    count: int = Field(description="Number of blunders in this phase")
-    percentage: float = Field(description="Percentage of total blunders")
-    avg_cp_loss: float = Field(description="Average centipawn loss for this phase")
-
-
-class BlundersByPhase(BaseModel):
-    total_blunders: int = Field(description="Total number of blunders")
-    by_phase: list[PhaseBlunderItem] = Field(
-        description="Blunders grouped by game phase"
-    )
-
-
-class ECOBlunderItem(BaseModel):
-    eco_code: str = Field(description="ECO opening code (e.g., B20, C50)")
-    eco_name: str = Field(description="Opening name")
-    count: int = Field(description="Number of blunders in this opening")
-    percentage: float = Field(description="Percentage of total blunders")
-    avg_cp_loss: float = Field(description="Average centipawn loss")
-    game_count: int = Field(
-        description="Distinct games represented by matching blunders"
-    )
-    blunders_per_game: float | None = Field(
-        description="Blunders per represented game; null when no games are represented"
-    )
-
-
-class BlundersByECO(BaseModel):
-    total_blunders: int = Field(description="Total number of blunders")
-    by_opening: list[ECOBlunderItem] = Field(
-        description="Blunders grouped by ECO opening code"
-    )
-
-
-class ColorBlunderItem(BaseModel):
-    color: str = Field(description="Player color (white or black)")
-    color_id: int | None = Field(description="Color ID (0=white, 1=black)")
-    count: int = Field(description="Number of blunders when playing this color")
-    percentage: float = Field(description="Percentage of total blunders")
-    avg_cp_loss: float = Field(description="Average centipawn loss")
-    game_count: int = Field(
-        description="Distinct eligible analyzed games in this color"
-    )
-    blunders_per_game: float | None = Field(
-        description="Blunders per eligible analyzed game; not a percentage"
-    )
-
-
-class ColorDateBlunderItem(BaseModel):
-    date: str = Field(description="Date (YYYY-MM-DD)")
-    color: str = Field(description="Player color (white or black)")
-    count: int = Field(description="Number of blunders on this date with this color")
-
-
-class BlundersByColor(BaseModel):
-    total_blunders: int = Field(description="Total number of blunders by the user")
-    by_color: list[ColorBlunderItem] = Field(
-        description="Blunders grouped by player color"
-    )
-    blunders_by_date: list[ColorDateBlunderItem] = Field(
-        description="Blunders grouped by date and color"
-    )
 
 
 class DailyActivityItem(BaseModel):
@@ -383,7 +325,7 @@ async def get_blunders_by_phase(
     request: Request,
     stats_repo: StatsRepoDep,
     filters: StatsFilterDep,
-) -> dict[str, Any]:
+) -> BlundersByPhase:
     return await stats_repo.get_blunders_by_phase_filtered(filters=filters)
 
 
@@ -408,7 +350,7 @@ async def get_blunders_by_eco(
             description="Maximum number of openings to return",
         ),
     ] = 10,
-) -> dict[str, Any]:
+) -> BlundersByECO:
     return await stats_repo.get_blunders_by_eco(filters=filters, limit=limit)
 
 
@@ -423,7 +365,7 @@ async def get_blunders_by_color(
     request: Request,
     stats_repo: StatsRepoDep,
     filters: StatsFilterDep,
-) -> dict[str, Any]:
+) -> BlundersByColor:
     return await stats_repo.get_blunders_by_color(filters=filters)
 
 
@@ -486,40 +428,6 @@ async def get_games_by_hour(
     return {"items": items, "timezone": timezone.key}
 
 
-class TacticalPatternItem(BaseModel):
-    pattern: str = Field(description="Tactical pattern name (Fork, Pin, etc.)")
-    pattern_id: int | None = Field(description="Tactical pattern ID")
-    count: int = Field(description="Number of blunders with this pattern")
-    percentage: float = Field(description="Percentage of total blunders")
-    avg_cp_loss: float = Field(description="Average centipawn loss")
-
-
-class BlundersByTacticalPattern(BaseModel):
-    total_blunders: int = Field(description="Total number of blunders")
-    by_pattern: list[TacticalPatternItem] = Field(
-        description="Blunders grouped by tactical pattern"
-    )
-
-
-class GameTypeBlunderItem(BaseModel):
-    game_type: str = Field(description="Game type (bullet, blitz, rapid, classical)")
-    game_type_id: int = Field(description="Game type ID")
-    count: int = Field(description="Number of blunders in this game type")
-    percentage: float = Field(description="Percentage of total blunders")
-    avg_cp_loss: float = Field(description="Average centipawn loss")
-    game_count: int = Field(description="Distinct eligible analyzed games in this type")
-    blunders_per_game: float | None = Field(
-        description="Blunders per eligible analyzed game; not a percentage"
-    )
-
-
-class BlundersByGameType(BaseModel):
-    total_blunders: int = Field(description="Total number of blunders")
-    by_game_type: list[GameTypeBlunderItem] = Field(
-        description="Blunders grouped by game type"
-    )
-
-
 @stats_router.get(
     "/api/stats/blunders/by-tactical-pattern",
     response_model=BlundersByTacticalPattern,
@@ -531,7 +439,7 @@ async def get_blunders_by_tactical_pattern(
     request: Request,
     stats_repo: StatsRepoDep,
     filters: StatsFilterDep,
-) -> dict[str, Any]:
+) -> BlundersByTacticalPattern:
     return await stats_repo.get_blunders_by_tactical_pattern(filters=filters)
 
 
@@ -546,7 +454,7 @@ async def get_blunders_by_game_type(
     request: Request,
     stats_repo: StatsRepoDep,
     filters: StatsFilterDep,
-) -> dict[str, Any]:
+) -> BlundersByGameType:
     return await stats_repo.get_blunders_by_game_type(filters=filters)
 
 
@@ -592,22 +500,6 @@ class ConversionResilienceResponse(BaseModel):
     games_saved: int = Field(description="Games where a losing position was saved")
 
 
-class DifficultyBlunderItem(BaseModel):
-    difficulty: str = Field(
-        description="Difficulty bucket (easy, medium, hard, unscored)"
-    )
-    count: int = Field(description="Number of blunders in this bucket")
-    percentage: float = Field(description="Percentage of total blunders")
-    avg_cp_loss: float = Field(description="Average centipawn loss")
-
-
-class BlundersByDifficulty(BaseModel):
-    total_blunders: int = Field(description="Total number of blunders")
-    by_difficulty: list[DifficultyBlunderItem] = Field(
-        description="Blunders grouped by difficulty"
-    )
-
-
 @stats_router.get(
     "/api/stats/blunders/by-difficulty",
     response_model=BlundersByDifficulty,
@@ -619,7 +511,7 @@ async def get_blunders_by_difficulty(
     request: Request,
     stats_repo: StatsRepoDep,
     filters: StatsFilterDep,
-) -> dict[str, Any]:
+) -> BlundersByDifficulty:
     return await stats_repo.get_blunders_by_difficulty(filters=filters)
 
 

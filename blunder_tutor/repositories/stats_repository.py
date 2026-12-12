@@ -10,6 +10,7 @@ import aiosqlite
 
 from blunder_tutor.analysis.tactics import PATTERN_LABELS
 from blunder_tutor.constants import COLOR_LABELS, PHASE_LABELS
+from blunder_tutor.repositories import stats_types
 from blunder_tutor.repositories.base import BaseDbRepository
 from blunder_tutor.utils.accuracy import MoveEvals, game_accuracy
 from blunder_tutor.utils.date_utils import exclusive_end_bound
@@ -238,7 +239,7 @@ class StatsRepository(BaseDbRepository):
         self,
         filters: StatsFilter | None = None,
         limit: int = 10,
-    ) -> dict[str, object]:
+    ) -> stats_types.BlundersByECO:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -260,28 +261,22 @@ class StatsRepository(BaseDbRepository):
         eco_buckets = _rows_to_eco_buckets(rows)
         top_ecos = sorted(eco_buckets.items(), key=_eco_rate_key, reverse=True)[:limit]
         total = sum(bucket.count for _, bucket in top_ecos)
-        return {
-            "total_blunders": total,
-            "by_opening": [
-                _eco_entry(eco_code, eco_name, bucket, total)
+        return stats_types.BlundersByECO(
+            total_blunders=total,
+            by_opening=tuple(
+                _eco_item(eco_code, eco_name, bucket, total)
                 for (eco_code, eco_name), bucket in top_ecos
-            ],
-        }
+            ),
+        )
 
     async def get_blunders_by_color(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.BlundersByColor:
         criteria = filters or StatsFilter()
         rows = await self._fetch_normalized_buckets(criteria, "user_color")
         total = _bucket_total(rows)
-        colors = [
-            _bucket_entry(
-                row, COLOR_LABELS, total, label_field="color", id_field="color_id"
-            )
-            | _bucket_rates(row)
-            for row in _by_blunder_rate(rows)
-        ]
+        colors = tuple(_color_item(row, total) for row in _by_blunder_rate(rows))
 
         date_params: list[object] = []
         date_query = criteria.append_to(
@@ -304,11 +299,11 @@ class StatsRepository(BaseDbRepository):
         date_query += " GROUP BY date, user_color ORDER BY date DESC LIMIT 60"
         date_rows = await self._fetch_rows(date_query, date_params)
 
-        return {
-            "total_blunders": total,
-            "by_color": colors,
-            "blunders_by_date": [_row_to_color_date_count(row) for row in date_rows],
-        }
+        return stats_types.BlundersByColor(
+            total_blunders=total,
+            by_color=colors,
+            blunders_by_date=tuple(_row_to_color_date_count(row) for row in date_rows),
+        )
 
     async def get_games_by_date(
         self,
@@ -377,7 +372,7 @@ class StatsRepository(BaseDbRepository):
     async def get_blunders_by_tactical_pattern(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.BlundersByTacticalPattern:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -396,40 +391,31 @@ class StatsRepository(BaseDbRepository):
         query += " GROUP BY tactical_pattern ORDER BY count DESC"
         rows = [_row_to_bucket(row) for row in await self._fetch_rows(query, params)]
         total = _bucket_total(rows)
-        return {
-            "total_blunders": total,
-            "by_pattern": [_pattern_entry(row, total) for row in rows],
-        }
+        return stats_types.BlundersByTacticalPattern(
+            total_blunders=total,
+            by_pattern=tuple(_pattern_item(row, total) for row in rows),
+        )
 
     async def get_blunders_by_game_type(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.BlundersByGameType:
         rows = await self._fetch_normalized_buckets(
             filters or StatsFilter(), "game_type"
         )
         total = _bucket_total(rows)
-        # game_type historically uses -1 as the sentinel id for the
-        # "no game_type recorded" bucket (other report endpoints pass None).
-        game_types = [
-            _bucket_entry(
-                row,
-                GAME_TYPE_LABELS,
-                total,
-                label_field="game_type",
-                id_field="game_type_id",
-                missing_id=-1,
-            )
-            | _bucket_rates(row)
-            for row in _by_blunder_rate(rows)
-        ]
-        return {"total_blunders": total, "by_game_type": game_types}
+        return stats_types.BlundersByGameType(
+            total_blunders=total,
+            by_game_type=tuple(
+                _game_type_item(row, total) for row in _by_blunder_rate(rows)
+            ),
+        )
 
     async def get_blunders_by_phase_filtered(
         self,
         filters: StatsFilter | None = None,
         player_colors: list[int] | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.BlundersByPhase:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -453,18 +439,15 @@ class StatsRepository(BaseDbRepository):
 
         rows = [_row_to_bucket(row) for row in await self._fetch_rows(query, params)]
         total = _bucket_total(rows)
-        phases = [
-            _bucket_entry(
-                row, PHASE_LABELS, total, label_field="phase", id_field="phase_id"
-            )
-            for row in rows
-        ]
-        return {"total_blunders": total, "by_phase": phases}
+        return stats_types.BlundersByPhase(
+            total_blunders=total,
+            by_phase=tuple(_phase_item(row, total) for row in rows),
+        )
 
     async def get_blunders_by_difficulty(
         self,
         filters: StatsFilter | None = None,
-    ) -> dict[str, object]:
+    ) -> stats_types.BlundersByDifficulty:
         criteria = filters or StatsFilter()
         params: list[object] = []
         query = criteria.append_to(
@@ -492,14 +475,14 @@ class StatsRepository(BaseDbRepository):
         total = _bucket_total(buckets)
         bucket_map = {bucket.key: bucket for bucket in buckets}
 
-        return {
-            "total_blunders": total,
-            "by_difficulty": [
-                _difficulty_entry(bucket_map[bucket_key], total)
+        return stats_types.BlundersByDifficulty(
+            total_blunders=total,
+            by_difficulty=tuple(
+                _difficulty_item(bucket_map[bucket_key], total)
                 for bucket_key in ("easy", "medium", "hard", "unscored")
                 if bucket_key in bucket_map
-            ],
-        }
+            ),
+        )
 
     async def get_conversion_resilience(
         self,
@@ -714,13 +697,12 @@ def _row_to_date_count(row: aiosqlite.Row) -> dict[str, object]:
     return {"date": row["date"], "count": row["count"]}
 
 
-def _row_to_color_date_count(row: aiosqlite.Row) -> dict[str, object]:
-    color_id: int = row["user_color"]
-    return {
-        "date": row["date"],
-        "color": COLOR_LABELS.get(color_id, "unknown"),
-        "count": row["count"],
-    }
+def _row_to_color_date_count(row: aiosqlite.Row) -> stats_types.ColorDateBlunderItem:
+    return stats_types.ColorDateBlunderItem(
+        date=row["date"],
+        color=_label(COLOR_LABELS, row["user_color"]),
+        count=row["count"],
+    )
 
 
 def _row_to_job_progress(row: aiosqlite.Row | None) -> dict[str, object]:
@@ -827,33 +809,47 @@ def _bucket_total[T](rows: Iterable[_BucketRow[T]]) -> int:
     return sum(row.count for row in rows)
 
 
-def _bucket_entry(
-    row: _BucketRow[int | None],
-    labels: Mapping[int, str],
-    total: int,
-    *,
-    label_field: str,
-    id_field: str,
-    missing_id: int | None = None,
-) -> dict[str, object]:
-    if row.key is None:
-        label, bucket_id = "unknown", missing_id
-    else:
-        label, bucket_id = labels.get(row.key, "unknown"), row.key
-    return {
-        label_field: label,
-        id_field: bucket_id,
-        "count": row.count,
-        "percentage": _safe_pct(row.count, total),
-        "avg_cp_loss": _round_or_zero(row.avg_cp_loss),
-    }
+def _label(labels: Mapping[int, str], key: int | None) -> str:
+    return "unknown" if key is None else labels.get(key, "unknown")
 
 
-def _bucket_rates(row: _NormalizedBucketRow) -> dict[str, object]:
-    return {
-        "game_count": row.game_count,
-        "blunders_per_game": _per_game_rate(row.count, row.game_count),
-    }
+def _color_item(row: _NormalizedBucketRow, total: int) -> stats_types.ColorBlunderItem:
+    return stats_types.ColorBlunderItem(
+        color=_label(COLOR_LABELS, row.key),
+        color_id=row.key,
+        count=row.count,
+        percentage=_safe_pct(row.count, total),
+        avg_cp_loss=_round_or_zero(row.avg_cp_loss),
+        game_count=row.game_count,
+        blunders_per_game=_per_game_rate(row.count, row.game_count),
+    )
+
+
+def _game_type_item(
+    row: _NormalizedBucketRow, total: int
+) -> stats_types.GameTypeBlunderItem:
+    return stats_types.GameTypeBlunderItem(
+        game_type=_label(GAME_TYPE_LABELS, row.key),
+        # -1 marks the "no game_type recorded" bucket; other reports use null.
+        game_type_id=row.key if row.key is not None else -1,
+        count=row.count,
+        percentage=_safe_pct(row.count, total),
+        avg_cp_loss=_round_or_zero(row.avg_cp_loss),
+        game_count=row.game_count,
+        blunders_per_game=_per_game_rate(row.count, row.game_count),
+    )
+
+
+def _phase_item(
+    row: _BucketRow[int | None], total: int
+) -> stats_types.PhaseBlunderItem:
+    return stats_types.PhaseBlunderItem(
+        phase=_label(PHASE_LABELS, row.key),
+        phase_id=row.key,
+        count=row.count,
+        percentage=_safe_pct(row.count, total),
+        avg_cp_loss=_round_or_zero(row.avg_cp_loss),
+    )
 
 
 def _by_blunder_rate(
@@ -877,52 +873,56 @@ def _eco_rate_key(item: tuple[_EcoKey, _EcoBucket]) -> tuple[float, int]:
     return (bucket.count / game_count if game_count else -1, bucket.count)
 
 
-def _eco_entry(
+def _eco_item(
     eco_code: str,
     eco_name: str | None,
     bucket: _EcoBucket,
     total: int,
-) -> dict[str, object]:
+) -> stats_types.ECOBlunderItem:
     game_count = len(bucket.game_ids)
-    return {
-        "eco_code": eco_code,
-        "eco_name": eco_name,
-        "count": bucket.count,
-        "percentage": _safe_pct(bucket.count, total),
-        "avg_cp_loss": round(bucket.total_cp_loss / bucket.count, 1)
+    return stats_types.ECOBlunderItem(
+        eco_code=eco_code,
+        eco_name=eco_name,
+        count=bucket.count,
+        percentage=_safe_pct(bucket.count, total),
+        avg_cp_loss=round(bucket.total_cp_loss / bucket.count, 1)
         if bucket.count
         else 0.0,
-        "game_count": game_count,
-        "blunders_per_game": _per_game_rate(bucket.count, game_count),
-    }
+        game_count=game_count,
+        blunders_per_game=_per_game_rate(bucket.count, game_count),
+    )
 
 
 def _per_game_rate(count: int, game_count: int) -> float | None:
     return round(count / game_count, 2) if game_count else None
 
 
-def _pattern_entry(row: _BucketRow[int | None], total: int) -> dict[str, object]:
+def _pattern_item(
+    row: _BucketRow[int | None], total: int
+) -> stats_types.TacticalPatternItem:
     label = (
         PATTERN_LABELS.get(row.key, "Unknown")
         if row.key is not None
         else "Not Classified"
     )
-    return {
-        "pattern": label,
-        "pattern_id": row.key,
-        "count": row.count,
-        "percentage": _safe_pct(row.count, total),
-        "avg_cp_loss": _round_or_zero(row.avg_cp_loss),
-    }
+    return stats_types.TacticalPatternItem(
+        pattern=label,
+        pattern_id=row.key,
+        count=row.count,
+        percentage=_safe_pct(row.count, total),
+        avg_cp_loss=_round_or_zero(row.avg_cp_loss),
+    )
 
 
-def _difficulty_entry(row: _BucketRow[str], total: int) -> dict[str, object]:
-    return {
-        "difficulty": row.key,
-        "count": row.count,
-        "percentage": _safe_pct(row.count, total),
-        "avg_cp_loss": _round_or_zero(row.avg_cp_loss),
-    }
+def _difficulty_item(
+    row: _BucketRow[str], total: int
+) -> stats_types.DifficultyBlunderItem:
+    return stats_types.DifficultyBlunderItem(
+        difficulty=row.key,
+        count=row.count,
+        percentage=_safe_pct(row.count, total),
+        avg_cp_loss=_round_or_zero(row.avg_cp_loss),
+    )
 
 
 def _local_hour(end_time: str, timezone: tzinfo) -> int:

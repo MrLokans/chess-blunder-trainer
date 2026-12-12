@@ -255,6 +255,9 @@ per-file-ignores = [
   #   nest "for table: for column: for row" by construction.
   "blunder_tutor/repositories/*: WPS210, WPS214, WPS220, WPS226, WPS301, WPS336",
   "blunder_tutor/repositories/stats_repository.py: WPS202, WPS204, WPS210, WPS214, WPS226, WPS301, WPS336",
+  # stats_types.py WPS202: one result class per stats endpoint shape; splitting them
+  # across modules would only scatter the API contract.
+  "blunder_tutor/repositories/stats_types.py: WPS202",
   "blunder_tutor/web/api/*: WPS226",
   # _debug_render.py: WPS202 — markdown-builder pipeline. Each `_render_*`
   # is one document section + small label/lookup helpers. Splitting
