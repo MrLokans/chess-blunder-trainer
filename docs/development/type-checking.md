@@ -31,6 +31,7 @@ A suppressed diagnostic is a type-design problem left in place. Fix the types in
 - **Database rows**: map `aiosqlite.Row` to a dataclass at the repository boundary and return that, not the row or `dict[str, object]`. `Row.__getitem__` is untyped, so passing rows on hides every downstream error. Example: `_row_to_profile` in `repositories/profile.py` with its dataclasses in `repositories/profile_types.py`.
 - **Read-only dict parameters**: annotate as `Mapping[str, ...]`, not `dict`, so callers can pass any mapping.
 - **Protocols over concrete classes**: when a function needs a few methods, type it with the protocol the DI container provides (e.g. `ProfileRepository`), not the SQLite implementation. Tests can then pass fakes that satisfy the protocol.
+- **FastDepends `@inject` functions our code calls directly** (job runners, scheduler dispatch): declare injected parameters as defaults, `repo: GameRepository = Depends(get_game_repository)`. Callers omit them and the type checker accepts the call; the `Annotated[X, Depends(...)]` form makes every call look like it is missing arguments. FastAPI routes keep `Annotated`, since only the framework calls them.
 - **NewTypes in tests**: build ids with their constructors (`UserId("bob")`), not bare strings.
 - **Narrowing in tests**: `assert value is not None` before using an optional result; it is also a real assertion.
 - **Mocks**: autospec mocks of typed APIs (`create_autospec(...)`, see `tests/helpers/engine.py::make_pool_engine`). A hand-rolled mock can invent methods the real class lacks.
