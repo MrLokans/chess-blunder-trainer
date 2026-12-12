@@ -40,7 +40,7 @@ from blunder_tutor.web.auth_hooks import (
     resolve_user_db_path,
 )
 from blunder_tutor.web.bypass_auth import LOCAL_USER_ID, BypassAuthMiddleware
-from blunder_tutor.web.config import AppConfig
+from blunder_tutor.web.config import AppConfig, AuthConfig
 from blunder_tutor.web.host_policy import LOOPBACK_HOSTS, LocalHostOnlyMiddleware
 from blunder_tutor.web.middleware import (
     CsrfOriginMiddleware,
@@ -84,7 +84,7 @@ def _build_auth_service(
     rules: auth_pkg.ValidationRules,
     auth_config,
     users_dir: Path,
-    app: FastAPI,
+    per_user_caches: tuple[PerUserCache, ...],
 ) -> auth_pkg.AuthService:
     hasher = auth_pkg.BcryptHasher(rules, cost=auth_config.bcrypt_cost)
     return auth_pkg.AuthService(
@@ -102,12 +102,7 @@ def _build_auth_service(
             idle=timedelta(seconds=auth_config.session_idle_seconds),
         ),
         on_after_register=partial(materialize_user_dir, users_dir),
-        on_after_delete=make_after_delete_hook(
-            users_dir,
-            app.state.setup_completed_cache,
-            app.state.locale_cache,
-            app.state.features_cache,
-        ),
+        on_after_delete=make_after_delete_hook(users_dir, *per_user_caches),
     )
 
 
@@ -142,47 +137,45 @@ def _warn_insecure_cookie_posture(auth_config) -> None:
         )
 
 
-async def _bootstrap_auth(app: FastAPI) -> None:
-    """Runs on the app's event loop so aiosqlite connections match the request handlers'
-    loop."""
-    config: AppConfig = app.state.config
-    auth_config = config.auth
+def _build_auth_resources(
+    config: AppConfig, per_user_caches: tuple[PerUserCache, ...]
+) -> AuthResources:
+    """Nothing here opens the database; `_bootstrap_auth` does that on the app's loop."""
     auth_db_path = config.data.db_path.parent / "auth.sqlite3"
     users_dir = config.data.db_path.parent / "users"
     users_dir.mkdir(parents=True, exist_ok=True)
+    storage = auth_pkg.SqliteStorage(auth_pkg.AuthDb(auth_db_path))
+    service = _build_auth_service(
+        storage,
+        auth_pkg.ValidationRules.default(),
+        config.auth,
+        users_dir,
+        per_user_caches,
+    )
+    return AuthResources(
+        storage=storage, service=service, db_path=auth_db_path, users_dir=users_dir
+    )
 
+
+async def _bootstrap_auth(auth: AuthResources, auth_config: AuthConfig) -> None:
+    """Runs on the app's event loop so aiosqlite connections match the request handlers'
+    loop."""
     await auth_pkg.initialize_auth_schema(
-        auth_db_path, BlunderTutorFilePermissionPolicy()
+        auth.db_path, BlunderTutorFilePermissionPolicy()
     )
-
-    auth_db = auth_pkg.AuthDb(auth_db_path)
-    await auth_db.connect()
-
-    rules = auth_pkg.ValidationRules.default()
-    storage = auth_pkg.SqliteStorage(auth_db)
-    auth_service = _build_auth_service(storage, rules, auth_config, users_dir, app)
-
-    app.state.auth = AuthResources(
-        storage=storage,
-        service=auth_service,
-        db_path=auth_db_path,
-        users_dir=users_dir,
-    )
-    # Per-user DB topology lives here, not in the auth core; the middleware and the
-    # background workers share this one mapping.
-    app.state.db_path_resolver = partial(resolve_user_db_path, users_dir)
+    await auth.storage.auth_db.connect()
 
     _warn_insecure_cookie_posture(auth_config)
 
-    if await auth_service.user_count() == 0:
-        await _handle_first_user_invite(storage, auth_config.secret_key)
+    if await auth.service.user_count() == 0:
+        await _handle_first_user_invite(auth.storage, auth_config.secret_key)
 
-    await scan_orphans(storage.users, users_dir)
+    await scan_orphans(auth.storage.users, auth.users_dir)
 
 
 def _user_lister(app: FastAPI):
     if app.state.config.auth.mode == AUTH_MODE_CREDENTIALS:
-        assert app.state.auth is not None  # set by _bootstrap_auth
+        assert app.state.auth is not None  # built with the app in credentials mode
         return partial(_list_users_credentials_mode, app.state.auth.storage.users)
     return _list_users_none_mode
 
@@ -276,8 +269,9 @@ async def _run_startup(app: FastAPI) -> Background:  # noqa: WPS217 — ordered 
     await coordinator.start()
 
     # Must precede executor/scheduler: the multi-user `UserLister` needs the AuthDb.
-    if config.auth.mode == AUTH_MODE_CREDENTIALS:
-        await _bootstrap_auth(app)
+    auth: AuthResources | None = app.state.auth
+    if auth is not None:
+        await _bootstrap_auth(auth, config.auth)
 
     await _seed_locale_cache(app)
     await _fail_interrupted_jobs(app)
@@ -418,9 +412,21 @@ def _init_state(app: FastAPI, config: AppConfig) -> None:
     _init_caches(app, config)
     app.state.connection_manager = ConnectionManager(app.state.event_bus)
 
-    app.state.auth = None
-
-    if config.auth.mode == AUTH_MODE_NONE:
+    if config.auth.mode == AUTH_MODE_CREDENTIALS:
+        auth = _build_auth_resources(
+            config,
+            (
+                app.state.setup_completed_cache,
+                app.state.locale_cache,
+                app.state.features_cache,
+            ),
+        )
+        app.state.auth = auth
+        # Per-user DB topology lives here, not in the auth core; the middleware and the
+        # background workers share this one mapping.
+        app.state.db_path_resolver = partial(resolve_user_db_path, auth.users_dir)
+    else:
+        app.state.auth = None
         # Single-user topology: every request resolves to the legacy DB.
         none_db_path = config.data.db_path
         app.state.db_path_resolver = lambda _user_id: none_db_path
