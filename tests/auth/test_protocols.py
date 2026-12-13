@@ -20,6 +20,7 @@ from blunder_tutor.auth import (
     SetupRepo,
     SetupRepository,
     SqliteStorage,
+    Storage,
     UserRepo,
     UserRepository,
     ValidationRules,
@@ -47,6 +48,10 @@ class TestProtocolConformance:
         # touch the values here so the binding isn't dead-code-eliminated
         # by an over-eager static analyzer.
         assert all(repo is not None for repo in (users, identities, sessions, setup))
+
+    def test_sqlite_storage_satisfies_storage(self, auth_db: AuthDb) -> None:
+        storage: Storage = SqliteStorage(auth_db)
+        assert storage is not None
 
     def test_bcrypt_hasher_satisfies_password_hasher(self) -> None:
         hasher: PasswordHasher = BcryptHasher(ValidationRules.default())

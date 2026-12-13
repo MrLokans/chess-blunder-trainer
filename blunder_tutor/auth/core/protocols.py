@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime
-from typing import Any, Protocol
+from typing import Protocol
+
+import aiosqlite
 
 from blunder_tutor.auth.core.errors import AuthError
 from blunder_tutor.auth.core.types import (
@@ -18,15 +20,14 @@ from blunder_tutor.auth.core.types import (
     Username,
 )
 
-# Opaque handle (`aiosqlite.Connection` for SQLite). `Any` is deliberate so protocols
-# don't couple to a backend.
-Transaction = Any
+# Transactions are typed as the SQLite connection while SQLite is the only backend; a
+# second one would hide the connection behind a transactional context.
 
 
 class UserRepo(Protocol):
     async def insert_in_transaction(
         self,
-        txn: Transaction,
+        txn: aiosqlite.Connection,
         *,
         user_id: UserId,
         username: Username,
@@ -56,7 +57,7 @@ class UserRepo(Protocol):
 class IdentityRepo(Protocol):
     async def insert_in_transaction(
         self,
-        txn: Transaction,
+        txn: aiosqlite.Connection,
         *,
         identity_id: IdentityId,
         user_id: UserId,
@@ -115,8 +116,12 @@ class SetupRepo(Protocol):
     async def get(self, key: str) -> str | None: ...
     async def put(self, key: str, value: str) -> None: ...
     async def delete(self, key: str) -> None: ...
-    async def get_in_transaction(self, txn: Transaction, key: str) -> str | None: ...
-    async def delete_in_transaction(self, txn: Transaction, key: str) -> None: ...
+    async def get_in_transaction(
+        self, txn: aiosqlite.Connection, key: str
+    ) -> str | None: ...
+    async def delete_in_transaction(
+        self, txn: aiosqlite.Connection, key: str
+    ) -> None: ...
 
 
 class PasswordHasher(Protocol):
@@ -135,7 +140,7 @@ class QuotaPolicy(Protocol):
 class InvitePolicy(Protocol):
     async def consume(
         self,
-        txn: Transaction,
+        txn: aiosqlite.Connection,
         code: str | None,
         user_count: int,
     ) -> None: ...
@@ -157,7 +162,7 @@ class Storage(Protocol):
     @property
     def setup(self) -> SetupRepo: ...
 
-    def transaction(self) -> AbstractAsyncContextManager[Transaction]: ...
+    def transaction(self) -> AbstractAsyncContextManager[aiosqlite.Connection]: ...
 
 
 __all__ = [
@@ -169,6 +174,5 @@ __all__ = [
     "SessionRepo",
     "SetupRepo",
     "Storage",
-    "Transaction",
     "UserRepo",
 ]

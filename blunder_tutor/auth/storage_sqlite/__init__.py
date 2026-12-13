@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from contextlib import AbstractAsyncContextManager
 
-from blunder_tutor.auth.core.protocols import Transaction
+import aiosqlite
+
 from blunder_tutor.auth.storage_sqlite.db import AuthDb
 from blunder_tutor.auth.storage_sqlite.repository import (
     IdentityRepository,
@@ -20,7 +21,7 @@ class SqliteStorage:
         self.sessions = SessionRepository(db=auth_db)
         self.setup = SetupRepository(db=auth_db)
 
-    def transaction(self) -> AbstractAsyncContextManager[Transaction]:
+    def transaction(self) -> AbstractAsyncContextManager[aiosqlite.Connection]:
         return self._auth_db.transaction()
 
     @property

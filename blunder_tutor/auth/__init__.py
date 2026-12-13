@@ -42,7 +42,6 @@ from blunder_tutor.auth.core.protocols import (
     SessionRepo,
     SetupRepo,
     Storage,
-    Transaction,
     UserRepo,
 )
 from blunder_tutor.auth.core.service import AuthService, SessionConfig
@@ -139,7 +138,6 @@ __all__ = [
     "SessionRepo",
     "SetupRepo",
     "Storage",
-    "Transaction",
     "UserRepo",
     # Providers
     "CredentialsProvider",

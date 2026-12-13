@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import hmac
 
+import aiosqlite
+
 from blunder_tutor.auth.core.errors import InvalidInviteCodeError
-from blunder_tutor.auth.core.protocols import SetupRepo, Transaction
+from blunder_tutor.auth.core.protocols import SetupRepo
 
 # Single literal shared by the policy, `regenerate_invite` and bootstrap; a typo would
 # silently break the invite flow.
@@ -34,7 +36,7 @@ class HmacInvitePolicy:
 
     async def consume(
         self,
-        txn: Transaction,
+        txn: aiosqlite.Connection,
         code: str | None,
         user_count: int,
     ) -> None:
@@ -53,7 +55,7 @@ class HmacInvitePolicy:
 class OpenSignup:
     async def consume(
         self,
-        txn: Transaction,
+        txn: aiosqlite.Connection,
         code: str | None,
         user_count: int,
     ) -> None: ...
