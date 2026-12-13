@@ -32,8 +32,6 @@ class TestForkDetection:
         assert fork.pattern == TacticalPattern.FORK
         assert fork.material_gain >= 500  # At least rook value
 
-        # Just verify detection doesn't crash
-
     def test_no_fork_single_target(self):
         """No fork when only attacking one piece."""
         board = chess.Board(
@@ -169,8 +167,6 @@ class TestClassifyBlunderTactics:
         assert result.allowed_tactic is not None
         assert result.allowed_tactic.pattern == TacticalPattern.FORK
         assert "allowed" in result.blunder_reason.lower()
-
-        # This tests the mechanism - specific result depends on position
 
     def test_blunder_with_no_obvious_tactic(self):
         """Blunder that doesn't have obvious tactical explanation."""
