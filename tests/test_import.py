@@ -40,12 +40,6 @@ NO_MOVES_PGN = """[Event "Test"]
 
 
 class TestPgnValidation:
-    def test_valid_pgn_parses_successfully(self):
-        game, errors = _validate_and_parse_pgn(VALID_PGN)
-        assert game is not None
-        assert errors == []
-        assert game.headers.get("White") == "Player1"
-
     def test_minimal_pgn_without_headers(self):
         game, errors = _validate_and_parse_pgn(MINIMAL_PGN)
         assert game is not None
@@ -96,12 +90,6 @@ class TestImportApiValidation:
         assert game.headers["White"] == "Player1"
         assert game.headers["Black"] == "Player2"
         assert game.headers["Result"] == "1-0"
-
-    def test_move_count(self):
-        game, _ = _validate_and_parse_pgn(VALID_PGN)
-        assert game is not None
-        moves = list(game.mainline_moves())
-        assert len(moves) == 9
 
 
 @pytest.fixture

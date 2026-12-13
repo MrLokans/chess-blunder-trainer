@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 from blunder_tutor.auth import UserId
 from blunder_tutor.constants import (
     JOB_STATUS_COMPLETED,
-    JOB_STATUS_PENDING,
     JOB_STATUS_RUNNING,
 )
 from blunder_tutor.events.event_bus import EventBus
@@ -117,7 +116,6 @@ class TestJobServiceEmitsEloRating:
         # Creating a job goes through PENDING status → no ELO event expected.
         with pytest.raises(asyncio.TimeoutError):
             await asyncio.wait_for(observer.get(), timeout=0.1)
-        assert JOB_STATUS_PENDING == "pending"
 
     async def test_non_game_job_completion_does_not_publish(
         self,

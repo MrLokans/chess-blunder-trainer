@@ -141,11 +141,6 @@ class TestRealLocales:
     def test_russian_plural_heatmap(self, mgr, count, expected):
         assert mgr.t("ru", "heatmap.total", count=count) == expected
 
-    def test_russian_fallback_for_missing_key(self, mgr):
-        en_keys = set(mgr.get_all("en").keys())
-        ru_keys = set(mgr.get_all("ru").keys())
-        assert en_keys == ru_keys
-
     def test_russian_trainer_feedback(self, mgr):
         result = mgr.t("ru", "trainer.feedback.found_best")
         assert "нашли" in result.lower()

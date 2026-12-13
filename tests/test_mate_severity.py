@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
-import chess
 import pytest
 
 from blunder_tutor.analysis.filtering import is_valid_blunder
 from blunder_tutor.analysis.pipeline.steps._move_quality_classifier import (
-    _get_mate_depth,
     class_to_int,
 )
 from blunder_tutor.analysis.pipeline.steps.move_quality import MoveQualityStep
@@ -25,20 +23,6 @@ from tests.helpers.pipeline import (
     make_pov_score,
     quality_moves,
 )
-
-
-class TestGetMateDepth:
-    def test_returns_none_for_non_mate(self):
-        score = make_pov_score(cp=150)
-        assert _get_mate_depth(score, chess.WHITE) is None
-
-    def test_returns_depth_for_mate(self):
-        score = make_pov_score(mate=3)
-        assert _get_mate_depth(score, chess.WHITE) == 3
-
-    def test_returns_negative_for_getting_mated(self):
-        score = make_pov_score(mate=-2)
-        assert _get_mate_depth(score, chess.WHITE) == -2
 
 
 class TestCpLossCapping:

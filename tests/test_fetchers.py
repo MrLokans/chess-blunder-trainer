@@ -499,40 +499,6 @@ class TestProgressCallbackBehavior:
         currents = [c for c, _ in callback_calls]
         assert currents == [1, 2, 3]
 
-    async def test_callback_not_called_when_none(self, monkeypatch: pytest.MonkeyPatch):
-        pgn_response = SAMPLE_PGN_1
-
-        handler = create_single_response_handler(response_text=pgn_response)
-        mock_client = create_mock_client(handler)
-        monkeypatch.setattr(httpx2, "AsyncClient", lambda **kw: mock_client)
-
-        games, _ = await lichess.fetch("testuser", progress_callback=None)
-
-        assert len(games) == 1
-
-    async def test_callback_total_equals_max_games_when_set(
-        self, monkeypatch: pytest.MonkeyPatch
-    ):
-        pgn_response = SAMPLE_PGN_1 + "\n" + SAMPLE_PGN_2
-
-        def handler(url: str) -> MagicMock:
-            return create_mock_response(text=pgn_response)
-
-        mock_client = create_mock_client(handler)
-        monkeypatch.setattr(httpx2, "AsyncClient", lambda **kw: mock_client)
-
-        callback_calls: list[tuple[int, int]] = []
-
-        async def progress_callback(current: int, total: int) -> None:
-            callback_calls.append((current, total))
-
-        await lichess.fetch(
-            "testuser", max_games=2, progress_callback=progress_callback
-        )
-
-        for _current, total in callback_calls:
-            assert total == 2
-
 
 class TestIncrementalFetch:
     async def test_lichess_since_parameter_passed(

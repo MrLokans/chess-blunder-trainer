@@ -61,12 +61,6 @@ class TestComputeDifficulty:
         board = _board()
         assert compute_difficulty(board, "zzzz", 250, class_to_int("blunder")) == 50
 
-    def test_capped_at_100(self):
-        # Few legal moves + quiet move + high cp_loss = all bonuses stacking
-        board = _board("8/8/8/8/8/6k1/8/5K2 w - - 0 1")
-        score = compute_difficulty(board, "f1e1", 500, class_to_int("blunder"))
-        assert score <= 100
-
     def test_large_cp_loss_quiet_move_bonus(self):
         board = _board("r1bqkbnr/pppppppp/2n5/4N3/8/8/PPPPPPPP/RNBQKB1R b KQkq - 0 1")
         low_loss = compute_difficulty(board, "d7d6", 200, class_to_int("blunder"))

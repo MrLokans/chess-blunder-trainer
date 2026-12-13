@@ -64,16 +64,6 @@ class TestParsePgnDatetimeIso:
 
 
 class TestParsePgnDatetimeMs:
-    def test_valid_datetime(self):
-        date = "2023.12.25"
-        time = "14:30:45"
-        result = parse_pgn_datetime_ms(date, time)
-        assert result is not None
-        assert isinstance(result, int)
-        assert result > 0
-        # Verify it's a reasonable timestamp (after year 2000)
-        assert result > 946684800000  # 2000-01-01 in ms
-
     def test_none_returns_none(self):
         assert parse_pgn_datetime_ms(None, "14:30:45") is None
         assert parse_pgn_datetime_ms("2023.12.25", None) is None

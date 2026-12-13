@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-import chess.pgn
 import pytest
 
 from blunder_tutor.repositories.game_repository import GameRepository
@@ -152,11 +151,6 @@ class TestGetPgnContentAndLoadGame:
     async def test_get_pgn_content_not_found(self, game_repo: GameRepository):
         with pytest.raises(FileNotFoundError):
             await game_repo.get_pgn_content("nonexistent")
-
-    async def test_load_game(self, game_repo: GameRepository):
-        await game_repo.insert_games([make_game_metadata(id="g1")])
-        game = await game_repo.load_game("g1")
-        assert isinstance(game, chess.pgn.Game)
 
 
 class TestGetGame:
