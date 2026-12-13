@@ -94,38 +94,36 @@ class TestHangingPiece:
 
 
 class TestSkewerDetection:
-    def test_rook_skewer_king_rook(self):
-        """Rook skewers king to another rook."""
-        # After Re6+, king must move exposing the rook behind
-        board = chess.Board("4r3/8/4k3/8/8/8/8/4R2K w - - 0 1")
-        move = chess.Move.from_uci("e1e6")  # Re6+ skewer
-        skewer = detect_skewer(board, move)
+    def test_rook_skewers_king_to_queen(self):
+        board = chess.Board("4q3/8/8/4k3/8/8/8/R6K w - - 0 1")
+        skewer = detect_skewer(board, chess.Move.from_uci("a1e1"))
 
-        if skewer:
-            assert skewer.pattern == TacticalPattern.SKEWER
+        assert skewer is not None
+        assert skewer.pattern == TacticalPattern.SKEWER
+        assert skewer.pieces == [chess.KING, chess.QUEEN]
 
 
 class TestDiscoveredAttack:
     def test_discovered_check(self):
-        """Moving a piece reveals check from another piece."""
         board = chess.Board("4k3/8/8/8/4B3/8/8/4R2K w - - 0 1")
-        move = chess.Move.from_uci("e4d5")  # Bishop moves, rook checks
-        discovered = detect_discovered_attack(board, move)
+        discovered = detect_discovered_attack(board, chess.Move.from_uci("e4d5"))
 
-        if discovered:
-            assert discovered.pattern in (
-                TacticalPattern.DISCOVERED_CHECK,
-                TacticalPattern.DISCOVERED_ATTACK,
-            )
+        assert discovered is not None
+        assert discovered.pattern == TacticalPattern.DISCOVERED_CHECK
 
 
 class TestDoubleCheck:
-    def test_double_check_detection(self):
-        """Detect when two pieces give check simultaneously."""
-        board = chess.Board("4k3/8/4N3/8/8/8/8/4RK2 w - - 0 1")
-        move = chess.Move.from_uci("e6d4")
-        # Just verify it doesn't crash
-        detect_double_check(board, move)
+    def test_knight_and_discovered_rook_both_check(self):
+        board = chess.Board("4k3/8/8/8/4N3/8/8/4R2K w - - 0 1")
+        double = detect_double_check(board, chess.Move.from_uci("e4d6"))
+
+        assert double is not None
+        assert double.pattern == TacticalPattern.DOUBLE_CHECK
+        assert double.squares == [chess.E1, chess.D6]
+
+    def test_single_discovered_check_is_not_double(self):
+        board = chess.Board("4k3/8/8/8/4N3/8/8/4R2K w - - 0 1")
+        assert detect_double_check(board, chess.Move.from_uci("e4c3")) is None
 
 
 class TestAnalyzeMoveTactics:
