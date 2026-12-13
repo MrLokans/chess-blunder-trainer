@@ -20,9 +20,6 @@ from blunder_tutor.auth.core.types import (
     Username,
 )
 
-# Transactions are typed as the SQLite connection while SQLite is the only backend; a
-# second one would hide the connection behind a transactional context.
-
 
 class UserRepo(Protocol):
     async def insert_in_transaction(
