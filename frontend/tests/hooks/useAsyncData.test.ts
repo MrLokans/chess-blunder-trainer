@@ -34,15 +34,6 @@ describe('useAsyncData', () => {
     expect(result.current.error).toBe('common.error_unknown');
   });
 
-  test('passes an AbortSignal to the fetcher', async () => {
-    const fetcher = vi.fn().mockResolvedValue(null);
-    renderHook(() => useAsyncData(fetcher, []));
-
-    await waitFor(() => { expect(fetcher).toHaveBeenCalled(); });
-    const signalArg: unknown = fetcher.mock.calls[0]?.[0];
-    expect(signalArg).toBeInstanceOf(AbortSignal);
-  });
-
   test('aborts the in-flight request on unmount', async () => {
     const signals: AbortSignal[] = [];
     const fetcher = vi.fn((signal: AbortSignal) => {

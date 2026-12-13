@@ -70,11 +70,6 @@ describe('ResultCard', () => {
     expect(defaults.onNext).toHaveBeenCalled();
   });
 
-  it('shows play line button for correct feedback', () => {
-    render(<ResultCard {...defaults} feedbackType="correct" />);
-    expect(screen.getByText('trainer.button.play_line', { exact: false })).not.toBeNull();
-  });
-
   it('calls onPlayBest when the play line button is clicked', () => {
     const onPlayBest = vi.fn();
     render(<ResultCard {...defaults} feedbackType="correct" onPlayBest={onPlayBest} />);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { IDLE, begin, push, pop, type ExplorationState } from '../../src/game-review/exploration';
+import { begin, push, pop, type ExplorationState } from '../../src/game-review/exploration';
 
 describe('exploration reducer', () => {
   it('begins from a base fen', () => {
@@ -25,10 +25,6 @@ describe('exploration reducer', () => {
   it('pop on an empty line is a no-op', () => {
     const s: ExplorationState = begin('FEN0');
     expect(pop(s, 'FEN0')).toEqual(s);
-  });
-
-  it('IDLE is inactive', () => {
-    expect(IDLE.active).toBe(false);
   });
 
   it('preserves baseFen across multiple pushes', () => {

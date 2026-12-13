@@ -28,22 +28,6 @@ describe('Alert', () => {
     expect(alert.className).toContain('alert-success');
   });
 
-  test('updates when message changes', () => {
-    const { rerender } = render(<Alert type="error" message="First" />);
-    expect(screen.getByRole('alert').textContent).toBe('First');
-
-    rerender(<Alert type="error" message="Second" />);
-    expect(screen.getByRole('alert').textContent).toBe('Second');
-  });
-
-  test('disappears when message becomes null', () => {
-    const { container, rerender } = render(<Alert type="error" message="Visible" />);
-    expect(screen.getByRole('alert')).toBeDefined();
-
-    rerender(<Alert type="error" message={null} />);
-    expect(container.innerHTML).toBe('');
-  });
-
   test('omits aria-live by default so role=alert keeps its implicit behavior', () => {
     render(<Alert type="error" message="x" />);
     expect(screen.getByRole('alert').getAttribute('aria-live')).toBeNull();

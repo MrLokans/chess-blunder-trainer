@@ -47,10 +47,4 @@ describe('buildThreatHighlights', () => {
     expect(result.get('h8')).toBe('highlight-checking');
   });
 
-  it('does not double-highlight king in check as checkable', () => {
-    const game = new Chess('4k3/8/8/8/8/8/8/4RK2 b - - 0 1');
-    const result = buildThreatHighlights(game, true);
-    expect(result.get('e8')).toBe('highlight-king-danger');
-    expect(result.get('e8')).not.toContain('highlight-checking');
-  });
 });

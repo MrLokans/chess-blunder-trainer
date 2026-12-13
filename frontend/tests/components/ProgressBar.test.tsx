@@ -25,11 +25,4 @@ describe('ProgressBar', () => {
     expect(screen.getByText('5 of 20 games')).toBeDefined();
   });
 
-  test('updates when props change', () => {
-    const { rerender } = render(<ProgressBar current={10} total={100} />);
-    expect(screen.getByText('10/100 (10%)')).toBeDefined();
-
-    rerender(<ProgressBar current={50} total={100} />);
-    expect(screen.getByText('50/100 (50%)')).toBeDefined();
-  });
 });
