@@ -7,12 +7,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, NoReturn
 
+import aiosqlite
+
 from blunder_tutor.auth.core.protocols import (
     InvitePolicy,
     PasswordHasher,
     QuotaPolicy,
     Storage,
-    Transaction,
 )
 from blunder_tutor.auth.core.types import (
     CREDENTIALS_PROVIDER_NAME,
@@ -237,7 +238,7 @@ class AuthService:
 
     async def _insert_user_with_credential(
         self,
-        txn: Transaction,
+        txn: aiosqlite.Connection,
         *,
         user_id: UserId,
         username: Username,
