@@ -83,7 +83,8 @@ async def test_game_type_filter_narrows_results(app, seeded_db):
     assert bullet_resp.status_code == HTTPStatus.OK
     all_data = all_resp.json()
     bullet_data = bullet_resp.json()
-    assert all_data["total_blunders"] >= bullet_data["total_blunders"]
+    assert all_data["total_blunders"] == 2
+    assert bullet_data["total_blunders"] == 1
 
 
 async def test_blunders_by_eco_allows_opening_without_name(app, stats_repo):

@@ -89,11 +89,9 @@ class TestSecurityHeaders:
     async def test_html_response_has_no_store(
         self, none_mode_client: httpx2.AsyncClient
     ):
-        r = await none_mode_client.get("/health")
-        # /health returns JSON unauth; confirm no-store is NOT set for
-        # cacheable diagnostic endpoints (it's allowed to be absent).
-        # Then request a real HTML page below.
-        assert r.status_code == HTTPStatus.OK
+        r = await none_mode_client.get("/", follow_redirects=True)
+        assert "text/html" in r.headers["content-type"]
+        assert r.headers["cache-control"] == "no-store"
 
 
 class TestSecurityHeadersOnRejections:

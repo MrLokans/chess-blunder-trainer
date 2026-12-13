@@ -78,16 +78,12 @@ class TestScoreToCp:
     def test_mate_score_default(self):
         score = chess.engine.PovScore(chess.engine.Mate(1), chess.WHITE)
         result = score_to_cp(score, chess.WHITE)
-        # Mate in 1 should give us the mate_score value
-        assert result > 0
-        assert abs(result) >= 10000  # At least a very high score
+        assert result == 100000 - 1
 
     def test_mate_score_custom(self):
         score = chess.engine.PovScore(chess.engine.Mate(1), chess.WHITE)
         result = score_to_cp(score, chess.WHITE, mate_score=10000)
-        # Mate should give us a very high score
-        assert result > 0
-        assert abs(result) >= 5000
+        assert result == 10000 - 1
 
     def test_perspective_flip(self):
         score = chess.engine.PovScore(chess.engine.Cp(150), chess.WHITE)
