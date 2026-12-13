@@ -30,7 +30,6 @@ from blunder_tutor.auth.core.policies import (
     INVITE_CODE_SETUP_KEY,
     HmacInvitePolicy,
     MaxUsersQuota,
-    NoQuota,
     OpenSignup,
 )
 from blunder_tutor.auth.core.protocols import (
@@ -124,7 +123,6 @@ __all__ = [
     "HmacInvitePolicy",
     "INVITE_CODE_SETUP_KEY",
     "MaxUsersQuota",
-    "NoQuota",
     "OpenSignup",
     # Protocols
     "AuthProvider",

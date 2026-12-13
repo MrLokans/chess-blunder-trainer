@@ -20,11 +20,6 @@ class MaxUsersQuota:
         return current_count < self._max_users
 
 
-class NoQuota:
-    def allow_signup(self, current_count: int) -> bool:
-        return True
-
-
 class HmacInvitePolicy:
     """Consumes by constant-time match against the code in the setup store (single use).
 
