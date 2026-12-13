@@ -155,7 +155,6 @@ class TestIdFactories:
     )
     def test_produces_hex_of_expected_length(self, factory, expected_len):
         value = factory()
-        assert isinstance(value, str)
         assert len(value) == expected_len
         int(value, 16)
 

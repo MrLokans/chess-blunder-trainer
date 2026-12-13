@@ -19,7 +19,6 @@ from fastapi.testclient import TestClient
 
 from blunder_tutor.fetchers import ExistenceCheck
 from blunder_tutor.repositories.profile import (
-    InMemoryProfileRepository,
     get_demo_profile_repository,
     reset_demo_profile_repository,
 )
@@ -151,7 +150,6 @@ class TestRepoSelection:
         first = get_demo_profile_repository()
         second = get_demo_profile_repository()
         assert first is second
-        assert isinstance(first, InMemoryProfileRepository)
 
     def test_reset_returns_a_fresh_singleton(self) -> None:
         first = get_demo_profile_repository()

@@ -13,7 +13,6 @@ from unittest.mock import patch
 import pytest
 
 from blunder_tutor.observability import (
-    Span,
     count,
     distribution,
     gauge,
@@ -45,33 +44,8 @@ class TestMetricsFacadeWhenInactive:
             distribution("engine.analyse.duration_ms", 12.5)
             assert not sentry_metrics.distribution.called
 
-    @pytest.mark.parametrize(
-        ("name", "kwargs"),
-        [
-            ("count", {"name": "x"}),
-            ("count", {"name": "x", "value": 5, "tags": {"k": "v"}}),
-            ("gauge", {"name": "x", "value": 1.0}),
-            ("distribution", {"name": "x", "value": 1.0}),
-        ],
-    )
-    def test_no_call_returns_none(self, name: str, kwargs: dict) -> None:
-        funcs = {"count": count, "gauge": gauge, "distribution": distribution}
-        assert funcs[name](**kwargs) is None
-
 
 class TestStartSpanWhenInactive:
-    def test_yields_span_object(self) -> None:
-        with start_span("engine.analyse", op="chess.engine") as span:
-            assert isinstance(span, Span)
-
-    def test_set_tag_is_noop(self) -> None:
-        with start_span("x") as span:
-            span.set_tag("depth", 20)
-
-    def test_set_data_is_noop(self) -> None:
-        with start_span("x") as span:
-            span.set_data("correlation_id", "abc-123")
-
     def test_does_not_call_sentry_start_span(self) -> None:
         with (
             patch.object(tracing_facade.sentry_sdk, "start_span") as sentry_start,

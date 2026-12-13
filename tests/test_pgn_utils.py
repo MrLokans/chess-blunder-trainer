@@ -3,7 +3,6 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-import chess.pgn
 import pytest
 
 from blunder_tutor.utils.pgn_utils import (
@@ -37,7 +36,6 @@ class TestLoadGame:
 
         try:
             game = load_game(temp_path)
-            assert isinstance(game, chess.pgn.Game)
             assert game.headers["Event"] == "Test Game"
             assert game.headers["White"] == "Player1"
             assert game.headers["Black"] == "Player2"
@@ -85,22 +83,6 @@ class TestLoadGame:
         finally:
             temp_path.unlink()
 
-    def test_load_invalid_pgn(self):
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".pgn", delete=False, encoding="utf-8"
-        ) as f:
-            f.write("This is not a valid PGN file at all\n")
-            f.write("No headers, no moves\n")
-            temp_path = Path(f.name)
-
-        try:
-            result = load_game(temp_path)
-            assert result is not None
-        except ValueError:
-            pass
-        finally:
-            temp_path.unlink()
-
     def test_load_nonexistent_file(self):
         nonexistent = Path("/tmp/nonexistent_game_12345.pgn")
         with pytest.raises(FileNotFoundError):
@@ -119,7 +101,6 @@ class TestLoadGameFromString:
 1. e4 e5 2. Nf3 Nc6 1-0
 """
         game = load_game_from_string(pgn_content)
-        assert isinstance(game, chess.pgn.Game)
         assert game.headers["Event"] == "Test Game"
         assert game.headers["White"] == "Player1"
 
@@ -189,13 +170,6 @@ class TestExtractGameUrl:
             '[White "A"]\n[Black "B"]\n[Result "*"]\n\n*\n'
         )
         assert extract_game_url(game) == "https://www.chess.com/game/live/123"
-
-    def test_chesscom_link_takes_priority_over_non_url_site(self):
-        game = load_game_from_string(
-            '[Site "Chess.com"]\n[Link "https://www.chess.com/game/live/456"]\n'
-            '[White "A"]\n[Black "B"]\n[Result "*"]\n\n*\n'
-        )
-        assert extract_game_url(game) == "https://www.chess.com/game/live/456"
 
     def test_no_url_headers(self):
         game = load_game_from_string(

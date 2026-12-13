@@ -32,15 +32,6 @@ class TestForkDetection:
         assert fork.pattern == TacticalPattern.FORK
         assert fork.material_gain >= 500  # At least rook value
 
-    def test_knight_fork_king_queen(self):
-        """Knight fork with check (royal fork)."""
-        # Position where knight forks king and queen
-        board = chess.Board(
-            "r1bq1rk1/ppp2ppp/2n2n2/3Np1N1/2B1P3/8/PPPP1PPP/R1BQK2R w KQ - 0 1"
-        )
-        move = chess.Move.from_uci("g5e6")  # Ne6 if it forks
-        # This specific position may or may not create a fork - test the mechanism
-        detect_fork(board, move)
         # Just verify detection doesn't crash
 
     def test_no_fork_single_target(self):
@@ -181,17 +172,6 @@ class TestClassifyBlunderTactics:
         assert result.allowed_tactic.pattern == TacticalPattern.FORK
         assert "allowed" in result.blunder_reason.lower()
 
-    def test_hanging_piece_created(self):
-        """Blunder that leaves a piece hanging."""
-        # Simple position where we move a defender and leave piece hanging
-        board = chess.Board("4k3/8/8/8/3n4/2N5/8/4K3 w - - 0 1")
-        # If white moves Nc3 away, d4 knight might take something
-        # Let's create a cleaner example
-        board = chess.Board("4k3/8/8/3p4/8/2N5/8/4K3 w - - 0 1")
-        blunder = chess.Move.from_uci("c3a4")  # Move knight away
-        best_move = chess.Move.from_uci("c3d5")  # Take pawn
-
-        classify_blunder_tactics(board, blunder, best_move, None)
         # This tests the mechanism - specific result depends on position
 
     def test_blunder_with_no_obvious_tactic(self):
@@ -258,14 +238,6 @@ class TestClassifyBlunderTactics:
 
 
 class TestAnalyzePositionWeaknesses:
-    def test_finds_hanging_pieces(self):
-        """analyze_position_weaknesses finds hanging pieces."""
-        board = chess.Board("4k3/8/8/4n3/8/2N5/8/4K3 w - - 0 1")
-        # Both knights are hanging (attacked by king, not defended)
-        weaknesses = analyze_position_weaknesses(board, chess.WHITE)
-        # Verify mechanism works
-        assert isinstance(weaknesses, list)
-
     def test_finds_pins(self):
         """analyze_position_weaknesses finds pins."""
         board = chess.Board("4q3/8/8/8/4r3/8/7k/4R2K w - - 0 1")

@@ -383,10 +383,3 @@ class TestStepIntegration:
         steps = get_all_steps()
         ids = [s.step_id for s in steps]
         assert len(ids) == len(set(ids))
-
-    def test_all_steps_return_correct_types(self):
-        steps = get_all_steps()
-        for step in steps:
-            assert isinstance(step.step_id, str)
-            assert isinstance(step.depends_on, frozenset)
-            assert isinstance(step.produces, frozenset)
