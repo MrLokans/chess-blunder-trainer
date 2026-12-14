@@ -46,7 +46,7 @@ class AnalyzeGamesJob(BaseJob):
         game_repo: GameRepository,
         analysis_repo: AnalysisRepository,
         analyzer: GameAnalyzer,
-        event_bus: EventBus | None = None,
+        event_bus: EventBus,
         coordinator: WorkCoordinator | None = None,
     ) -> None:
         self.job_service = job_service
@@ -140,6 +140,7 @@ class AnalyzeGamesJob(BaseJob):
         if ctx.cancelled.is_set():
             return
         if await self.analysis_repo.analysis_exists(game_id):
+            await self.game_repo.mark_game_analyzed(game_id)
             ctx.results["skipped"] += 1
             await self._tick_progress(ctx)
             return
@@ -170,8 +171,6 @@ class AnalyzeGamesJob(BaseJob):
         job_id: str,
         cancelled: asyncio.Event,
     ) -> None:
-        if self._event_bus is None:
-            return
         queue = await self._event_bus.subscribe(EventType.JOB_STATUS_CHANGED)
         try:  # noqa: WPS501 — paired subscribe/unsubscribe lifecycle; event bus has no context-manager API.
             while not cancelled.is_set():
