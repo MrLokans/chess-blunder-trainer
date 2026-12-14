@@ -3,14 +3,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from blunder_tutor.analysis.pipeline.executor import PipelineExecutor
-from blunder_tutor.analysis.pipeline.pipeline import (
-    AnalysisPipeline,
-    PipelineConfig,
-    PipelinePreset,
-)
-from blunder_tutor.analysis.pipeline.steps import get_all_steps
 from blunder_tutor.background.base import BaseJob
+from blunder_tutor.services.phase_backfill_service import PhaseBackfillService
 
 if TYPE_CHECKING:
     from blunder_tutor.repositories.analysis import AnalysisRepository
@@ -28,19 +22,15 @@ class BackfillPhasesJob(BaseJob):
         job_service: JobService,
         analysis_repo: AnalysisRepository,
         game_repo: GameRepository,
-        engine_path: str,
     ) -> None:
         self.job_service = job_service
-        self.analysis_repo = analysis_repo
-        self.game_repo = game_repo
-        self._executor = PipelineExecutor(
+        self._service = PhaseBackfillService(
             analysis_repo=analysis_repo,
             game_repo=game_repo,
-            engine_path=engine_path,
         )
 
     async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
-        game_ids = await self.analysis_repo.get_game_ids_missing_phase()
+        game_ids = await self._service.get_games_needing_backfill()
 
         if not game_ids:
             empty = {"games_processed": 0, "moves_updated": 0}
@@ -59,17 +49,16 @@ class BackfillPhasesJob(BaseJob):
         game_ids: list[str],
         progress: ProgressCallback,
     ) -> dict[str, Any]:
-        config = PipelineConfig.from_preset(PipelinePreset.BACKFILL_PHASE)
-        pipeline = AnalysisPipeline(config, get_all_steps())
         games_processed = 0
         moves_updated = 0
 
         for i, game_id in enumerate(game_ids):
             if await self._is_cancelled(job_id):
                 break
-            report = await self._executor.execute_pipeline(pipeline, game_id)
-            if report.success and "phase" in report.steps_executed:
-                moves_updated += 1
+            try:
+                moves_updated += await self._service.backfill_game(game_id)
+            except Exception:
+                logger.warning("Phase backfill failed for %s", game_id, exc_info=True)
             games_processed += 1
             await progress(i + 1)
 

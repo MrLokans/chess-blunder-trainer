@@ -151,12 +151,10 @@ async def run_backfill_phases_job(
     analysis_repo: AnalysisRepository = Depends(get_analysis_repository),
     game_repo: GameRepository = Depends(get_game_repository),
 ) -> dict[str, Any] | None:
-    ctx = get_context()
     job = BackfillPhasesJob(
         job_service=job_service,
         analysis_repo=analysis_repo,
         game_repo=game_repo,
-        engine_path=ctx.engine_path,
     )
     return await job.execute(job_id=job_id)
 

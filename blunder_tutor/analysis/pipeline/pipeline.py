@@ -13,7 +13,6 @@ class PipelinePreset(Enum):
     FULL = ["eco", "stockfish", "move_quality", "phase", "traps", "write"]
     FAST = ["eco", "phase"]
     BACKFILL_ECO = ["eco"]
-    BACKFILL_PHASE = ["phase"]
     BACKFILL_TRAPS = ["traps"]
 
 
