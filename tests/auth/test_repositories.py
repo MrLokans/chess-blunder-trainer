@@ -9,13 +9,11 @@ from blunder_tutor.auth import (
     CREDENTIALS_PROVIDER_NAME,
     AuthDb,
     Email,
-    IdentityRepo,
     IdentityRepository,
     PasswordHash,
     SessionRepository,
     SetupRepository,
     Username,
-    UserRepo,
     UserRepository,
     make_identity_id,
     make_session_token,
@@ -208,8 +206,8 @@ class TestIdentityRepository:
 
 class TestInsertInTransaction:
     async def test_accepts_protocol_keywords(self, auth_db: AuthDb):
-        users: UserRepo = UserRepository(db=auth_db)
-        identities: IdentityRepo = IdentityRepository(db=auth_db)
+        users = UserRepository(db=auth_db)
+        identities = IdentityRepository(db=auth_db)
         uid = make_user_id()
         async with auth_db.transaction() as txn:
             await users.insert_in_transaction(
@@ -384,23 +382,6 @@ class TestSetupRepository:
         async with auth_db.transaction() as txn:
             await repo.delete_in_transaction(txn, "missing")
             await repo.delete_in_transaction(txn, "missing")
-
-
-class TestBrandedTypeRewrap:
-    async def test_user_returns_branded_types(self, auth_db: AuthDb):
-        repo = UserRepository(db=auth_db)
-        uid = make_user_id()
-        await repo.insert(
-            user_id=uid,
-            username=Username("alice"),
-            email=Email("alice@example.com"),
-        )
-        user = await repo.get_by_id(uid)
-        assert user is not None
-        assert isinstance(user.id, str)
-        assert isinstance(user.username, str)
-        assert isinstance(user.email, str)
-        assert user.id == uid
 
 
 class TestConnectionReopen:

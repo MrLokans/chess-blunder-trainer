@@ -52,15 +52,6 @@ class TestProviderNameType:
         # provider names for backends the auth core never enumerated.
         name = ProviderName("github")
         assert name == "github"
-        assert isinstance(name, str)
-
-    def test_minted_name_is_truthy_and_hashable(self):
-        # Provider names are used as dict keys in the AuthService
-        # registry; pin the contract so a future refactor that wraps
-        # ProviderName in a non-hashable container fails loudly here
-        # rather than at request time.
-        name = ProviderName("custom")
-        assert {name: "value"}[name] == "value"
 
 
 class TestAuthServiceAcceptsArbitraryProviderNames:

@@ -32,17 +32,6 @@ class TestForkDetection:
         assert fork.pattern == TacticalPattern.FORK
         assert fork.material_gain >= 500  # At least rook value
 
-    def test_knight_fork_king_queen(self):
-        """Knight fork with check (royal fork)."""
-        # Position where knight forks king and queen
-        board = chess.Board(
-            "r1bq1rk1/ppp2ppp/2n2n2/3Np1N1/2B1P3/8/PPPP1PPP/R1BQK2R w KQ - 0 1"
-        )
-        move = chess.Move.from_uci("g5e6")  # Ne6 if it forks
-        # This specific position may or may not create a fork - test the mechanism
-        detect_fork(board, move)
-        # Just verify detection doesn't crash
-
     def test_no_fork_single_target(self):
         """No fork when only attacking one piece."""
         board = chess.Board(
@@ -103,38 +92,36 @@ class TestHangingPiece:
 
 
 class TestSkewerDetection:
-    def test_rook_skewer_king_rook(self):
-        """Rook skewers king to another rook."""
-        # After Re6+, king must move exposing the rook behind
-        board = chess.Board("4r3/8/4k3/8/8/8/8/4R2K w - - 0 1")
-        move = chess.Move.from_uci("e1e6")  # Re6+ skewer
-        skewer = detect_skewer(board, move)
+    def test_rook_skewers_king_to_queen(self):
+        board = chess.Board("4q3/8/8/4k3/8/8/8/R6K w - - 0 1")
+        skewer = detect_skewer(board, chess.Move.from_uci("a1e1"))
 
-        if skewer:
-            assert skewer.pattern == TacticalPattern.SKEWER
+        assert skewer is not None
+        assert skewer.pattern == TacticalPattern.SKEWER
+        assert skewer.pieces == [chess.KING, chess.QUEEN]
 
 
 class TestDiscoveredAttack:
     def test_discovered_check(self):
-        """Moving a piece reveals check from another piece."""
         board = chess.Board("4k3/8/8/8/4B3/8/8/4R2K w - - 0 1")
-        move = chess.Move.from_uci("e4d5")  # Bishop moves, rook checks
-        discovered = detect_discovered_attack(board, move)
+        discovered = detect_discovered_attack(board, chess.Move.from_uci("e4d5"))
 
-        if discovered:
-            assert discovered.pattern in (
-                TacticalPattern.DISCOVERED_CHECK,
-                TacticalPattern.DISCOVERED_ATTACK,
-            )
+        assert discovered is not None
+        assert discovered.pattern == TacticalPattern.DISCOVERED_CHECK
 
 
 class TestDoubleCheck:
-    def test_double_check_detection(self):
-        """Detect when two pieces give check simultaneously."""
-        board = chess.Board("4k3/8/4N3/8/8/8/8/4RK2 w - - 0 1")
-        move = chess.Move.from_uci("e6d4")
-        # Just verify it doesn't crash
-        detect_double_check(board, move)
+    def test_knight_and_discovered_rook_both_check(self):
+        board = chess.Board("4k3/8/8/8/4N3/8/8/4R2K w - - 0 1")
+        double = detect_double_check(board, chess.Move.from_uci("e4d6"))
+
+        assert double is not None
+        assert double.pattern == TacticalPattern.DOUBLE_CHECK
+        assert double.squares == [chess.E1, chess.D6]
+
+    def test_single_discovered_check_is_not_double(self):
+        board = chess.Board("4k3/8/8/8/4N3/8/8/4R2K w - - 0 1")
+        assert detect_double_check(board, chess.Move.from_uci("e4c3")) is None
 
 
 class TestAnalyzeMoveTactics:
@@ -180,19 +167,6 @@ class TestClassifyBlunderTactics:
         assert result.allowed_tactic is not None
         assert result.allowed_tactic.pattern == TacticalPattern.FORK
         assert "allowed" in result.blunder_reason.lower()
-
-    def test_hanging_piece_created(self):
-        """Blunder that leaves a piece hanging."""
-        # Simple position where we move a defender and leave piece hanging
-        board = chess.Board("4k3/8/8/8/3n4/2N5/8/4K3 w - - 0 1")
-        # If white moves Nc3 away, d4 knight might take something
-        # Let's create a cleaner example
-        board = chess.Board("4k3/8/8/3p4/8/2N5/8/4K3 w - - 0 1")
-        blunder = chess.Move.from_uci("c3a4")  # Move knight away
-        best_move = chess.Move.from_uci("c3d5")  # Take pawn
-
-        classify_blunder_tactics(board, blunder, best_move, None)
-        # This tests the mechanism - specific result depends on position
 
     def test_blunder_with_no_obvious_tactic(self):
         """Blunder that doesn't have obvious tactical explanation."""
@@ -258,14 +232,6 @@ class TestClassifyBlunderTactics:
 
 
 class TestAnalyzePositionWeaknesses:
-    def test_finds_hanging_pieces(self):
-        """analyze_position_weaknesses finds hanging pieces."""
-        board = chess.Board("4k3/8/8/4n3/8/2N5/8/4K3 w - - 0 1")
-        # Both knights are hanging (attacked by king, not defended)
-        weaknesses = analyze_position_weaknesses(board, chess.WHITE)
-        # Verify mechanism works
-        assert isinstance(weaknesses, list)
-
     def test_finds_pins(self):
         """analyze_position_weaknesses finds pins."""
         board = chess.Board("4q3/8/8/8/4r3/8/7k/4R2K w - - 0 1")

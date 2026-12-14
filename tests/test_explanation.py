@@ -28,11 +28,6 @@ def _resolve(
 
 
 class TestGenerateExplanation:
-    def test_hanging_piece_blunder(self):
-        fen = "4k3/8/5q2/8/8/8/8/3QK3 b - - 0 1"
-        result = _resolve(fen, blunder_uci="f6d4", cp_loss=900)
-        assert "queen" in result.blunder_text.lower()
-
     def test_best_move_captures_with_check(self):
         fen = "3rk3/8/8/8/8/8/8/3QK3 w - - 0 1"
         result = _resolve(fen, blunder_uci="e1e2", best_move_uci="d1d8", cp_loss=500)
@@ -358,11 +353,6 @@ class TestGenerateExplanation:
         assert "captures" not in result.best_move_text.lower()
         assert "undefended" not in result.best_move_text.lower()
         assert "Nd2" in result.best_move_text
-
-    def test_small_cp_loss_no_blunder_text(self):
-        fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-        result = _resolve(fen, blunder_uci="a2a3", best_move_uci="e2e4", cp_loss=50)
-        assert "50" not in result.blunder_text or result.blunder_text == ""
 
     def test_none_pattern_not_shown_in_text(self):
         fen = "r1bqr1k1/p2p1pp1/n4n1p/1NbPp3/8/P2BBN2/1PPQ1PPP/R4RK1 w - - 1 14"

@@ -11,13 +11,11 @@ class TestBoardFromFen:
     def test_valid_starting_position(self):
         fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         board = board_from_fen(fen)
-        assert isinstance(board, chess.Board)
         assert board.fen() == fen
 
     def test_valid_custom_position(self):
         fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
         board = board_from_fen(fen)
-        assert isinstance(board, chess.Board)
         assert board.fen() == fen
 
     def test_invalid_fen(self):
@@ -35,11 +33,6 @@ class TestBoardFromFen:
         )
         assert board.chess960 is True
         assert board.parse_uci("f1h1") in board.legal_moves
-
-    def test_empty_board(self):
-        fen = "8/8/8/8/8/8/8/8 w - - 0 1"
-        board = board_from_fen(fen)
-        assert isinstance(board, chess.Board)
 
 
 class TestFormatEval:
@@ -85,16 +78,12 @@ class TestScoreToCp:
     def test_mate_score_default(self):
         score = chess.engine.PovScore(chess.engine.Mate(1), chess.WHITE)
         result = score_to_cp(score, chess.WHITE)
-        # Mate in 1 should give us the mate_score value
-        assert result > 0
-        assert abs(result) >= 10000  # At least a very high score
+        assert result == 100000 - 1
 
     def test_mate_score_custom(self):
         score = chess.engine.PovScore(chess.engine.Mate(1), chess.WHITE)
         result = score_to_cp(score, chess.WHITE, mate_score=10000)
-        # Mate should give us a very high score
-        assert result > 0
-        assert abs(result) >= 5000
+        assert result == 10000 - 1
 
     def test_perspective_flip(self):
         score = chess.engine.PovScore(chess.engine.Cp(150), chess.WHITE)

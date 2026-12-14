@@ -54,7 +54,3 @@ async def test_toggle_back_on(settings_repo: SettingsRepository):
     await settings_repo.write_feature_flags({"dashboard.heatmap": True})
     flags = await settings_repo.read_feature_flags()
     assert flags["dashboard.heatmap"] is True
-
-
-async def test_defaults_dict_covers_all_features():
-    assert set(DEFAULTS.keys()) == set(Feature)

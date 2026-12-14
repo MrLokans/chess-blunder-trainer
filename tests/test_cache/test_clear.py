@@ -24,7 +24,6 @@ class _NoClearBackend(InMemoryCacheBackend):
 
 class TestCacheTagsRegistry:
     def test_is_frozenset_of_expected_tags(self) -> None:
-        assert isinstance(CACHE_TAGS, frozenset)
         assert sorted(CACHE_TAGS) == [
             "elo_rating",
             "stats",
@@ -70,7 +69,6 @@ class TestClearUserCache:
     async def test_returns_cleared_tag_list(self, cache: InMemoryCacheBackend) -> None:
         cleared = await clear_user_cache(cache, "alice")
 
-        assert isinstance(cleared, list)
         # Exactly once per registered tag — frozenset order is unspecified
         # so compare as multisets, not an ordered literal.
         assert sorted(cleared) == sorted(CACHE_TAGS)

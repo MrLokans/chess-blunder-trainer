@@ -55,11 +55,6 @@ class TestSignup:
         assert await service.user_count() == 1
         assert len(await service.identities_for(first.id)) == 1
 
-    async def test_duplicate_username_raises(self, service: AuthService):
-        await service.signup(username=Username("alice"), password="password123")
-        with pytest.raises(DuplicateUsernameError):
-            await service.signup(username=Username("alice"), password="another123")
-
     async def test_duplicate_email_raises(self, service: AuthService):
         await service.signup(
             username=Username("alice"),

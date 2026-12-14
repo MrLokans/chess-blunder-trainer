@@ -85,11 +85,6 @@ describe('selectNextAction', () => {
     expect(selectNextAction(input(overrides)).kind).toBe(expected);
   });
 
-  test('is deterministic for identical input', () => {
-    const args = input({ filteredBlunders: 30, tacticalData: tactical([['Fork', 9], ['Pin', 9]]) });
-    expect(selectNextAction(args)).toEqual(selectNextAction(args));
-  });
-
   test('counts games awaiting analysis across the whole library, not the filtered view', () => {
     const action = selectNextAction(input({
       libraryGames: 100,

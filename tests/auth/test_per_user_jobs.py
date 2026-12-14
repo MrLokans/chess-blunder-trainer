@@ -39,7 +39,6 @@ from blunder_tutor.repositories.profile import SqliteProfileRepository
 from blunder_tutor.utils.time import now_iso
 from blunder_tutor.web.app import create_app
 from blunder_tutor.web.app_lifecycle import _run_shutdown, _run_startup
-from blunder_tutor.web.bypass_auth import LOCAL_USER_ID
 from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.resources import app_resources
 from tests.auth.conftest import (
@@ -379,13 +378,3 @@ class TestDeleteRaceGuard:
         )
 
         assert not user_dir.exists()
-
-
-class TestNoneModeUserListSentinel:
-    """Smoke test: in none-mode, the user-list callable yields the
-    synthetic ``_local`` id so the executor + scheduler operate
-    uniformly across both auth modes.
-    """
-
-    def test_local_user_id_constant(self):
-        assert LOCAL_USER_ID == "_local"

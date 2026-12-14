@@ -95,40 +95,25 @@ describe('request error handling', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: false, status: 400, json: () => Promise.resolve({ detail: 'Bad input' }),
     }));
-    await expect(client.stats.overview()).rejects.toThrow(ApiError);
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: false, status: 400, json: () => Promise.resolve({ detail: 'Bad input' }),
-    }));
-    try {
-      await client.stats.overview();
-    } catch (err) {
-      expect(err).toBeInstanceOf(ApiError);
-      expect((err as ApiError).status).toBe(400);
-      expect((err as ApiError).message).toBe('Bad input');
-    }
+    const call = client.stats.overview();
+    await expect(call).rejects.toBeInstanceOf(ApiError);
+    await expect(call).rejects.toMatchObject({ status: 400, message: 'Bad input' });
   });
 
   it('throws ApiError with error field', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: false, status: 500, json: () => Promise.resolve({ error: 'Server broke' }),
     }));
-    try {
-      await client.stats.overview();
-    } catch (err) {
-      expect((err as ApiError).message).toBe('Server broke');
-    }
+    await expect(client.stats.overview()).rejects.toMatchObject({ message: 'Server broke' });
   });
 
   it('handles non-JSON error responses', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: false, status: 502, json: () => Promise.reject(new Error('not json')),
     }));
-    try {
-      await client.stats.overview();
-    } catch (err) {
-      expect((err as ApiError).status).toBe(502);
-      expect((err as ApiError).message).toBe('Request failed');
-    }
+    await expect(client.stats.overview()).rejects.toMatchObject({
+      status: 502, message: 'Request failed',
+    });
   });
 
   it('unwraps structured detail.error from object payloads', async () => {
@@ -140,12 +125,8 @@ describe('request error handling', () => {
       status: 409,
       json: () => Promise.resolve({ detail: { error: 'already_tracked', profile_id: 1 } }),
     }));
-    try {
-      await client.profiles.create({ platform: 'lichess', username: 'x' });
-    } catch (err) {
-      expect((err as ApiError).message).toBe('already_tracked');
-      expect((err as ApiError).message).not.toContain('[object Object]');
-    }
+    await expect(client.profiles.create({ platform: 'lichess', username: 'x' }))
+      .rejects.toMatchObject({ message: 'already_tracked' });
   });
 });
 

@@ -111,12 +111,3 @@ class TestNullCacheBackend:
     async def test_get_always_returns_none(self, cache: NullCacheBackend):
         await cache.set("key1", "value")
         assert await cache.get("key1") is None
-
-    async def test_delete_is_noop(self, cache: NullCacheBackend):
-        await cache.delete("key1")
-
-    async def test_invalidate_tag_is_noop(self, cache: NullCacheBackend):
-        await cache.invalidate_tag("stats:user1")
-
-    async def test_clear_is_noop(self, cache: NullCacheBackend):
-        await cache.clear()

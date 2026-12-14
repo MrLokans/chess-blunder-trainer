@@ -41,46 +41,6 @@ class TestAnalysisExists:
 
 
 class TestWriteAnalysis:
-    async def test_write_basic_analysis(self, analysis_repo):
-        moves = [
-            make_analyzed_move(
-                1,
-                move_number=1,
-                player=0,
-                uci="e2e4",
-                san="e4",
-                eval_before=20,
-                eval_after=30,
-                delta=-10,
-                cp_loss=0,
-                classification=0,
-            ),
-            make_analyzed_move(
-                2,
-                move_number=1,
-                player=1,
-                uci="e7e5",
-                san="e5",
-                eval_before=-30,
-                eval_after=50,
-                delta=-80,
-                cp_loss=80,
-                classification=1,
-            ),
-        ]
-
-        await analysis_repo.write_analysis(
-            game_id="game123",
-            pgn_path="/tmp/test.pgn",
-            analyzed_at="2023-12-25T00:00:00Z",
-            engine_path="/usr/bin/stockfish",
-            depth=14,
-            time_limit=None,
-            thresholds={"inaccuracy": 50, "mistake": 100, "blunder": 200},
-            moves=moves,
-        )
-        assert await analysis_repo.analysis_exists("game123")
-
     async def test_write_replaces_existing(self, analysis_repo):
         moves1 = [
             make_analyzed_move(

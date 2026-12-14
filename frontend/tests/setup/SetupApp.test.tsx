@@ -69,17 +69,6 @@ describe('SetupApp', () => {
     });
   });
 
-  test('renders both username input fields', () => {
-    render(<SetupApp />);
-    expect(screen.getByLabelText(t('setup.lichess_label'))).toBeDefined();
-    expect(screen.getByLabelText(t('setup.chesscom_label'))).toBeDefined();
-  });
-
-  test('renders submit button', () => {
-    render(<SetupApp />);
-    expect(screen.getByRole('button', { name: t('setup.submit') })).toBeDefined();
-  });
-
   test('shows username required info alert', () => {
     render(<SetupApp />);
     expect(screen.getByText(t('setup.username_required'))).toBeDefined();

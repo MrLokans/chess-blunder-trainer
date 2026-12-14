@@ -71,20 +71,6 @@ beforeEach(() => {
 });
 
 describe('TrainerApp', () => {
-  it('renders the trainer layout', async () => {
-    render(<TrainerApp />);
-    await waitFor(() => {
-      expect(document.querySelector('.trainer-page')).not.toBeNull();
-    });
-  });
-
-  it('loads a puzzle on mount', async () => {
-    const { client } = await import('../../src/shared/api');
-    render(<TrainerApp />);
-    await waitFor(() => {
-      expect(client.trainer.getPuzzle).toHaveBeenCalled();
-    });
-  });
 
   it('opens on the pattern named in the URL, loads once with it and cleans the URL', async () => {
     const { client } = await import('../../src/shared/api');

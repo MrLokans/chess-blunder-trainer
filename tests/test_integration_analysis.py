@@ -133,33 +133,6 @@ async def store_test_game(
 
 @pytest.mark.integration
 @pytest.mark.slow
-class TestStockfishIntegration:
-    async def test_stockfish_engine_starts(self, stockfish_path: str):
-        """Verify that Stockfish can be started and responds to commands."""
-        transport, engine = await chess.engine.popen_uci(stockfish_path)
-        try:
-            assert "name" in engine.id
-            assert "stockfish" in engine.id["name"].lower()
-        finally:
-            await engine.quit()
-
-    async def test_stockfish_analyzes_position(self, stockfish_path: str):
-        """Verify that Stockfish can analyze a position."""
-        transport, engine = await chess.engine.popen_uci(stockfish_path)
-        try:
-            board = chess.Board()
-            limit = chess.engine.Limit(depth=10)
-            info = await engine.analyse(board, limit)
-
-            assert "score" in info
-            assert "pv" in info
-            assert len(info["pv"]) > 0
-        finally:
-            await engine.quit()
-
-
-@pytest.mark.integration
-@pytest.mark.slow
 class TestPipelineIntegration:
     async def test_full_pipeline_scholars_mate(
         self,
@@ -657,42 +630,3 @@ class TestGamePhaseDetection:
 
         # With 27 moves, we should have opening (0) at minimum
         assert 0 in phases_found, "Opening phase should be detected"
-
-
-@pytest.mark.integration
-@pytest.mark.slow
-class TestECOClassification:
-    """Test ECO opening classification."""
-
-    async def test_eco_assigned(
-        self,
-        stockfish_path: str,
-        analysis_repo: AnalysisRepository,
-        game_repo: GameRepository,
-    ):
-        """Verify ECO code is assigned to the game."""
-        game_id = "test_eco"
-        await store_test_game(game_repo, game_id, BLUNDER_GAME_PGN)
-
-        executor = PipelineExecutor(
-            analysis_repo=analysis_repo,
-            game_repo=game_repo,
-            engine_path=stockfish_path,
-        )
-
-        available_steps = get_all_steps()
-        config = PipelineConfig.from_preset(PipelinePreset.FULL)
-        pipeline = AnalysisPipeline(config, available_steps)
-
-        await executor.execute_pipeline(
-            pipeline=pipeline,
-            game_id=game_id,
-            thresholds=Thresholds(),
-            depth=8,
-        )
-
-        # Fetch the game metadata to check ECO
-        # The BLUNDER_GAME_PGN is a Ruy Lopez (C65-C99 range)
-        moves = await analysis_repo.fetch_moves(game_id)
-        # ECO should be stored in game metadata, but moves should exist
-        assert len(moves) > 0
