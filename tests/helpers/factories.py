@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Iterable
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -10,7 +11,11 @@ import chess
 import chess.pgn
 
 from blunder_tutor.events.event_types import Event, EventType
-from blunder_tutor.repositories.analysis import AnalyzedMove, MoveAnalysis
+from blunder_tutor.repositories.analysis import (
+    AnalysisRepository,
+    AnalyzedMove,
+    MoveAnalysis,
+)
 from blunder_tutor.repositories.game_types import GameMetadata, StoredGame
 from blunder_tutor.utils.time import now_iso
 
@@ -162,3 +167,25 @@ def make_mock_game(
 
 def make_event(event_type: EventType, data: dict[str, Any]) -> Event:
     return Event(type=event_type, data=data, timestamp=now_iso())
+
+
+async def write_analysis(
+    repo: AnalysisRepository,
+    game_id: str = "g1",
+    moves: Iterable[AnalyzedMove] | None = None,
+    *,
+    eco_code: str | None = None,
+    eco_name: str | None = None,
+) -> None:
+    await repo.write_analysis(
+        game_id=game_id,
+        pgn_path="",
+        analyzed_at="2025-01-01",
+        engine_path="",
+        depth=20,
+        time_limit=1.0,
+        thresholds={"inaccuracy": 50, "mistake": 100, "blunder": 200},
+        moves=moves or [make_analyzed_move(1)],
+        eco_code=eco_code,
+        eco_name=eco_name,
+    )
