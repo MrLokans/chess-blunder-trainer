@@ -40,7 +40,7 @@ It trains *your* mistakes, not random tactics. Lichess shows a blunder but does 
 
 ## Evidence on Hand
 
-- README screenshots in `images/`.
+- README and landing screenshots in `landing/shots/`.
 - Demo database `demo/demo.sqlite3` with real analysed games.
 - Live demo: https://blunders-demo.mrlokans.work/
 - Design write-up: https://mrlokans.work/posts/building-self-hosted-chess-blunder-trainer/

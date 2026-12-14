@@ -25,7 +25,6 @@ data/
 *.db
 *.sqlite
 landing/
-images/
 fixtures/benchmark/
 scripts/
 prof/

@@ -19,14 +19,16 @@
 
 ## Screenshots
 
-![Trainer](images/main-screen.png)
+![Trainer: you replayed the blunder from your game, and it shows your move beside the best one](landing/shots/trainer-result.webp)
+
+![Dashboard: blunders per game across blocks of 20 games, and whether you are improving](landing/shots/dashboard.webp)
 
 | | |
 |:-:|:-:|
-| ![Dashboard Overview](images/dashboard-main.png) | ![Accuracy Trends](images/dashboard-accuracy.png) |
-| ![Game Type & Opening](images/dashboard-game-type-and-opening.png) | ![Phase & Color](images/dashboard-phase-and-color.png) |
-| ![Difficulty & Critical Moments](images/dashboard-difficulty-and-critical-moments.png) | ![Resilience & Tactics](images/dashboard-resilience-and-tactics.png) |
-| ![Board Styling](images/board-styling.png) | |
+| ![Where your blunders come from: phase, difficulty, tactical pattern](landing/shots/dashboard-breakdown.webp) | ![How your games unfold: when the first blunder happens](landing/shots/dashboard-game-flow.webp) |
+| ![Conversion, resilience and accuracy over time](landing/shots/dashboard-accuracy.webp) | ![Game review with engine lines and the eval graph](landing/shots/game-review.webp) |
+
+<sub>All screenshots use the demo data.</sub>
 
 ## Why Not Just Use Lichess or Chess.com Analysis?
 
