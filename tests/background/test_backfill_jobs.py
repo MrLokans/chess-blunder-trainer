@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from blunder_tutor.background.jobs.backfill_eco import BackfillECOJob
 from blunder_tutor.background.jobs.backfill_phases import BackfillPhasesJob
 from blunder_tutor.constants import (
     JOB_STATUS_COMPLETED,
+    JOB_TYPE_BACKFILL_ECO,
     JOB_TYPE_BACKFILL_PHASES,
     PHASE_ENDGAME,
     PHASE_OPENING,
@@ -15,6 +17,7 @@ from blunder_tutor.services.job_service import JobService
 from tests.helpers.factories import make_analyzed_move, make_game_metadata
 
 PGN = "1. e4 e5 2. Nf3 Nc6 *"
+NO_OPENING_PGN = "*"
 
 
 async def _seed_analysis(
@@ -24,9 +27,11 @@ async def _seed_analysis(
     phases: list[int | None],
     *,
     with_game: bool = True,
+    pgn: str = PGN,
+    eco_code: str | None = None,
 ) -> None:
     if with_game:
-        await game_repo.insert_games([make_game_metadata(game_id, pgn_content=PGN)])
+        await game_repo.insert_games([make_game_metadata(game_id, pgn_content=pgn)])
     await analysis_repo.write_analysis(
         game_id=game_id,
         pgn_path="",
@@ -39,6 +44,7 @@ async def _seed_analysis(
             make_analyzed_move(ply, game_phase=phase)
             for ply, phase in enumerate(phases, start=1)
         ],
+        eco_code=eco_code,
     )
 
 
@@ -89,3 +95,38 @@ class TestBackfillPhasesJob:
 
         assert result == {"games_processed": 2, "moves_updated": 1}
         assert await analysis_repo.get_game_ids_missing_phase() == ["gone"]
+
+
+class TestBackfillECOJob:
+    async def test_counts_only_games_with_an_opening(
+        self,
+        job_repo: JobRepository,
+        game_repo: GameRepository,
+        analysis_repo: AnalysisRepository,
+    ):
+        await _seed_analysis(game_repo, analysis_repo, "g1", [0])
+        await _seed_analysis(game_repo, analysis_repo, "g2", [0], pgn=NO_OPENING_PGN)
+        service, job_id = await _job_service(job_repo, JOB_TYPE_BACKFILL_ECO)
+        job = BackfillECOJob(service, analysis_repo, game_repo, engine_path="")
+
+        result = await job.execute(job_id)
+
+        assert result == {"games_processed": 2, "games_classified": 1}
+        assert (await analysis_repo.get_game_eco("g1"))["eco_code"] == "C44"
+        assert (await analysis_repo.get_game_eco("g2"))["eco_code"] is None
+        assert await analysis_repo.get_game_ids_missing_eco() == []
+
+    async def test_force_reclassifies_games_that_have_a_code(
+        self,
+        job_repo: JobRepository,
+        game_repo: GameRepository,
+        analysis_repo: AnalysisRepository,
+    ):
+        await _seed_analysis(game_repo, analysis_repo, "g1", [0], eco_code="A00")
+        service, job_id = await _job_service(job_repo, JOB_TYPE_BACKFILL_ECO)
+        job = BackfillECOJob(service, analysis_repo, game_repo, engine_path="")
+
+        result = await job.execute(job_id, force=True)
+
+        assert result == {"games_processed": 1, "games_classified": 1}
+        assert (await analysis_repo.get_game_eco("g1"))["eco_code"] == "C44"
