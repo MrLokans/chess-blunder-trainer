@@ -3,6 +3,8 @@ from __future__ import annotations
 import chess
 import chess.engine
 
+from blunder_tutor.constants import MATE_SCORE_ANALYSIS
+
 # Display threshold: web-side mate scores use ±10000 (see MATE_SCORE_WEB
 # in constants.py); evaluations beyond this are rendered as "M" rather
 # than as a centipawn value.
@@ -28,11 +30,7 @@ def format_eval(cp: int) -> str:
     return f"{sign}{cp / CENTIPAWNS_PER_PAWN:.1f}"
 
 
-def score_to_cp(
-    score: chess.engine.PovScore | None,
-    side: chess.Color,
-    mate_score: int = 100000,
-) -> int:
+def score_to_cp(score: chess.engine.PovScore | None, side: chess.Color) -> int:
     if score is None:
         return 0
-    return score.pov(side).score(mate_score=mate_score) or 0
+    return score.pov(side).score(mate_score=MATE_SCORE_ANALYSIS) or 0

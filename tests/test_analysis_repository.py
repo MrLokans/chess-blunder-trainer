@@ -5,7 +5,11 @@ from __future__ import annotations
 from blunder_tutor.repositories.analysis import AnalysisRepository, AnalyzedMove
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.utils.time_control import GAME_TYPE_FROM_STRING
-from tests.helpers.factories import make_analyzed_move, make_game_metadata
+from tests.helpers.factories import (
+    make_analyzed_move,
+    make_game_metadata,
+    write_analysis,
+)
 
 
 def _blunder_move(
@@ -32,34 +36,9 @@ def _blunder_move(
     )
 
 
-THRESHOLDS = {"inaccuracy": 50, "mistake": 100, "blunder": 200}
-
-
-async def _write_game(
-    repo: AnalysisRepository,
-    game_id: str = "g1",
-    moves=None,
-    *,
-    eco_code: str | None = None,
-    eco_name: str | None = None,
-):
-    await repo.write_analysis(
-        game_id=game_id,
-        pgn_path="",
-        analyzed_at="2025-01-01",
-        engine_path="",
-        depth=20,
-        time_limit=1.0,
-        thresholds=THRESHOLDS,
-        moves=moves or [make_analyzed_move(1)],
-        eco_code=eco_code,
-        eco_name=eco_name,
-    )
-
-
 class TestGetMoveAnalysis:
     async def test_existing_move(self, analysis_repo: AnalysisRepository):
-        await _write_game(
+        await write_analysis(
             analysis_repo,
             moves=[
                 _blunder_move(
@@ -81,13 +60,13 @@ class TestGetMoveAnalysis:
 
 class TestStepCompletion:
     async def test_mark_and_check(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo)
+        await write_analysis(analysis_repo)
         assert not await analysis_repo.is_step_completed("g1", "eco")
         await analysis_repo.mark_steps_completed("g1", ["eco"])
         assert await analysis_repo.is_step_completed("g1", "eco")
 
     async def test_get_completed_steps(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo)
+        await write_analysis(analysis_repo)
         await analysis_repo.mark_steps_completed("g1", ["eco"])
         await analysis_repo.mark_steps_completed("g1", ["phase"])
         steps = await analysis_repo.get_completed_steps("g1")
@@ -96,8 +75,8 @@ class TestStepCompletion:
 
 class TestPhaseBackfill:
     async def test_get_game_ids_missing_phase(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo, game_id="g1", moves=[make_analyzed_move(1)])
-        await _write_game(
+        await write_analysis(analysis_repo, game_id="g1", moves=[make_analyzed_move(1)])
+        await write_analysis(
             analysis_repo, game_id="g2", moves=[make_analyzed_move(1, game_phase=1)]
         )
         ids = await analysis_repo.get_game_ids_missing_phase()
@@ -105,7 +84,7 @@ class TestPhaseBackfill:
         assert "g2" not in ids
 
     async def test_update_moves_phases_batch(self, analysis_repo: AnalysisRepository):
-        await _write_game(
+        await write_analysis(
             analysis_repo, moves=[make_analyzed_move(1), make_analyzed_move(2)]
         )
         await analysis_repo.update_moves_phases_batch(
@@ -123,8 +102,8 @@ class TestPhaseBackfill:
 
 class TestEcoBackfill:
     async def test_get_game_ids_missing_eco(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo, game_id="g1")
-        await _write_game(
+        await write_analysis(analysis_repo, game_id="g1")
+        await write_analysis(
             analysis_repo, game_id="g2", eco_code="B00", eco_name="Sicilian"
         )
         ids = await analysis_repo.get_game_ids_missing_eco()
@@ -132,7 +111,7 @@ class TestEcoBackfill:
         assert "g2" not in ids
 
     async def test_update_and_get_game_eco(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo)
+        await write_analysis(analysis_repo)
         await analysis_repo.update_game_eco("g1", "C00", "French Defense")
         eco = await analysis_repo.get_game_eco("g1")
         assert eco["eco_code"] == "C00"
@@ -143,7 +122,7 @@ class TestEcoBackfill:
         assert eco["eco_code"] is None
 
     async def test_eco_step_excludes_completed(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo, game_id="g1")
+        await write_analysis(analysis_repo, game_id="g1")
         await analysis_repo.mark_steps_completed("g1", ["eco"])
         ids = await analysis_repo.get_game_ids_missing_eco()
         assert "g1" not in ids
@@ -151,7 +130,7 @@ class TestEcoBackfill:
 
 class TestFetchMovesForPhaseBackfill:
     async def test_returns_moves_without_phase(self, analysis_repo: AnalysisRepository):
-        await _write_game(
+        await write_analysis(
             analysis_repo,
             moves=[
                 make_analyzed_move(1),
@@ -167,7 +146,7 @@ class TestFetchMovesForPhaseBackfill:
 
 class TestUpdateMovesTacticsBatch:
     async def test_batch_update(self, analysis_repo: AnalysisRepository):
-        await _write_game(
+        await write_analysis(
             analysis_repo,
             moves=[
                 _blunder_move(1),
@@ -205,7 +184,7 @@ class TestFetchBlundersWithTactics:
                 )
             ]
         )
-        await _write_game(
+        await write_analysis(
             analysis_repo,
             game_id="g1",
             moves=[
@@ -264,8 +243,8 @@ class TestTacticsBackfill:
     async def test_get_game_ids_missing_tactics(
         self, analysis_repo: AnalysisRepository
     ):
-        await _write_game(analysis_repo, game_id="g1", moves=[_blunder_move(1)])
-        await _write_game(
+        await write_analysis(analysis_repo, game_id="g1", moves=[_blunder_move(1)])
+        await write_analysis(
             analysis_repo,
             game_id="g2",
             moves=[_blunder_move(1, tactical_pattern=1)],
@@ -277,7 +256,7 @@ class TestTacticsBackfill:
     async def test_fetch_blunders_for_tactics_backfill(
         self, analysis_repo: AnalysisRepository
     ):
-        await _write_game(
+        await write_analysis(
             analysis_repo,
             moves=[
                 _blunder_move(1),

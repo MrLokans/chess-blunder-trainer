@@ -46,6 +46,13 @@ async def none_mode_client(tmp_path: Path, monkeypatch):
 
 
 @pytest.fixture
+async def trusted_proxy_client(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("AUTH_TRUST_PROXY", "true")
+    async for client in _client(monkeypatch, tmp_path, "none"):
+        yield client
+
+
+@pytest.fixture
 async def credentials_client(tmp_path: Path, monkeypatch):
     async for client in _client(monkeypatch, tmp_path, "credentials"):
         yield client
@@ -73,18 +80,24 @@ class TestSecurityHeaders:
         # Never emit HSTS on a plain-HTTP response — poisons browser HSTS cache.
         assert "Strict-Transport-Security" not in r.headers
 
-    async def test_hsts_present_when_proxy_reports_https(
-        self, none_mode_client: httpx2.AsyncClient, monkeypatch
+    async def test_hsts_absent_when_untrusted_proxy_claims_https(
+        self, none_mode_client: httpx2.AsyncClient
     ):
-        # `X-Forwarded-Proto` alone is ignored when AUTH_TRUST_PROXY is
-        # false — this test is just verifying the header-absent path
-        # still happens. The "trust the proxy" path is exercised by the
-        # cookie_secure tests; HSTS follows the same _request_is_https
-        # helper, so structural equivalence is sufficient.
         r = await none_mode_client.get(
             "/health", headers={"X-Forwarded-Proto": "https"}
         )
         assert "Strict-Transport-Security" not in r.headers
+
+    async def test_hsts_present_when_trusted_proxy_reports_https(
+        self, trusted_proxy_client: httpx2.AsyncClient
+    ):
+        r = await trusted_proxy_client.get(
+            "/health", headers={"X-Forwarded-Proto": "https"}
+        )
+        assert (
+            r.headers.get("Strict-Transport-Security")
+            == "max-age=31536000; includeSubDomains"
+        )
 
     async def test_html_response_has_no_store(
         self, none_mode_client: httpx2.AsyncClient

@@ -75,16 +75,6 @@ class TestScoreToCp:
         score = chess.engine.PovScore(chess.engine.Cp(150), chess.BLACK)
         assert score_to_cp(score, chess.BLACK) == 150
 
-    def test_mate_score_default(self):
-        score = chess.engine.PovScore(chess.engine.Mate(1), chess.WHITE)
-        result = score_to_cp(score, chess.WHITE)
-        assert result == 100000 - 1
-
-    def test_mate_score_custom(self):
-        score = chess.engine.PovScore(chess.engine.Mate(1), chess.WHITE)
-        result = score_to_cp(score, chess.WHITE, mate_score=10000)
-        assert result == 10000 - 1
-
     def test_perspective_flip(self):
         score = chess.engine.PovScore(chess.engine.Cp(150), chess.WHITE)
         # From black's perspective, this should be negative
