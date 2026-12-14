@@ -130,3 +130,19 @@ class TestBackfillECOJob:
 
         assert result == {"games_processed": 1, "games_classified": 1}
         assert (await analysis_repo.get_game_eco("g1"))["eco_code"] == "C44"
+
+    async def test_force_does_not_count_a_game_it_could_not_load(
+        self,
+        job_repo: JobRepository,
+        game_repo: GameRepository,
+        analysis_repo: AnalysisRepository,
+    ):
+        await _seed_analysis(
+            game_repo, analysis_repo, "gone", [0], with_game=False, eco_code="A00"
+        )
+        service, job_id = await _job_service(job_repo, JOB_TYPE_BACKFILL_ECO)
+        job = BackfillECOJob(service, analysis_repo, game_repo, engine_path="")
+
+        result = await job.execute(job_id, force=True)
+
+        assert result == {"games_processed": 1, "games_classified": 0}

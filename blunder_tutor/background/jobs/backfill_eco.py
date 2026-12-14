@@ -77,8 +77,9 @@ class BackfillECOJob(BaseJob):
         for i, game_id in enumerate(game_ids):
             if await self._is_cancelled(job_id):
                 break
-            await self._executor.execute_pipeline(pipeline, game_id)
-            if (await self.analysis_repo.get_game_eco(game_id))["eco_code"]:
+            report = await self._executor.execute_pipeline(pipeline, game_id)
+            eco = await self.analysis_repo.get_game_eco(game_id)
+            if report.success and eco["eco_code"]:
                 games_classified += 1
             games_processed += 1
             await progress(i + 1)

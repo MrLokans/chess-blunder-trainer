@@ -183,12 +183,18 @@ STATUS_ENDPOINTS = [
 ]
 
 
+@pytest.mark.parametrize("status", [JOB_STATUS_RUNNING, JOB_STATUS_COMPLETED])
 @pytest.mark.parametrize(("path", "job_type"), STATUS_ENDPOINTS)
 def test_status_reports_the_job_of_its_own_type(
-    app: TestClient, bus: RecordingBus, db_path: Path, path: str, job_type: str
+    app: TestClient,
+    bus: RecordingBus,
+    db_path: Path,
+    path: str,
+    job_type: str,
+    status: str,
 ):
     job_ids = {
-        other: asyncio.run(_create_job(db_path, other, JOB_STATUS_COMPLETED))
+        other: asyncio.run(_create_job(db_path, other, status))
         for _, other in STATUS_ENDPOINTS
     }
 
