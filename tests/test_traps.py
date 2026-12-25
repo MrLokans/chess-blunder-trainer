@@ -158,6 +158,7 @@ class TestTrapDatabaseLoading:
     def test_loads_from_fixture(self):
         db = get_trap_database()
         assert len(db.all_traps) > 0
+        assert all(trap.positions for trap in db.all_traps)
         trap = db.get_trap("scholars_mate")
         assert trap is not None
         assert trap.victim_side == "black"

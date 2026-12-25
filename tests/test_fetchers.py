@@ -102,6 +102,12 @@ def create_single_response_handler(
     return handler
 
 
+PROGRESS_CASES = [
+    ([SAMPLE_PGN_1, SAMPLE_PGN_2], 10),
+    ([SAMPLE_PGN_1, SAMPLE_PGN_2, SAMPLE_PGN_3], 3),
+]
+
+
 class TestLichessFetch:
     async def test_fetch_single_batch(self, monkeypatch: pytest.MonkeyPatch):
         pgn_response = SAMPLE_PGN_1 + "\n" + SAMPLE_PGN_2
@@ -130,13 +136,11 @@ class TestLichessFetch:
 
         assert len(games) == 2
 
+    @pytest.mark.parametrize(("pgns", "max_games"), PROGRESS_CASES)
     async def test_progress_callback_with_max_games(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, monkeypatch: pytest.MonkeyPatch, pgns: list[str], max_games: int
     ):
-        pgn_response = SAMPLE_PGN_1 + "\n" + SAMPLE_PGN_2 + "\n" + SAMPLE_PGN_3
-
-        def handler(url: str) -> MagicMock:
-            return create_mock_response(text=pgn_response)
+        handler = create_single_response_handler(response_text="\n".join(pgns))
 
         mock_client = create_mock_client(handler)
         monkeypatch.setattr(httpx2, "AsyncClient", lambda **kw: mock_client)
@@ -147,10 +151,10 @@ class TestLichessFetch:
             callback_calls.append((current, total))
 
         await lichess.fetch(
-            "testuser", max_games=3, progress_callback=progress_callback
+            "testuser", max_games=max_games, progress_callback=progress_callback
         )
 
-        assert callback_calls == [(1, 3), (2, 3), (3, 3)]
+        assert callback_calls == [(n, max_games) for n in range(1, len(pgns) + 1)]
 
     async def test_empty_response(self, monkeypatch: pytest.MonkeyPatch):
         def handler(url: str) -> MagicMock:
@@ -231,19 +235,14 @@ class TestChesscomFetch:
         assert len(games) == 2
         assert len(seen_ids) == 2
 
+    @pytest.mark.parametrize(("pgns", "max_games"), PROGRESS_CASES)
     async def test_progress_callback_with_max_games(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, monkeypatch: pytest.MonkeyPatch, pgns: list[str], max_games: int
     ):
         archives_response = {
             "archives": ["https://api.chess.com/pub/player/test/games/2024/01"]
         }
-        games_response = {
-            "games": [
-                {"pgn": SAMPLE_PGN_1},
-                {"pgn": SAMPLE_PGN_2},
-                {"pgn": SAMPLE_PGN_3},
-            ]
-        }
+        games_response = {"games": [{"pgn": pgn} for pgn in pgns]}
 
         def handler(url: str) -> MagicMock:
             if "archives" in url:
@@ -259,10 +258,10 @@ class TestChesscomFetch:
             callback_calls.append((current, total))
 
         await chesscom.fetch(
-            "testuser", max_games=3, progress_callback=progress_callback
+            "testuser", max_games=max_games, progress_callback=progress_callback
         )
 
-        assert callback_calls == [(1, 3), (2, 3), (3, 3)]
+        assert callback_calls == [(n, max_games) for n in range(1, len(pgns) + 1)]
 
     async def test_empty_archives(self, monkeypatch: pytest.MonkeyPatch):
         archives_response = {"archives": []}

@@ -75,9 +75,6 @@ class TestAuthSchemaLockDown:
         assert db.exists()
         assert _mode(db) == DB_FILE_MODE, f"mode={_mode(db):o}"
 
-        # Whatever the umask gave us — we just verified the no-op path
-        # didn't raise on a platform that supports stat().
-
 
 # Linux + macOS honor chmod. Windows does not carry POSIX perms → skip.
 if os.name == "nt":
