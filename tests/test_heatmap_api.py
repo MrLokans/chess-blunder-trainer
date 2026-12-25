@@ -35,5 +35,6 @@ async def test_heatmap_reflects_puzzle_attempts(db_path, app):
     response = app.get("/api/stats/activity-heatmap?days=30")
     assert response.status_code == HTTPStatus.OK
     data = response.json()
-    assert data["total_attempts"] >= 2
-    assert data["max_count"] >= 1
+    assert data["total_attempts"] == 2
+    assert data["max_count"] == 2
+    assert data["total_days"] == 1

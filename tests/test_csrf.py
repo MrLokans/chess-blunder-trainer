@@ -97,19 +97,18 @@ async def app_client(tmp_path: Path, monkeypatch):
 class TestCsrfMiddleware:
     async def test_same_origin_post_allowed(self, app_client: httpx2.AsyncClient):
         r = await app_client.post(
-            "/api/profiles/validate",
-            json={"platform": "lichess", "username": "whoever"},
+            "/api/settings/locale",
+            json={"locale": "en"},
             headers={"Origin": "http://testserver"},
         )
-        # May 400 on content validation but MUST NOT be the CSRF 403.
-        assert r.status_code != HTTPStatus.FORBIDDEN or r.json().get("error") != "csrf"
+        assert r.status_code == HTTPStatus.OK
 
     async def test_cross_origin_post_rejected_with_csrf_403(
         self, app_client: httpx2.AsyncClient
     ):
         r = await app_client.post(
-            "/api/profiles/validate",
-            json={"platform": "lichess", "username": "whoever"},
+            "/api/settings/locale",
+            json={"locale": "en"},
             headers={"Origin": "https://evil.com"},
         )
         assert r.status_code == HTTPStatus.FORBIDDEN
@@ -124,10 +123,10 @@ class TestCsrfMiddleware:
     ):
         # Httpx doesn't set Origin — simulates CLI / programmatic access.
         r = await app_client.post(
-            "/api/profiles/validate",
-            json={"platform": "lichess", "username": "whoever"},
+            "/api/settings/locale",
+            json={"locale": "en"},
         )
-        assert r.status_code != HTTPStatus.FORBIDDEN or r.json().get("error") != "csrf"
+        assert r.status_code == HTTPStatus.OK
 
 
 @pytest.fixture

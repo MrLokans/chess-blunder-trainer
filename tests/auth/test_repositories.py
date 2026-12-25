@@ -73,16 +73,18 @@ class TestUserRepository:
         await repo.insert(user_id=make_user_id(), username=Username("bob"), email=None)
         assert await repo.count() == 2
 
-    async def test_list_all_is_stable(self, auth_db: AuthDb):
+    async def test_list_all_is_oldest_first(self, auth_db: AuthDb):
         repo = UserRepository(db=auth_db)
-        for name in ("alice", "bob", "carol"):
-            await repo.insert(
-                user_id=make_user_id(), username=Username(name), email=None
-            )
-        first = [u.username for u in await repo.list_all()]
-        second = [u.username for u in await repo.list_all()]
-        assert set(first) == {"alice", "bob", "carol"}
-        assert first == second
+        joined = {"alice": "2026-01-02", "bob": "2026-01-03", "carol": "2026-01-01"}
+        for name, created_at in joined.items():
+            uid = make_user_id()
+            await repo.insert(user_id=uid, username=Username(name), email=None)
+            async with auth_db.transaction() as txn:
+                await txn.execute(
+                    "UPDATE users SET created_at = ? WHERE id = ?", (created_at, uid)
+                )
+        users = await repo.list_all()
+        assert [user.username for user in users] == ["carol", "alice", "bob"]
 
     async def test_delete_cascades_identities_and_sessions(self, auth_db: AuthDb):
         users = UserRepository(db=auth_db)

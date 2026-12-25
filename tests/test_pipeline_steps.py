@@ -26,6 +26,7 @@ from blunder_tutor.constants import (
     CLASSIFICATION_NORMAL,
     MATE_SCORE_ANALYSIS,
     MATE_THRESHOLD,
+    PHASE_OPENING,
 )
 from blunder_tutor.repositories.analysis import AnalyzedMove
 from tests.helpers.factories import make_analyzed_move
@@ -85,9 +86,10 @@ class TestECOClassifyStep:
 
         assert result.success is True
         assert result.step_id == "eco"
-        # Ruy Lopez position should be classified
-        assert isinstance(result.output, EcoOutput)
-        mock_context.analysis_repo.update_game_eco.assert_called_once()
+        assert result.output == EcoOutput(eco_code="C84", eco_name="Ruy Lopez: Closed")
+        mock_context.analysis_repo.update_game_eco.assert_called_once_with(
+            "test_game_id", "C84", "Ruy Lopez: Closed"
+        )
 
 
 class TestPhaseClassifyStep:
@@ -99,8 +101,7 @@ class TestPhaseClassifyStep:
         assert result.step_id == "phase"
         phases = result.output_as(PhaseOutput)
         assert phases is not None
-        assert phases.phase_by_ply
-        assert set(phases.phase_by_ply.values()) <= {0, 1, 2}
+        assert phases.phase_by_ply == dict.fromkeys(range(1, 11), PHASE_OPENING)
 
 
 class TestMoveQualityStep:
@@ -138,6 +139,7 @@ class TestMoveQualityStep:
         moves = quality_moves(result)
         assert len(moves) == 1
         assert moves[0].ply == 1
+        assert moves[0].player == 0
         assert moves[0].cp_loss == 5
         assert moves[0].classification == CLASSIFICATION_NORMAL
 

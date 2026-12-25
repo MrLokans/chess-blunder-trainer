@@ -71,9 +71,9 @@ class TestInMemoryCacheBackend:
     async def test_invalidate_tag_cleans_tag_index(self, cache: InMemoryCacheBackend):
         await cache.set("key1", "v1", tags={"stats:user1"})
         await cache.invalidate_tag("stats:user1")
-        await cache.set("key2", "v2", tags={"stats:user1"})
+        await cache.set("key1", "v2", tags={"traps:user1"})
         await cache.invalidate_tag("stats:user1")
-        assert await cache.get("key2") is None
+        assert await cache.get("key1") == "v2"
 
     async def test_entry_with_multiple_tags(self, cache: InMemoryCacheBackend):
         await cache.set("key1", "v1", tags={"stats:user1", "dashboard:user1"})
@@ -90,9 +90,9 @@ class TestInMemoryCacheBackend:
     async def test_clear_resets_tag_index(self, cache: InMemoryCacheBackend):
         await cache.set("key1", "v1", tags={"stats:user1"})
         await cache.clear()
-        await cache.set("key1", "v1-new", tags={"stats:user1"})
+        await cache.set("key1", "v2", tags={"traps:user1"})
         await cache.invalidate_tag("stats:user1")
-        assert await cache.get("key1") is None
+        assert await cache.get("key1") == "v2"
 
 
 class TestNullCacheBackend:

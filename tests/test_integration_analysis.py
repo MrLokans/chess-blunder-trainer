@@ -363,7 +363,8 @@ class TestTrainingPipelineIntegration:
         assert puzzle.game_id == game_id
         assert puzzle.fen is not None
         assert puzzle.blunder_uci is not None
-        assert puzzle.player_color in ("white", "black")
+        assert puzzle.player_color == "black"
+        assert chess.Board(puzzle.fen).turn == chess.BLACK
         assert puzzle.cp_loss > 0
 
 

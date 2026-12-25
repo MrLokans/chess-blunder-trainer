@@ -34,10 +34,11 @@ class TestNormalizePgn:
 
 class TestComputeGameId:
     def test_returns_sha256_hex(self):
-        pgn = '[Event "Test"]\n'
-        game_id = compute_game_id(pgn)
-        assert len(game_id) == 64
-        assert all(c in "0123456789abcdef" for c in game_id)
+        # Stored games are keyed by this id: another hash would orphan their analysis.
+        assert (
+            compute_game_id('[Event "Test"]\n')
+            == "fec7b4058c3914ad904be900caae18f52064ee7ba575020102c845f8955c1e99"
+        )
 
     def test_same_content_same_id(self):
         pgn = '[Event "Test"]\n'

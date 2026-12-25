@@ -15,7 +15,6 @@ from blunder_tutor.constants import (
     JOB_STATUS_COMPLETED,
     JOB_STATUS_FAILED,
     JOB_STATUS_RUNNING,
-    JOB_TYPE_IMPORT,
     JOB_TYPE_STATS_SYNC,
     JOB_TYPE_SYNC,
 )
@@ -413,6 +412,6 @@ class TestGameSyncFanOut:
         # Verify the row was actually persisted.
         row = await job_repo.get_job(job_id)
         assert row is not None
-        assert row.job_type in (JOB_TYPE_SYNC, JOB_TYPE_IMPORT)
+        assert row.job_type == JOB_TYPE_SYNC
         assert row.source == profile.platform
         assert row.username == profile.username

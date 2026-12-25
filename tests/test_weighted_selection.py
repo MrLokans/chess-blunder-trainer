@@ -30,7 +30,7 @@ class TestComputeWeights:
         ]
         trainer.attempts.get_failure_rates_by_pattern = AsyncMock(return_value={1: 0.0})
         weights = await trainer._compute_weights(candidates)
-        assert weights[1] > weights[0]
+        assert weights == [1.0, 1.5]
 
     async def test_combined_pattern_and_difficulty(self, trainer):
         candidates = [

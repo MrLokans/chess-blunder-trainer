@@ -21,7 +21,7 @@ class TestComputeDifficulty:
         # Position where best move is a capture
         board = _board("r1bqkbnr/pppppppp/2n5/4N3/8/8/PPPPPPPP/RNBQKB1R b KQkq - 0 1")
         score = compute_difficulty(board, "c6e5", 250, class_to_int("blunder"))
-        assert score < 40  # capture = easier to see
+        assert score == 15  # capture = easier to see
 
     def test_check_best_move_scores_lowest(self):
         # Position where best move gives check
@@ -29,7 +29,7 @@ class TestComputeDifficulty:
             "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1"
         )
         score = compute_difficulty(board, "f3f7", 300, class_to_int("blunder"))
-        assert score <= 20  # check = very visible
+        assert score == 5  # check = very visible
 
     def test_few_legal_moves_increases_difficulty(self):
         # King boxed in corner with few legal moves
@@ -38,7 +38,7 @@ class TestComputeDifficulty:
         assert legal_count <= 3
         score = compute_difficulty(board, "a1b2", 250, class_to_int("blunder"))
         # capture (15) + few moves (30) = 45
-        assert score >= 40
+        assert score == 45
 
     def test_many_legal_moves_lower_difficulty(self):
         board = _board()

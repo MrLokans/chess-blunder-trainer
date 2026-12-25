@@ -34,10 +34,10 @@ class TestStarredPuzzleRepository:
     async def test_list_starred_pagination(self, starred_repo: StarredPuzzleRepository):
         for i in range(5):
             await starred_repo.star(f"game{i}", i * 10)
-        items = await starred_repo.list_starred(limit=2, offset=0)
-        assert len(items) == 2
-        items2 = await starred_repo.list_starred(limit=2, offset=2)
-        assert len(items2) == 2
+        first = await starred_repo.list_starred(limit=2, offset=0)
+        second = await starred_repo.list_starred(limit=2, offset=2)
+        assert [item["game_id"] for item in first] == ["game4", "game3"]
+        assert [item["game_id"] for item in second] == ["game2", "game1"]
 
 
 class TestStarredAPI:

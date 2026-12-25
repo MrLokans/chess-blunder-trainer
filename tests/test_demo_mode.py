@@ -90,6 +90,7 @@ def test_demo_banner_present_in_html(demo_app: TestClient):
 
 
 def test_normal_mode_no_demo_banner(app: TestClient):
-    response = app.get("/", follow_redirects=False)
-    if response.status_code == HTTPStatus.OK:
-        assert "demo-banner" not in response.text
+    # A fresh install redirects every other page to /setup, which has no banner to miss.
+    response = app.get("/setup")
+    assert response.status_code == HTTPStatus.OK
+    assert "demo-banner" not in response.text

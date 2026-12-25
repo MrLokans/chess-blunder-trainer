@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from http import HTTPStatus
+from pathlib import Path
 
 from fastapi.testclient import TestClient
+
+from blunder_tutor.repositories.trap_repository import TrapRepository
+from tests.helpers.seeding import insert_game_index_row
 
 EXPECTED_CATALOG_KEYS = {
     "id",
@@ -38,37 +42,42 @@ class TestGetTrapCatalog:
         for item in data:
             assert EXPECTED_CATALOG_KEYS.issubset(item.keys())
 
-    def test_each_trap_has_id_and_name(self, app: TestClient):
-        response = app.get("/api/traps/catalog")
-        data = response.json()
-        for item in data:
-            assert item["id"]
-            assert item["name"]
-
-    def test_move_sequences_are_lists_of_san(self, app: TestClient):
-        response = app.get("/api/traps/catalog")
-        data = response.json()
-        for item in data:
-            assert isinstance(item["entry_san"], list)
-            assert isinstance(item["trap_san"], list)
-            assert isinstance(item["refutation_san"], list)
-            for variant in item["entry_san"]:
-                assert isinstance(variant, list)
-                assert all(isinstance(m, str) for m in variant)
-            for variant in item["trap_san"]:
-                assert isinstance(variant, list)
-                assert all(isinstance(m, str) for m in variant)
+    def test_move_sequences_come_from_the_trap_pgn(self, app: TestClient):
+        catalog = app.get("/api/traps/catalog").json()
+        trap = next(item for item in catalog if item["id"] == "scholars_mate")
+        entry = ["e4", "e5", "Bc4", "Nc6", "Qh5"]
+        assert trap["entry_san"] == [entry]
+        assert trap["trap_san"] == [[*entry, "Nf6"]]
+        assert trap["refutation_san"] == [*entry, "g6", "Qf3", "Nf6"]
 
 
 class TestGetTrapStats:
-    def test_returns_stats_and_summary(self, app: TestClient):
+    async def test_stats_carry_the_trap_name_and_category(
+        self, app: TestClient, db_path: Path
+    ):
+        insert_game_index_row(db_path, game_id="game1", analyzed=1)
+        trap_repo = TrapRepository(db_path=db_path)
+        try:
+            for trap_id in ("scholars_mate", "retired_trap"):
+                await trap_repo.save_trap_match(
+                    game_id="game1",
+                    trap_id=trap_id,
+                    match_type="sprung",
+                    victim_side="black",
+                    user_was_victim=True,
+                    mistake_ply=6,
+                )
+        finally:
+            await trap_repo.close()
+
         response = app.get("/api/traps/stats")
         assert response.status_code == HTTPStatus.OK
         data = response.json()
-        assert "stats" in data
-        assert "summary" in data
-        assert isinstance(data["stats"], list)
-        assert isinstance(data["summary"], dict)
+        assert {(s["trap_id"], s["name"], s["category"]) for s in data["stats"]} == {
+            ("scholars_mate", "Scholar's Mate", "checkmate"),
+            ("retired_trap", "retired_trap", "unknown"),
+        }
+        assert data["summary"]["total_sprung"] == 2
 
 
 class TestGetTrapDetail:
@@ -81,15 +90,6 @@ class TestGetTrapDetail:
         assert data["trap"] is not None
         assert data["trap"]["id"] == "scholars_mate"
         assert EXPECTED_CATALOG_KEYS.issubset(data["trap"].keys())
-
-    def test_detail_includes_move_sequences(self, app: TestClient):
-        response = app.get("/api/traps/scholars_mate")
-        data = response.json()
-        trap = data["trap"]
-        assert isinstance(trap["entry_san"], list)
-        assert isinstance(trap["trap_san"], list)
-        assert isinstance(trap["refutation_san"], list)
-        assert len(trap["refutation_san"]) > 0
 
     def test_invalid_trap_id(self, app: TestClient):
         response = app.get("/api/traps/nonexistent_trap_xyz")
