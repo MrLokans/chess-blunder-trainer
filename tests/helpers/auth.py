@@ -61,10 +61,10 @@ def build_test_auth_service(
     )
 
 
-#: Bcrypt cost factor for the test suite. 4 is the bcrypt minimum;
-#: it produces ~0.8ms hashes vs. ~160ms at the production default
-#: (12), cutting ~84% of auth-suite CPU. Production `BcryptHasher`
-#: instances pass no `cost` and inherit the library default.
+# Bcrypt cost factor for the test suite. 4 is the bcrypt minimum;
+# it produces ~0.8ms hashes vs. ~160ms at the production default
+# (12), cutting ~84% of auth-suite CPU. Production `BcryptHasher`
+# instances pass no `cost` and inherit the library default.
 TEST_BCRYPT_COST = 4
 TEST_USER_ID = UserId("testuser")
 

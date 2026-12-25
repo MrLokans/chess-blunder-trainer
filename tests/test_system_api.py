@@ -1,6 +1,6 @@
-from http import HTTPStatus
-
 """Tests for system API endpoints."""
+
+from http import HTTPStatus
 
 
 def test_get_engine_status_returns_engine_info(app):
