@@ -44,14 +44,6 @@ class TestInMemoryCacheBackend:
         current_time = 999999.0
         assert await cache.get("key1") == "value"
 
-    async def test_set_with_tags(self, cache: InMemoryCacheBackend):
-        await cache.set("key1", "v1", tags={"stats:user1"})
-        await cache.set("key2", "v2", tags={"stats:user1"})
-        await cache.set("key3", "v3", tags={"traps:user1"})
-        assert await cache.get("key1") == "v1"
-        assert await cache.get("key2") == "v2"
-        assert await cache.get("key3") == "v3"
-
     async def test_invalidate_tag_removes_tagged_entries(
         self, cache: InMemoryCacheBackend
     ):
@@ -71,9 +63,9 @@ class TestInMemoryCacheBackend:
     async def test_invalidate_tag_cleans_tag_index(self, cache: InMemoryCacheBackend):
         await cache.set("key1", "v1", tags={"stats:user1"})
         await cache.invalidate_tag("stats:user1")
-        await cache.set("key2", "v2", tags={"stats:user1"})
+        await cache.set("key1", "v2", tags={"traps:user1"})
         await cache.invalidate_tag("stats:user1")
-        assert await cache.get("key2") is None
+        assert await cache.get("key1") == "v2"
 
     async def test_entry_with_multiple_tags(self, cache: InMemoryCacheBackend):
         await cache.set("key1", "v1", tags={"stats:user1", "dashboard:user1"})

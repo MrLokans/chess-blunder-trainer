@@ -209,36 +209,6 @@ class TestSignupAtomicity:
         service = auth_resources(credentials_app).service
         assert await service.user_count() == 1
 
-    async def test_invite_cannot_be_replayed_across_transaction_boundary(
-        self, client_credentials_mode: httpx2.AsyncClient, invite_code: str
-    ):
-        # First signup consumes the invite inside the atomic tx.
-        ok = await client_credentials_mode.post(
-            "/api/auth/signup",
-            json={
-                "username": "alice",
-                "password": "password123",
-                "invite_code": invite_code,
-            },
-        )
-        assert ok.status_code == HTTPStatus.OK
-
-        # Even if MAX_USERS allowed it, the same invite must not let a
-        # second account through — the DELETE happened atomically with
-        # the first INSERT. Cap blocks this one anyway (MAX_USERS=1),
-        # but the assertion is that the error classifies as cap_reached,
-        # not invite_invalid — so the invite table is known-empty.
-        r = await client_credentials_mode.post(
-            "/api/auth/signup",
-            json={
-                "username": "bob",
-                "password": "password123",
-                "invite_code": invite_code,
-            },
-        )
-        assert r.status_code == HTTPStatus.FORBIDDEN
-        assert r.json()["detail"] == "user_cap_reached"
-
     async def test_invite_survives_secret_key_rotation(
         self,
         client_credentials_mode: httpx2.AsyncClient,

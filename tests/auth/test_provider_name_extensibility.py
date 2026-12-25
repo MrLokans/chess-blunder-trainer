@@ -45,15 +45,6 @@ class _RecordingProvider:
         pass
 
 
-class TestProviderNameType:
-    def test_accepts_arbitrary_string(self):
-        # Pre-TREK-55 this raised ``TypeError: Cannot instantiate
-        # typing.Literal``. The NewType form lets a consumer mint
-        # provider names for backends the auth core never enumerated.
-        name = ProviderName("github")
-        assert name == "github"
-
-
 class TestAuthServiceAcceptsArbitraryProviderNames:
     @pytest.fixture
     async def wired(self, auth_db: AuthDb, tmp_path: Path):

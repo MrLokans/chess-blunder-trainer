@@ -17,23 +17,18 @@ describe('VimInput', () => {
     onClose: vi.fn(),
   };
 
-  it('renders when visible', () => {
-    const { container } = render(<VimInput {...defaultProps} />);
-    expect(container.querySelector('.vim-input-overlay')).not.toBeNull();
-  });
-
   it('does not render when not visible', () => {
     const { container } = render(<VimInput {...defaultProps} visible={false} />);
     expect(container.querySelector('.vim-input-overlay')).toBeNull();
   });
 
-  it('shows suggestions on input', () => {
+  it('suggests the legal moves that match the input', () => {
     const game = new Chess();
     render(<VimInput {...defaultProps} game={game} />);
     const input = screen.getByRole('textbox');
     fireEvent.input(input, { target: { value: 'e' } });
-    const suggestions = document.querySelectorAll('.vim-suggestion');
-    expect(suggestions.length).toBeGreaterThan(0);
+    const suggestions = [...document.querySelectorAll('.vim-suggestion')].map(el => el.textContent);
+    expect(suggestions).toEqual(['e3', 'e4']);
   });
 
   it('closes on Escape', () => {

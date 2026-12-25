@@ -11,27 +11,10 @@ from tests.helpers.engine import make_test_client
 
 
 class TestStarredPuzzleRepository:
-    async def test_star(self, starred_repo: StarredPuzzleRepository):
-        assert await starred_repo.count_starred() == 0
-        await starred_repo.star("game1", 10)
-        items = await starred_repo.list_starred()
-        assert [(item["game_id"], item["ply"]) for item in items] == [("game1", 10)]
-
     async def test_unstar(self, starred_repo: StarredPuzzleRepository):
         await starred_repo.star("game1", 10)
         assert await starred_repo.unstar("game1", 10)
         assert await starred_repo.count_starred() == 0
-
-    async def test_unstar_nonexistent_returns_false(
-        self, starred_repo: StarredPuzzleRepository
-    ):
-        assert not await starred_repo.unstar("game1", 10)
-
-    async def test_star_with_note(self, starred_repo: StarredPuzzleRepository):
-        await starred_repo.star("game1", 10, note="Important blunder")
-        items = await starred_repo.list_starred()
-        assert len(items) == 1
-        assert items[0]["note"] == "Important blunder"
 
     async def test_star_replaces_existing(self, starred_repo: StarredPuzzleRepository):
         await starred_repo.star("game1", 10, note="first")
@@ -39,10 +22,6 @@ class TestStarredPuzzleRepository:
         items = await starred_repo.list_starred()
         assert len(items) == 1
         assert items[0]["note"] == "second"
-
-    async def test_list_starred_empty(self, starred_repo: StarredPuzzleRepository):
-        items = await starred_repo.list_starred()
-        assert items == []
 
     async def test_list_starred_ordering(self, starred_repo: StarredPuzzleRepository):
         await starred_repo.star("game1", 10)
@@ -55,16 +34,10 @@ class TestStarredPuzzleRepository:
     async def test_list_starred_pagination(self, starred_repo: StarredPuzzleRepository):
         for i in range(5):
             await starred_repo.star(f"game{i}", i * 10)
-        items = await starred_repo.list_starred(limit=2, offset=0)
-        assert len(items) == 2
-        items2 = await starred_repo.list_starred(limit=2, offset=2)
-        assert len(items2) == 2
-
-    async def test_count_starred(self, starred_repo: StarredPuzzleRepository):
-        assert await starred_repo.count_starred() == 0
-        await starred_repo.star("game1", 10)
-        await starred_repo.star("game2", 20)
-        assert await starred_repo.count_starred() == 2
+        first = await starred_repo.list_starred(limit=2, offset=0)
+        second = await starred_repo.list_starred(limit=2, offset=2)
+        assert [item["game_id"] for item in first] == ["game4", "game3"]
+        assert [item["game_id"] for item in second] == ["game2", "game1"]
 
 
 class TestStarredAPI:

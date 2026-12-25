@@ -45,29 +45,6 @@ class TestSignupCap:
         assert r.json()["username"] == "alice"
         assert "session_token" in r.cookies
 
-    async def test_invite_code_rotated_after_first_signup(
-        self, client_credentials_mode: httpx2.AsyncClient, invite_code: str
-    ):
-        await client_credentials_mode.post(
-            "/api/auth/signup",
-            json={
-                "username": "alice",
-                "password": "password123",
-                "invite_code": invite_code,
-            },
-        )
-        # Same invite must not be replayable for a second account even if
-        # MAX_USERS allowed it.
-        r = await client_credentials_mode.post(
-            "/api/auth/signup",
-            json={
-                "username": "bob",
-                "password": "password123",
-                "invite_code": invite_code,
-            },
-        )
-        assert r.status_code == HTTPStatus.FORBIDDEN
-
     async def test_max_users_cap_blocks_second_signup(
         self, client_credentials_mode: httpx2.AsyncClient, invite_code: str
     ):

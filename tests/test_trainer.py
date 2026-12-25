@@ -121,14 +121,6 @@ class TestSrsExclusion:
 
         assert puzzle.game_id == "game1"
 
-    async def test_without_srs_repo_unchanged(self, trainer):
-        self._seed_single_blunder(trainer)
-        trainer.srs = None
-
-        puzzle = await trainer.pick_random_blunder()
-
-        assert puzzle.game_id == "game1"
-
 
 class TestPreMoveFields:
     async def test_pre_move_fields_present(self, trainer):

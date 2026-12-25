@@ -196,34 +196,6 @@ describe('ProfilePreferencesTab', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  test('switching to a different profile resets the form (via key remount)', () => {
-    // Form-reset is now handled by the parent passing `key={profile.id}`,
-    // which forces a fresh mount. Re-rendering without the key change does
-    // NOT reset (intentionally — protects unsaved edits when a sibling
-    // action causes the parent to refresh the same profile object).
-    const { rerender } = render(
-      <ProfilePreferencesTab
-        key={1}
-        profile={makeProfile({ id: 1, preferences: { auto_sync_enabled: true, sync_max_games: 200 } })}
-        onProfileChange={() => {}}
-        onProfileDeleted={() => {}}
-      />,
-    );
-    const input = screen.getByRole('spinbutton');
-    expect((input as HTMLInputElement).value).toBe('200');
-    rerender(
-      <ProfilePreferencesTab
-        key={99}
-        profile={makeProfile({ id: 99, preferences: { auto_sync_enabled: false, sync_max_games: null } })}
-        onProfileChange={() => {}}
-        onProfileDeleted={() => {}}
-      />,
-    );
-    const input2 = screen.getByRole('spinbutton');
-    expect((input2 as HTMLInputElement).value).toBe('');
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
-  });
-
   test('rerender without key change preserves typed-but-unsaved edits', async () => {
     const user = userEvent.setup();
     const { rerender } = render(

@@ -13,35 +13,9 @@ from blunder_tutor.utils.pgn_utils import (
 
 
 class TestLoadGameFromString:
-    def test_load_valid_game(self):
-        pgn_content = """[Event "Test Game"]
-[Site "Test"]
-[Date "2023.12.25"]
-[White "Player1"]
-[Black "Player2"]
-[Result "1-0"]
-
-1. e4 e5 2. Nf3 Nc6 1-0
-"""
-        game = load_game_from_string(pgn_content)
-        assert game.headers["Event"] == "Test Game"
-        assert game.headers["White"] == "Player1"
-
     def test_load_empty_string(self):
         with pytest.raises(ValueError, match="Invalid PGN content"):
             load_game_from_string("")
-
-    def test_load_game_moves(self):
-        pgn_content = """[Event "Test"]
-[White "Player1"]
-[Black "Player2"]
-[Result "*"]
-
-1. e4 e5 2. Nf3 *
-"""
-        game = load_game_from_string(pgn_content)
-        moves = list(game.mainline_moves())
-        assert len(moves) == 3
 
 
 class TestNormalizePgn:
@@ -57,18 +31,14 @@ class TestNormalizePgn:
         assert normalized.startswith("[Event")
         assert normalized.endswith("\n")
 
-    def test_ensures_trailing_newline(self):
-        pgn = '[Event "Test"]'
-        normalized = normalize_pgn(pgn)
-        assert normalized.endswith("\n")
-
 
 class TestComputeGameId:
     def test_returns_sha256_hex(self):
-        pgn = '[Event "Test"]\n'
-        game_id = compute_game_id(pgn)
-        assert len(game_id) == 64
-        assert all(c in "0123456789abcdef" for c in game_id)
+        # Stored games are keyed by this id: another hash would orphan their analysis.
+        assert (
+            compute_game_id('[Event "Test"]\n')
+            == "fec7b4058c3914ad904be900caae18f52064ee7ba575020102c845f8955c1e99"
+        )
 
     def test_same_content_same_id(self):
         pgn = '[Event "Test"]\n'

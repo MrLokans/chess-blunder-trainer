@@ -55,7 +55,8 @@ export function usePuzzle(): PuzzleAPI {
           dispatch({ type: 'SET_EMPTY_STATE', emptyState: active ? 'analyzing' : 'no_games' });
         } else if (msg.includes('no blunders found')) {
           const active = await hasActiveJobs();
-          dispatch({ type: 'SET_EMPTY_STATE', emptyState: active ? 'analyzing' : 'no_blunders' });
+          const filtered = Object.keys(filterParams ?? {}).length > 0;
+          dispatch({ type: 'SET_EMPTY_STATE', emptyState: active ? 'analyzing' : filtered ? 'no_matching' : 'no_blunders' });
         } else {
           dispatch({ type: 'SET_ERROR', error: err.message });
         }

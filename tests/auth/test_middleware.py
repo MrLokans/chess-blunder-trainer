@@ -191,25 +191,6 @@ class TestModeCredentials:
             r = await client.get("/api/auth/status")
         assert r.status_code == HTTPStatus.OK
 
-    async def test_exempt_path_with_valid_session_still_sets_ctx(
-        self, service: AuthService, wired_credentials_app: FastAPI
-    ):
-        user = await service.signup(username=Username("alice"), password="password123")
-        session = await service.create_session(
-            user_id=user.id, user_agent=None, ip=None
-        )
-        app = wired_credentials_app
-
-        @app.get("/login/echo")
-        async def login_echo(request: Request):
-            ctx = get_optional_user_context(request)
-            return {"user_id": ctx.user_id if ctx else None}
-
-        async with _client(app, cookies={"session_token": session.token}) as client:
-            r = await client.get("/login/echo")
-        assert r.status_code == HTTPStatus.OK
-        assert r.json()["user_id"] == user.id
-
     async def test_expired_session_returns_401_for_api(
         self, auth_db: AuthDb, test_config: AppConfig, tmp_path: Path
     ):

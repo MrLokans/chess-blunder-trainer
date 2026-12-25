@@ -32,15 +32,6 @@ describe('useReviewQueue', () => {
     expect(result.current.status?.active).toBe(5);
   });
 
-  test('startSession snapshots total from dueCount', async () => {
-    const { result } = renderHook(() => useReviewQueue(true));
-    await waitFor(() => { expect(result.current.dueCount).toBe(3); });
-
-    await act(() => { result.current.startSession(); });
-
-    expect(result.current.session).toEqual({ total: 3, done: 0 });
-  });
-
   test('recordResult increments done', async () => {
     const { result } = renderHook(() => useReviewQueue(true));
     await waitFor(() => { expect(result.current.dueCount).toBe(3); });
@@ -95,10 +86,13 @@ describe('useReviewQueue', () => {
     await waitFor(() => { expect(result.current.dueCount).toBe(0); });
   });
 
-  test('status fetch failure degrades to zero due', async () => {
-    statusMock.mockRejectedValue(new Error('offline'));
+  test('a failed refresh drops the old count to zero', async () => {
     const { result } = renderHook(() => useReviewQueue(true));
-    await waitFor(() => { expect(statusMock).toHaveBeenCalled(); });
+    await waitFor(() => { expect(result.current.dueCount).toBe(3); });
+
+    statusMock.mockRejectedValue(new Error('offline'));
+    await act(() => result.current.refresh());
+
     expect(result.current.dueCount).toBe(0);
     expect(result.current.status).toBeNull();
   });

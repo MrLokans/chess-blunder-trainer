@@ -196,10 +196,15 @@ class TestEnginePool:
 
         engines[0].returncode.set_result(0)
 
-        spawn_count_before = mock.call_count
+        async def work(engine):
+            return "ran"
+
+        future = pool.submit(work)
         await pool.shutdown()
 
-        assert mock.call_count == spawn_count_before
+        with pytest.raises(chess.engine.EngineTerminatedError):
+            future.result()
+        assert mock.call_count == 1
 
     async def test_worker_exits_on_cancellation(self, mock_popen_uci):
         pool = EnginePool("/fake/stockfish", 1)
@@ -370,19 +375,6 @@ class TestWorkCoordinator:
         await coord.submit(interactive)
         assert order.index("interactive") <= 2
         await batch
-        await coord.shutdown()
-
-    async def test_submit_returns_awaitable_future(self, mock_popen_uci):
-        coord = WorkCoordinator("/fake/stockfish", pool_size=1)
-        await coord.start()
-
-        async def work(engine):
-            return "hello"
-
-        future = coord.submit(work)
-        result = await future
-
-        assert result == "hello"
         await coord.shutdown()
 
     async def test_lifecycle(self, mock_popen_uci):

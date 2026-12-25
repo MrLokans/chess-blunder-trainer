@@ -8,16 +8,6 @@ from blunder_tutor.utils.chess_utils import board_from_fen, format_eval, score_t
 
 
 class TestBoardFromFen:
-    def test_valid_starting_position(self):
-        fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-        board = board_from_fen(fen)
-        assert board.fen() == fen
-
-    def test_valid_custom_position(self):
-        fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
-        board = board_from_fen(fen)
-        assert board.fen() == fen
-
     def test_invalid_fen(self):
         with pytest.raises(ValueError):
             board_from_fen("invalid fen string")

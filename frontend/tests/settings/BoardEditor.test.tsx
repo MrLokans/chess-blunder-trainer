@@ -21,12 +21,6 @@ const SETTINGS: BoardSettings = {
 };
 
 describe('BoardEditor', () => {
-  test('renders piece set options', () => {
-    render(<BoardEditor pieceSets={PIECE_SETS} colorPresets={COLOR_PRESETS} settings={SETTINGS} onChange={() => {}} />);
-    expect(screen.getByText('Gioco')).toBeDefined();
-    expect(screen.getByText('Merida')).toBeDefined();
-  });
-
   test('marks active piece set', () => {
     const { container } = render(
       <BoardEditor pieceSets={PIECE_SETS} colorPresets={COLOR_PRESETS} settings={SETTINGS} onChange={() => {}} />
@@ -55,14 +49,6 @@ describe('BoardEditor', () => {
       board_light: '#dee3e6',
       board_dark: '#8ca2ad',
     }));
-  });
-
-  test('renders 4x4 board preview', () => {
-    const { container } = render(
-      <BoardEditor pieceSets={PIECE_SETS} colorPresets={COLOR_PRESETS} settings={SETTINGS} onChange={() => {}} />
-    );
-    const squares = container.querySelectorAll('.square');
-    expect(squares.length).toBe(16);
   });
 
   test('reset clears the colours so the board follows the mode-aware default', async () => {

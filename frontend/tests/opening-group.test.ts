@@ -2,10 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { groupOpeningsByBase, openingNameSlug } from '../src/shared/opening-group';
 
 describe('openingNameSlug', () => {
-  it('converts opening name to URL slug', () => {
-    expect(openingNameSlug('Sicilian Defense')).toBe('Sicilian-Defense');
-  });
-
   it('handles colons and special characters', () => {
     expect(
       openingNameSlug('Sicilian Defense: Najdorf Variation, English Attack'),
@@ -67,20 +63,5 @@ describe('groupOpeningsByBase', () => {
     const sicilian = groups[0];
     // (2*400 + 3*200) / 5 = 1400 / 5 = 280
     expect(sicilian?.avgCpLoss).toBe(280);
-  });
-
-  it('handles openings without variations (no colon)', () => {
-    const items = [
-      makeItem('A00', 'Van Geet Opening', 1, 150, 2),
-    ];
-
-    const groups = groupOpeningsByBase(items);
-    expect(groups.length).toBe(1);
-    expect(groups[0]?.baseName).toBe('Van Geet Opening');
-    expect(groups[0]?.variations.length).toBe(1);
-  });
-
-  it('returns empty array for empty input', () => {
-    expect(groupOpeningsByBase([])).toEqual([]);
   });
 });

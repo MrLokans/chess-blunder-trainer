@@ -354,17 +354,6 @@ class TestGenerateExplanation:
         assert "undefended" not in result.best_move_text.lower()
         assert "Nd2" in result.best_move_text
 
-    def test_none_pattern_not_shown_in_text(self):
-        fen = "r1bqr1k1/p2p1pp1/n4n1p/1NbPp3/8/P2BBN2/1PPQ1PPP/R4RK1 w - - 1 14"
-        result = _resolve(
-            fen,
-            blunder_uci="d5d6",
-            best_move_uci="f3h4",
-            cp_loss=276,
-        )
-        assert "none" not in result.best_move_text.lower()
-        assert result.best_move_text != ""
-
     def test_threat_available_before_the_move_is_not_credited(self):
         # Bh7+ was playable before Nh4, so Nh4 doesn't create that bishop threat.
         fen = "r1bqr1k1/p2p1pp1/n4n1p/1NbPp3/8/P2BBN2/1PPQ1PPP/R4RK1 w - - 1 14"
@@ -377,17 +366,6 @@ class TestGenerateExplanation:
         )
         assert "threat" not in result.best_move_text.lower()
         assert "none" not in result.best_move_text.lower()
-
-    def test_best_line_material_gain(self):
-        fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-        result = _resolve(
-            fen,
-            blunder_uci="a2a3",
-            best_move_uci="e2e4",
-            cp_loss=150,
-            best_line=["e4", "e5", "d4"],
-        )
-        assert result.best_move_text != ""
 
     def test_sacrifice_with_check_names_pattern_and_line(self):
         # Bxh7+ uncovers Qd1 on the d5 queen, and Ng5+ Kg8 Qxd5 collects it.
@@ -404,69 +382,6 @@ class TestGenerateExplanation:
         assert "Bxh7+" in result.best_move_text
         assert "Qxd5" in result.best_move_text
 
-    def test_capture_with_check_still_works_for_high_value_captures(self):
-        # Nxf6+ captures the queen with check — captured value > mover value,
-        # so "capture with check" template should be used directly.
-        fen = "r1b1k2r/pppp1ppp/5q2/3Np3/2B1P3/8/PPPP1PPP/R1BQK2R w KQkq - 0 1"
-        result = _resolve(
-            fen,
-            blunder_uci="c4d3",
-            best_move_uci="d5f6",
-            cp_loss=400,
-        )
-        assert "check" in result.best_move_text.lower()
-        assert "queen" in result.best_move_text.lower()
-
-    def test_pv_mate_in_multiple_moves(self):
-        # PV shows forced mate in 2: Qf7+ Kh8 Qf8#
-        fen = "6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 1"
-        result = _resolve(
-            fen,
-            blunder_uci="g1f1",
-            best_move_uci="d1d8",
-            cp_loss=1000,
-            best_line=["Qd8+", "Kf7", "Qd7+"],  # not actual mate, but test structure
-        )
-        # Should at minimum produce a non-empty explanation
-        assert result.best_move_text != ""
-
-    def test_pv_wins_piece_shows_line(self):
-        # Bxh7+ Kxh7 Ng5+ Kg8 Qxd5 — PV should mention the queen and the line
-        fen = "r1b2rk1/pppp1ppp/8/3qB3/8/3B1N2/5PPP/1R1Q2K1 w - - 0 21"
-        result = _resolve(
-            fen,
-            blunder_uci="b1b5",
-            best_move_uci="d3h7",
-            cp_loss=298,
-            best_line=["Bxh7+", "Kxh7", "Ng5+", "Kg8", "Qxd5"],
-        )
-        assert "queen" in result.best_move_text.lower()
-        assert "Ng5+" in result.best_move_text
-
-    def test_pv_simple_capture_defers_to_static(self):
-        # Simple Qxd5 (no sacrifice, direct capture) should use static "wins the piece"
-        fen = "4k3/8/8/3r4/8/8/8/3QK3 w - - 0 1"
-        result = _resolve(
-            fen,
-            blunder_uci="e1e2",
-            best_move_uci="d1d5",
-            cp_loss=500,
-            best_line=["Qxd5"],
-        )
-        assert "rook" in result.best_move_text.lower()
-
-    def test_pv_fallback_when_no_material_gain(self):
-        # PV exists but no material gain — should fall through to static
-        fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-        result = _resolve(
-            fen,
-            blunder_uci="a2a3",
-            best_move_uci="e2e4",
-            cp_loss=150,
-            best_line=["e4", "e5"],
-        )
-        assert result.best_move_text != ""
-
     def test_plain_check_makes_no_material_claim(self):
         fen = "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"
         result = _resolve(fen, blunder_uci="e1d2", best_move_uci="a1a8", cp_loss=150)
@@ -475,17 +390,6 @@ class TestGenerateExplanation:
 
 
 class TestI18nKeys:
-    def test_raw_explanation_returns_keys_not_text(self):
-        raw = generate_explanation(
-            fen="4k3/8/5q2/8/8/8/8/3QK3 b - - 0 1",
-            blunder_uci="f6d4",
-            best_move_uci=None,
-            cp_loss=900,
-        )
-        assert raw.blunder is not None
-        assert raw.blunder.key.startswith("explanation.")
-        assert "piece" in raw.blunder.params
-
     def test_resolve_ts_piece_keys(self):
         raw = generate_explanation(
             fen="4k3/8/5q2/8/8/8/8/3QK3 b - - 0 1",

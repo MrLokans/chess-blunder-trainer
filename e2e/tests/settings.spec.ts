@@ -1,11 +1,6 @@
 import { test, expect } from '../fixtures/app.fixture';
 
 test.describe('Settings', () => {
-  test('settings page renders', async ({ settingsPage }) => {
-    await settingsPage.goto();
-    await settingsPage.expectLoaded();
-  });
-
   test('board display toggles on Settings apply to the trainer board', async ({ settingsPage, trainerPage, page }) => {
     await test.step('Turn coordinates off on Settings', async () => {
       await settingsPage.goto();

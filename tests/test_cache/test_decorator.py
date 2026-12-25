@@ -84,21 +84,6 @@ class TestFailClosed:
 
 
 class TestBackendFromCacheRuntime:
-    async def test_backend_resolved_from_the_app_cache_runtime(self):
-        backend = InMemoryCacheBackend()
-        call_count = 0
-
-        @cached(tag="stats", ttl=300, version=1, key_params=[])
-        async def my_endpoint(request: Request) -> dict:
-            nonlocal call_count
-            call_count += 1
-            return {"ok": True}
-
-        request = _make_request(backend=backend)
-        await my_endpoint(request=request)
-        await my_endpoint(request=request)
-        assert call_count == 1
-
     async def test_distinct_app_backends_are_independent(self):
         call_count = 0
 
@@ -154,19 +139,6 @@ class TestCachedDecorator:
 
     def _request(self, scope: str = "testuser") -> Request:
         return _make_request(scope, backend=self.backend)
-
-    async def test_cache_miss_calls_function(self):
-        call_count = 0
-
-        @cached(tag="stats", ttl=300, version=1, key_params=["filters"])
-        async def my_endpoint(request: Request, filters: str) -> dict:
-            nonlocal call_count
-            call_count += 1
-            return {"result": filters}
-
-        result = await my_endpoint(request=self._request(), filters="all")
-        assert result == {"result": "all"}
-        assert call_count == 1
 
     async def test_cache_hit_skips_function(self):
         call_count = 0
@@ -246,25 +218,6 @@ class TestCachedDecorator:
         await my_endpoint(request=request, repo=repo1, filters="all")
         await my_endpoint(request=request, repo=repo2, filters="all")
         assert call_count == 1
-
-    async def test_tag_stored_with_user_scope(self):
-        call_count = 0
-
-        @cached(tag="stats", ttl=300, version=1, key_params=[])
-        async def my_endpoint(request: Request) -> dict:
-            nonlocal call_count
-            call_count += 1
-            return {"ok": True}
-
-        request = self._request("alice")
-        await my_endpoint(request=request)
-        await my_endpoint(request=request)
-        assert call_count == 1
-
-        await self.backend.invalidate_tag("stats:alice")
-
-        await my_endpoint(request=request)
-        assert call_count == 2
 
     async def test_dataclass_key_param(self):
         @dataclass

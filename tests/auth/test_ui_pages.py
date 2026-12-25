@@ -5,10 +5,12 @@ from http import HTTPStatus
 import httpx2
 from fastapi import FastAPI
 
+from blunder_tutor.auth import SessionToken
 from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.web.resources import app_resources
 from tests.auth.conftest import DEFAULT_USERNAME
 from tests.auth.conftest import signup_via_http as _signup
+from tests.helpers.auth import auth_resources
 
 
 class TestLoginPage:
@@ -121,21 +123,23 @@ class TestAuthLayoutBodyClass:
 
 
 class TestLogoutUi:
-    async def test_post_logout_clears_session_and_redirects_to_login(
+    async def test_post_logout_deletes_session_and_redirects_to_login(
         self,
+        credentials_app: FastAPI,
         client_credentials_mode: httpx2.AsyncClient,
         invite_code: str,
     ):
         await _signup(client_credentials_mode, invite_code)
+        token = SessionToken(client_credentials_mode.cookies["session_token"])
+        sessions = auth_resources(credentials_app).storage.sessions
+        assert await sessions.get(token) is not None
 
         r = await client_credentials_mode.post("/logout", follow_redirects=False)
         assert r.status_code == HTTPStatus.SEE_OTHER
         assert r.headers["location"] == "/login"
 
-        # Subsequent /api/auth/me must 401 — the server row is gone even
-        # though the cookie jar may hold a stale value.
-        r = await client_credentials_mode.get("/api/auth/me")
-        assert r.status_code == HTTPStatus.UNAUTHORIZED
+        # Dropping the cookie alone would leave a copied token usable.
+        assert await sessions.get(token) is None
 
     async def test_post_logout_is_idempotent_without_session(
         self, client_credentials_mode: httpx2.AsyncClient

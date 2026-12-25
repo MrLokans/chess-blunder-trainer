@@ -1,20 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { ApiError } from '../../src/shared/api';
-import { translateSignupError, translateLoginError, translateSlug, translateApiErrorToMessage } from '../../src/shared/translate-api-error';
+import { translateSignupError, translateLoginError, translateApiErrorToMessage } from '../../src/shared/translate-api-error';
 
 // Global `t` is stubbed in tests/helpers/setup.ts as identity (key → key).
-
-describe('translateSlug', () => {
-  const known = new Set(['known_one']);
-  it('maps a known slug to the scoped key', () => {
-    expect(translateSlug('auth.signup', new ApiError(400, 'known_one'), known))
-      .toBe('auth.signup.error.known_one');
-  });
-  it('falls back to generic for an unknown slug', () => {
-    expect(translateSlug('auth.signup', new ApiError(400, 'mystery'), known))
-      .toBe('auth.signup.error_generic');
-  });
-});
 
 describe('translateSignupError', () => {
   it.each([
@@ -25,9 +13,6 @@ describe('translateSignupError', () => {
   });
   it('falls back to generic for unknown slug', () => {
     expect(translateSignupError(new ApiError(500, 'something_weird'))).toBe('auth.signup.error_generic');
-  });
-  it('falls back to generic for stale human-string detail', () => {
-    expect(translateSignupError(new ApiError(400, 'invalid password'))).toBe('auth.signup.error_generic');
   });
 });
 

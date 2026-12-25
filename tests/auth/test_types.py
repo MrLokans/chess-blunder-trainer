@@ -134,10 +134,9 @@ class TestPasswordHashing:
         assert verify_password(password, h) is True
 
     def test_verify_rejects_short_without_bcrypt_call(self):
-        # A well-formed hash exists but `raw` is too short — should return
-        # False by length prefilter, not raise CorruptCredentialError.
-        h = hash_password("password123")
-        assert verify_password("short", h) is False
+        # bcrypt would raise CorruptCredentialError on this hash, so False proves
+        # the length check answered first.
+        assert verify_password("short", PasswordHash("not-a-hash")) is False
 
     def test_verify_raises_on_malformed_stored_hash(self):
         with pytest.raises(CorruptCredentialError):

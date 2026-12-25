@@ -81,13 +81,6 @@ describe('DashboardApp', () => {
     });
   });
 
-  test('renders filter bar', async () => {
-    render(<DashboardApp />);
-    await waitFor(() => {
-      expect(screen.getByText(t('dashboard.filter.title'))).toBeDefined();
-    });
-  });
-
   test('follows the trend with where-from, practice and game-flow sections, without the library table', async () => {
     window.__features = { 'dashboard.heatmap': true };
     const { container } = render(<DashboardApp />);

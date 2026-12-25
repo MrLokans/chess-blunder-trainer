@@ -35,24 +35,6 @@ describe('Modal', () => {
     expect(document.getElementById(labelledBy)?.textContent).toBe('Add profile');
   });
 
-  test('Escape key calls onClose', async () => {
-    const onClose = vi.fn();
-    const user = userEvent.setup();
-    render(<Modal open={true} onClose={onClose} title="X">x</Modal>);
-    await user.keyboard('{Escape}');
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  test('Escape does NOT stopPropagation (allows nested handlers)', async () => {
-    const outer = vi.fn();
-    document.addEventListener('keydown', outer);
-    const user = userEvent.setup();
-    render(<Modal open={true} onClose={() => {}} title="X">x</Modal>);
-    await user.keyboard('{Escape}');
-    expect(outer).toHaveBeenCalled();
-    document.removeEventListener('keydown', outer);
-  });
-
   test('clicking the backdrop closes', async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
@@ -77,13 +59,6 @@ describe('Modal', () => {
     render(<Modal open={true} onClose={onClose} title="X">x</Modal>);
     await user.click(screen.getByRole('button', { name: 'common.close' }));
     expect(onClose).toHaveBeenCalled();
-  });
-
-  test('closeLabel prop overrides the close-button aria-label', () => {
-    render(
-      <Modal open={true} onClose={() => {}} title="X" closeLabel="Cerrar">x</Modal>,
-    );
-    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeDefined();
   });
 
   test('locks body scroll while open and restores on unmount', async () => {

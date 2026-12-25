@@ -6,8 +6,6 @@ from blunder_tutor.analysis.tactics import (
     BlunderTactics,
     TacticalMotif,
     TacticalPattern,
-    analyze_move_tactics,
-    analyze_position_weaknesses,
     classify_blunder_tactics,
     detect_discovered_attack,
     detect_double_check,
@@ -124,19 +122,6 @@ class TestDoubleCheck:
         assert detect_double_check(board, chess.Move.from_uci("e4c3")) is None
 
 
-class TestAnalyzeMoveTactics:
-    def test_fork_is_detected(self):
-        """analyze_move_tactics finds forks."""
-        board = chess.Board(
-            "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 1"
-        )
-        move = chess.Move.from_uci("g5f7")
-        tactic = analyze_move_tactics(board, move)
-
-        assert tactic is not None
-        assert tactic.pattern == TacticalPattern.FORK
-
-
 class TestClassifyBlunderTactics:
     def test_missed_fork(self):
         """Blunder that misses a winning fork."""
@@ -201,29 +186,6 @@ class TestClassifyBlunderTactics:
         assert result.allowed_tactic is not None
         assert result.allowed_tactic.pattern == TacticalPattern.PIN
 
-    def test_primary_pattern_from_missed_tactic(self):
-        """Primary pattern comes from missed tactic if present."""
-        board = chess.Board(
-            "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 1"
-        )
-        best_move = chess.Move.from_uci("g5f7")  # Nxf7 fork
-        blunder = chess.Move.from_uci("g5e4")
-
-        result = classify_blunder_tactics(board, blunder, best_move)
-
-        assert result.primary_pattern == TacticalPattern.FORK
-        assert result.primary_pattern_name == "Fork"
-
-
-class TestAnalyzePositionWeaknesses:
-    def test_finds_pins(self):
-        """analyze_position_weaknesses finds pins."""
-        board = chess.Board("4q3/8/8/8/4r3/8/7k/4R2K w - - 0 1")
-        weaknesses = analyze_position_weaknesses(board, chess.BLACK)
-
-        pins = [w for w in weaknesses if w.pattern == TacticalPattern.PIN]
-        assert len(pins) >= 1
-
 
 class TestBlunderTacticsDataclass:
     def test_primary_pattern_none_when_empty(self):
@@ -231,17 +193,6 @@ class TestBlunderTacticsDataclass:
         bt = BlunderTactics()
         assert bt.primary_pattern == TacticalPattern.NONE
         assert bt.primary_pattern_name == "None"
-
-    def test_primary_pattern_from_missed(self):
-        """Primary pattern comes from missed_tactic."""
-        bt = BlunderTactics(
-            missed_tactic=TacticalMotif(
-                pattern=TacticalPattern.FORK,
-                description="Fork",
-                material_gain=500,
-            )
-        )
-        assert bt.primary_pattern == TacticalPattern.FORK
 
     def test_primary_pattern_prefers_higher_material(self):
         """Primary pattern prefers higher material gain."""

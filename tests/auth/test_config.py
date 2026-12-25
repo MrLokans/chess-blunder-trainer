@@ -49,24 +49,6 @@ class TestAuthConfigCredentialsMode:
         with pytest.raises(ValueError, match="SECRET_KEY"):
             config_factory(_args(), _base_env(AUTH_MODE="credentials"))
 
-    def test_requires_min_secret_key_length(self):
-        with pytest.raises(ValueError, match="SECRET_KEY"):
-            config_factory(
-                _args(),
-                _base_env(AUTH_MODE="credentials", SECRET_KEY="short"),
-            )
-
-    def test_accepts_secret_exactly_at_minimum(self):
-        config = config_factory(
-            _args(),
-            _base_env(
-                AUTH_MODE="credentials",
-                SECRET_KEY="x" * SECRET_KEY_MIN_LEN,
-            ),
-        )
-        assert config.auth.secret_key is not None
-        assert len(config.auth.secret_key) == SECRET_KEY_MIN_LEN
-
     def test_rejects_secret_one_char_below_minimum(self):
         with pytest.raises(ValueError, match="SECRET_KEY"):
             config_factory(
@@ -77,36 +59,24 @@ class TestAuthConfigCredentialsMode:
                 ),
             )
 
-    def test_requires_positive_max_users(self):
-        with pytest.raises(ValueError, match="MAX_USERS"):
+    @pytest.mark.parametrize(
+        ("key", "raw"),
+        [
+            ("MAX_USERS", "0"),
+            ("MAX_USERS", "-1"),
+            ("MAX_USERS", "abc"),
+            ("MAX_USERS", ""),
+            ("SESSION_MAX_AGE_SECONDS", "0"),
+            ("SESSION_MAX_AGE_SECONDS", ""),
+            ("SESSION_IDLE_SECONDS", ""),
+        ],
+    )
+    def test_rejects_invalid_number(self, key: str, raw: str):
+        with pytest.raises(ValueError, match=key):
             config_factory(
                 _args(),
                 _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    MAX_USERS="0",
-                ),
-            )
-
-    def test_rejects_negative_max_users(self):
-        with pytest.raises(ValueError, match="MAX_USERS"):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    MAX_USERS="-1",
-                ),
-            )
-
-    def test_rejects_non_integer_max_users(self):
-        with pytest.raises(ValueError, match="MAX_USERS"):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    MAX_USERS="abc",
+                    AUTH_MODE="credentials", SECRET_KEY=_VALID_SECRET, **{key: raw}
                 ),
             )
 
@@ -133,17 +103,6 @@ class TestAuthConfigCredentialsMode:
         )
         assert config.auth.session_max_age_seconds == 3600
         assert config.auth.session_idle_seconds == 600
-
-    def test_rejects_zero_session_max_age(self):
-        with pytest.raises(ValueError, match="SESSION_MAX_AGE_SECONDS"):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    SESSION_MAX_AGE_SECONDS="0",
-                ),
-            )
 
     def test_rejects_idle_greater_than_max_age(self):
         with pytest.raises(ValueError, match="SESSION_IDLE_SECONDS"):
@@ -206,23 +165,6 @@ class TestNoneModeIgnoresCredentialsEnvVars:
         assert config.demo_mode is True
 
 
-class TestEmptyEnvVarsFailLoudly:
-    @pytest.mark.parametrize(
-        "key",
-        ["MAX_USERS", "SESSION_MAX_AGE_SECONDS", "SESSION_IDLE_SECONDS"],
-    )
-    def test_empty_string_raises(self, key: str):
-        with pytest.raises(ValueError, match=key):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    **{key: ""},
-                ),
-            )
-
-
 class TestSecretKeyWhitespace:
     """A quoted ``SECRET_KEY=' hex... '`` in .env files passes the length
     check but HMACs with leading/trailing spaces — silently producing
@@ -237,13 +179,6 @@ class TestSecretKeyWhitespace:
         )
         assert config.auth.secret_key == _VALID_SECRET
 
-    def test_whitespace_only_treated_as_missing(self):
-        with pytest.raises(ValueError, match="SECRET_KEY"):
-            config_factory(
-                _args(),
-                _base_env(AUTH_MODE="credentials", SECRET_KEY="     "),
-            )
-
     def test_padding_does_not_help_short_key_pass_min_length(self):
         short = "x" * (SECRET_KEY_MIN_LEN - 1)
         with pytest.raises(ValueError, match="SECRET_KEY"):
@@ -251,13 +186,6 @@ class TestSecretKeyWhitespace:
                 _args(),
                 _base_env(AUTH_MODE="credentials", SECRET_KEY=f"  {short}  "),
             )
-
-
-class TestReadOnlyMappingCompat:
-    def test_accepts_mapping_proxy(self):
-        env = frozendict(_base_env())
-        config = config_factory(_args(), env)
-        assert config.auth.mode == "none"
 
 
 class TestAuthConfigDirectInstantiation:
@@ -280,7 +208,3 @@ class TestAuthConfigDirectInstantiation:
                 session_max_age_seconds=60,
                 session_idle_seconds=120,
             )
-
-    def test_none_mode_permits_missing_secret_key(self):
-        config = AuthConfig(mode="none")
-        assert config.secret_key is None

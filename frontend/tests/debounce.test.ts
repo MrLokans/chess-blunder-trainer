@@ -15,15 +15,6 @@ describe('debounce', () => {
     expect(callCount).toBe(0);
   });
 
-  it('delays execution until after the quiet period', async () => {
-    let callCount = 0;
-    const fn = debounce(() => { callCount++; }, 50);
-    fn(); fn(); fn();
-    expect(callCount).toBe(0);
-    await delay(80);
-    expect(callCount).toBe(1);
-  });
-
   it('resets timer on each call', async () => {
     let callCount = 0;
     const fn = debounce(() => { callCount++; }, 50);

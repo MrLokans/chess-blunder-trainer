@@ -89,27 +89,14 @@ def test_post_features_persists(app, db_path):
     assert features["page.management"] is True
 
 
-def test_post_features_toggle_back(app, db_path):
-    app.post(
-        "/api/settings/features",
-        json={"features": {"dashboard.heatmap": False}},
-    )
-    app.post(
-        "/api/settings/features",
-        json={"features": {"dashboard.heatmap": True}},
-    )
-    features = asyncio.run(read_feature_flags(db_path))
-    assert features["dashboard.heatmap"] is True
+def test_setup_complete_stops_the_redirect_to_setup(app):
+    before = app.get("/dashboard", follow_redirects=False)
+    assert before.status_code == HTTPStatus.SEE_OTHER
+    assert before.headers["location"] == "/setup"
 
-
-class TestSetupComplete:
-    def test_marks_setup_completed(self, app):
+    for _ in range(2):
         response = app.post("/api/setup/complete", json={})
         assert response.status_code == HTTPStatus.OK
         assert response.json() == {"success": True}
 
-    def test_idempotent_on_repeated_calls(self, app):
-        first = app.post("/api/setup/complete", json={})
-        second = app.post("/api/setup/complete", json={})
-        assert first.status_code == HTTPStatus.OK
-        assert second.status_code == HTTPStatus.OK
+    assert app.get("/dashboard", follow_redirects=False).status_code == HTTPStatus.OK

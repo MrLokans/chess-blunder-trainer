@@ -26,6 +26,7 @@ from blunder_tutor.constants import (
     CLASSIFICATION_NORMAL,
     MATE_SCORE_ANALYSIS,
     MATE_THRESHOLD,
+    PHASE_OPENING,
 )
 from blunder_tutor.repositories.analysis import AnalyzedMove
 from tests.helpers.factories import make_analyzed_move
@@ -79,34 +80,19 @@ def mock_context(sample_game):
 
 
 class TestECOClassifyStep:
-    async def test_step_id(self):
-        step = ECOClassifyStep()
-        assert step.step_id == "eco"
-
-    async def test_no_dependencies(self):
-        step = ECOClassifyStep()
-        assert step.depends_on == frozenset()
-
     async def test_execute_classifies_opening(self, mock_context):
         step = ECOClassifyStep()
         result = await step.execute(mock_context)
 
         assert result.success is True
         assert result.step_id == "eco"
-        # Ruy Lopez position should be classified
-        assert isinstance(result.output, EcoOutput)
-        mock_context.analysis_repo.update_game_eco.assert_called_once()
+        assert result.output == EcoOutput(eco_code="C84", eco_name="Ruy Lopez: Closed")
+        mock_context.analysis_repo.update_game_eco.assert_called_once_with(
+            "test_game_id", "C84", "Ruy Lopez: Closed"
+        )
 
 
 class TestPhaseClassifyStep:
-    async def test_step_id(self):
-        step = PhaseClassifyStep()
-        assert step.step_id == "phase"
-
-    async def test_no_dependencies(self):
-        step = PhaseClassifyStep()
-        assert step.depends_on == frozenset()
-
     async def test_execute_classifies_phases(self, mock_context):
         step = PhaseClassifyStep()
         result = await step.execute(mock_context)
@@ -115,8 +101,7 @@ class TestPhaseClassifyStep:
         assert result.step_id == "phase"
         phases = result.output_as(PhaseOutput)
         assert phases is not None
-        assert phases.phase_by_ply
-        assert set(phases.phase_by_ply.values()) <= {0, 1, 2}
+        assert phases.phase_by_ply == dict.fromkeys(range(1, 11), PHASE_OPENING)
 
 
 class TestMoveQualityStep:
@@ -154,22 +139,9 @@ class TestMoveQualityStep:
         moves = quality_moves(result)
         assert len(moves) == 1
         assert moves[0].ply == 1
+        assert moves[0].player == 0
         assert moves[0].cp_loss == 5
         assert moves[0].classification == CLASSIFICATION_NORMAL
-
-    async def test_execute_classifies_mate_created(self, mock_context):
-        move_eval = make_move_eval(
-            eval_before=200,
-            eval_after=-MATE_THRESHOLD - 100,
-            score_before=_make_score_mock(is_mate=False),
-        )
-        mock_context.add_step_result(stockfish_result(move_eval))
-
-        result = await MoveQualityStep().execute(mock_context)
-
-        assert result.success is True
-        # eval_before=200 ≥ -700 → BLUNDER per _classify_mate_created.
-        assert quality_moves(result)[0].classification == CLASSIFICATION_BLUNDER
 
     async def test_execute_classifies_mate_delayed(self, mock_context):
         move_eval = make_move_eval(

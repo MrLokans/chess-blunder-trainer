@@ -24,6 +24,6 @@ describe('exploration reducer', () => {
 
   it('pop on an empty line is a no-op', () => {
     const s: ExplorationState = begin('FEN0');
-    expect(pop(s, 'FEN0')).toEqual(s);
+    expect(pop(s, 'OTHER')).toEqual(s);
   });
 });

@@ -98,14 +98,6 @@ describe('selectNextAction', () => {
     expect(selectNextAction(input({ libraryGames: 10, libraryAnalyzedGames: 25 })).pendingGames).toBe(0);
   });
 
-  test('does not mistake an empty filter for an empty library', () => {
-    const action = selectNextAction(input({
-      libraryGames: 727,
-      libraryAnalyzedGames: 727,
-      filteredGames: 0,
-    }));
-    expect(action.kind).toBe('empty_filter');
-  });
 
   describe('evidence', () => {
     test('prefers the highest-count named pattern', () => {

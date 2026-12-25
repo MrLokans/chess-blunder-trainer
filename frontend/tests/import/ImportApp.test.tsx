@@ -27,12 +27,6 @@ describe('ImportApp', () => {
     vi.clearAllMocks();
   });
 
-  test('renders textarea and submit button', () => {
-    render(<ImportApp demoMode={false} />);
-    expect(screen.getByPlaceholderText(t('import.placeholder'))).toBeDefined();
-    expect(screen.getByText(t('import.submit'))).toBeDefined();
-  });
-
   test('hides submit button in demo mode', () => {
     render(<ImportApp demoMode={true} />);
     expect(screen.queryByText(t('import.submit'))).toBeNull();

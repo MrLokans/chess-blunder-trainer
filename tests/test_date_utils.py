@@ -59,17 +59,11 @@ class TestParsePgnDatetimeIso:
         assert parse_pgn_datetime_iso(None, "14:30:45") is None
         assert parse_pgn_datetime_iso("2023.12.25", None) is None
 
-    def test_invalid_datetime(self):
-        assert parse_pgn_datetime_iso("invalid", "14:30:45") is None
-
 
 class TestParsePgnDatetimeMs:
     def test_none_returns_none(self):
         assert parse_pgn_datetime_ms(None, "14:30:45") is None
         assert parse_pgn_datetime_ms("2023.12.25", None) is None
-
-    def test_invalid_datetime(self):
-        assert parse_pgn_datetime_ms("invalid", "14:30:45") is None
 
     def test_known_timestamp(self):
         # 2024-01-01 00:00:00 UTC = 1704067200000 ms

@@ -1,11 +1,14 @@
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/preact';
 import { useDashboardFilters } from '../../src/dashboard/useDashboardFilters';
 
 describe('useDashboardFilters', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2025-06-15T12:00:00Z') });
   });
+
+  afterEach(() => { vi.useRealTimers(); });
 
   test('returns default filter state', () => {
     const { result } = renderHook(() => useDashboardFilters());
@@ -16,12 +19,18 @@ describe('useDashboardFilters', () => {
     expect(result.current.gamePhases).toEqual(['opening', 'middlegame', 'endgame']);
   });
 
-  test('setDatePreset updates date range', async () => {
+  test.each([
+    ['7d', '2025-06-08'],
+    ['30d', '2025-05-16'],
+    ['90d', '2025-03-17'],
+    ['1y', '2024-06-15'],
+  ] as const)('the %s preset runs from %s to today', async (preset, from) => {
     const { result } = renderHook(() => useDashboardFilters());
-    await act(() => { result.current.setDatePreset('7d'); });
-    expect(result.current.datePreset).toBe('7d');
-    expect(result.current.dateFrom).not.toBeNull();
-    expect(result.current.dateTo).not.toBeNull();
+    await act(() => { result.current.setDatePreset(preset); });
+    expect(result.current.datePreset).toBe(preset);
+    expect(result.current.dateFrom).toBe(from);
+    expect(result.current.dateTo).toBe('2025-06-15');
+    expect(result.current.getParams()).toMatchObject({ start_date: from, end_date: '2025-06-15' });
   });
 
   test('setCustomDateRange clears preset', async () => {
@@ -61,14 +70,6 @@ describe('useDashboardFilters', () => {
 
     expect(result.current.gameTypes).toEqual(['bullet', 'blitz', 'rapid', 'classical']);
     expect(result.current.gamePhases).toEqual(['opening', 'middlegame', 'endgame']);
-  });
-
-  test('getParams includes date range from preset', async () => {
-    const { result } = renderHook(() => useDashboardFilters());
-    await act(() => { result.current.setDatePreset('30d'); });
-    const params = result.current.getParams();
-    expect(params.start_date).toBeDefined();
-    expect(params.end_date).toBeDefined();
   });
 
   test('restores state from localStorage', () => {

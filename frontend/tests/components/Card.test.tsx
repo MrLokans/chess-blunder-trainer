@@ -11,11 +11,6 @@ describe('Card', () => {
     expect(card?.textContent).toBe('hello');
   });
 
-  test('renders as the requested element', () => {
-    const { container } = render(<Card as="article">x</Card>);
-    expect(container.firstElementChild?.tagName).toBe('ARTICLE');
-  });
-
   test('non-interactive card has no role and no tabindex', () => {
     const { container } = render(<Card>x</Card>);
     const card = container.firstElementChild;
@@ -62,20 +57,6 @@ describe('Card', () => {
       const card = container.firstElementChild;
       expect(card?.className).toContain('card-surface');
       expect(card?.className).not.toContain('card-surface--border-top');
-    });
-
-    test('border="full" is equivalent to the default', () => {
-      const { container } = render(<Card border="full">x</Card>);
-      const card = container.firstElementChild;
-      expect(card?.className).toContain('card-surface');
-      expect(card?.className).not.toContain('card-surface--border-top');
-    });
-
-    test('border="top" applies the top-border-only modifier (vertical-only padding)', () => {
-      const { container } = render(<Card border="top">x</Card>);
-      const card = container.firstElementChild;
-      expect(card?.className).toContain('card-surface');
-      expect(card?.className).toContain('card-surface--border-top');
     });
 
     test('border="top" composes with interactive and selected modifiers', () => {

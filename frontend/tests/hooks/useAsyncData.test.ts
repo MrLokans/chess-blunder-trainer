@@ -25,15 +25,6 @@ describe('useAsyncData', () => {
     expect(result.current.data).toBeNull();
   });
 
-  test('falls back to a generic message for a non-error rejection', async () => {
-    const fetcher = vi.fn().mockRejectedValue('weird');
-    const { result } = renderHook(() => useAsyncData(fetcher, []));
-
-    await waitFor(() => { expect(result.current.loading).toBe(false); });
-
-    expect(result.current.error).toBe('common.error_unknown');
-  });
-
   test('aborts the in-flight request on unmount', async () => {
     const signals: AbortSignal[] = [];
     const fetcher = vi.fn((signal: AbortSignal) => {

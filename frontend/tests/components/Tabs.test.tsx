@@ -44,15 +44,6 @@ describe('Tabs', () => {
     expect(historyTab.querySelector('.tabs__badge')?.textContent).toBe('3');
   });
 
-  test('ArrowRight moves to next tab', async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(<Tabs tabs={TABS} value="overview" onChange={onChange} />);
-    screen.getByRole('tab', { name: /Overview/ }).focus();
-    await user.keyboard('{ArrowRight}');
-    expect(onChange).toHaveBeenCalledWith('preferences');
-  });
-
   test('arrow keys carry focus along, so repeated presses keep moving', async () => {
     function Controlled() {
       const [value, setValue] = useState<TabKey>('overview');

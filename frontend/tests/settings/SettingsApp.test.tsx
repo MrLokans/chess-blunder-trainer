@@ -67,13 +67,6 @@ describe('SettingsApp', () => {
     window.__features = { 'auto.sync': true, 'auto.analyze': true };
   });
 
-  test('renders the settings page title after loading', async () => {
-    render(<SettingsApp init={INIT} />);
-    await waitFor(() => {
-      expect(screen.getByText(t('settings.title'))).toBeDefined();
-    });
-  });
-
   test('renders feature toggles', async () => {
     render(<SettingsApp init={INIT} />);
     await waitFor(() => {

@@ -11,7 +11,7 @@ describe('ReviewBanner', () => {
   test('shows the due count via i18n', () => {
     render(<ReviewBanner dueCount={7} onStart={() => {}} />);
     const banner = screen.getByTestId('srs-review-banner');
-    expect(banner.textContent).toContain('trainer.srs.banner');
+    expect(banner.textContent).toContain(t('trainer.srs.banner', { count: 7 }));
   });
 
   test('fires onStart when the button is clicked', () => {

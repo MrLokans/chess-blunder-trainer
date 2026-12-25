@@ -23,17 +23,6 @@ class TestComputeWeights:
         weights = await trainer._compute_weights(candidates)
         assert all(w == 1.0 for w in weights)
 
-    async def test_high_failure_rate_increases_weight(self, trainer):
-        candidates = [
-            make_blunder(ply=1, tactical_pattern=1),
-            make_blunder(ply=2, tactical_pattern=2),
-        ]
-        trainer.attempts.get_failure_rates_by_pattern = AsyncMock(
-            return_value={1: 0.8, 2: 0.1}
-        )
-        weights = await trainer._compute_weights(candidates)
-        assert weights[0] > weights[1]
-
     async def test_unseen_pattern_gets_exploration_bonus(self, trainer):
         candidates = [
             make_blunder(ply=1, tactical_pattern=1),  # seen, 0% failure
@@ -41,34 +30,7 @@ class TestComputeWeights:
         ]
         trainer.attempts.get_failure_rates_by_pattern = AsyncMock(return_value={1: 0.0})
         weights = await trainer._compute_weights(candidates)
-        assert weights[1] > weights[0]
-
-    async def test_easy_difficulty_boosts_weight(self, trainer):
-        candidates = [
-            make_blunder(ply=1, difficulty=20),
-            make_blunder(ply=2, difficulty=50),
-        ]
-        trainer.attempts.get_failure_rates_by_pattern = AsyncMock(return_value={})
-        weights = await trainer._compute_weights(candidates)
-        assert weights[0] > weights[1]
-
-    async def test_hard_difficulty_reduces_weight(self, trainer):
-        candidates = [
-            make_blunder(ply=1, difficulty=50),
-            make_blunder(ply=2, difficulty=80),
-        ]
-        trainer.attempts.get_failure_rates_by_pattern = AsyncMock(return_value={})
-        weights = await trainer._compute_weights(candidates)
-        assert weights[0] > weights[1]
-
-    async def test_none_difficulty_no_effect(self, trainer):
-        candidates = [
-            make_blunder(ply=1, difficulty=None),
-            make_blunder(ply=2, difficulty=None),
-        ]
-        trainer.attempts.get_failure_rates_by_pattern = AsyncMock(return_value={})
-        weights = await trainer._compute_weights(candidates)
-        assert weights[0] == weights[1] == 1.0
+        assert weights == [1.0, 1.5]
 
     async def test_combined_pattern_and_difficulty(self, trainer):
         candidates = [

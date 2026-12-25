@@ -30,6 +30,15 @@ OPENING_CASES = [
     (["e4", "e6"], "C00", "French"),
     (["e4", "c6"], "B10", "Caro-Kann"),
     (["c4"], "A10", "English"),
+    (["e4"], "B00", "King's Pawn"),
+    (["d4"], "A40", "Queen's Pawn"),
+    # One move past a shorter book line above: the longest match wins.
+    (["e4", "c5", "Nf3"], "B27", "Sicilian"),
+    (
+        ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6", "Bg5"],
+        "B94",
+        "Najdorf",
+    ),
 ]
 
 
@@ -42,36 +51,9 @@ class TestECODatabase:
         assert eco.code == expected_code
         assert expected_name in eco.name
 
-    def test_longest_match_wins(self):
-        board = _make_board_from_moves(
-            ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6", "Bg5"]
-        )
-        eco = classify_opening(board)
-        assert eco is not None
-        assert eco.code == "B94"
-
     def test_empty_board_returns_none(self):
         board = chess.Board()
         assert classify_opening(board) is None
-
-    @pytest.mark.parametrize(
-        "moves,expected_code",
-        [
-            (["e4"], "B00"),
-            (["d4"], "A40"),
-        ],
-    )
-    def test_single_move(self, moves, expected_code):
-        board = _make_board_from_moves(moves)
-        eco = classify_opening(board)
-        assert eco is not None
-        assert eco.code == expected_code
-
-    def test_deeper_position_wins_over_shallow(self):
-        board = _make_board_from_moves(["e4", "c5", "Nf3"])
-        eco = classify_opening(board)
-        assert eco is not None
-        assert eco.code == "B27"
 
 
 TRANSPOSITION_CASES = [

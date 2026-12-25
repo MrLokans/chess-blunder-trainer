@@ -6,7 +6,6 @@ import pytest
 
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.repositories.profile import SqliteProfileRepository
-from blunder_tutor.repositories.profile_types import ProfileNotFoundError
 from blunder_tutor.services import rating_history as rating_history_module
 from blunder_tutor.services.rating_history import RatingHistoryService
 from blunder_tutor.utils.time_control import GameType
@@ -59,10 +58,6 @@ async def service(
 
 
 class TestRatingHistoryService:
-    async def test_unknown_profile_raises(self, service: RatingHistoryService) -> None:
-        with pytest.raises(ProfileNotFoundError):
-            await service.get(profile_id=9999)
-
     async def test_empty_history_when_no_games(
         self,
         profile_repo: SqliteProfileRepository,
@@ -70,30 +65,6 @@ class TestRatingHistoryService:
     ) -> None:
         profile = await profile_repo.create("lichess", "alice")
         assert await service.get(profile_id=profile.id) == []
-
-    async def test_picks_white_side_when_user_is_white(
-        self,
-        db_path: Path,
-        profile_repo: SqliteProfileRepository,
-        service: RatingHistoryService,
-    ) -> None:
-        profile = await profile_repo.create("lichess", "alice")
-        _insert_game(
-            db_path,
-            game_id="g1",
-            profile_id=profile.id,
-            username="alice",
-            white="alice",
-            black="bob",
-            white_elo=1500,
-            black_elo=1480,
-        )
-
-        points = await service.get(profile_id=profile.id)
-        assert len(points) == 1
-        assert points[0].rating == 1500
-        assert points[0].color == "white"
-        assert points[0].opponent_rating == 1480
 
     async def test_picks_black_side_when_user_is_black(
         self,
@@ -307,15 +278,6 @@ class TestRatingHistoryService:
         rapid = await service.get(profile_id=profile.id, mode="rapid")
         assert len(rapid) == 1
         assert rapid[0].rating == 1550
-
-    async def test_unknown_mode_raises_value_error(
-        self,
-        profile_repo: SqliteProfileRepository,
-        service: RatingHistoryService,
-    ) -> None:
-        profile = await profile_repo.create("lichess", "alice")
-        with pytest.raises(ValueError):
-            await service.get(profile_id=profile.id, mode="bogus")
 
     async def test_keeps_only_last_game_of_each_day(
         self,

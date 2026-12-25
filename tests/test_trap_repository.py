@@ -36,21 +36,6 @@ async def trap_repo(db_path):
 
 
 class TestTrapRepository:
-    async def test_save_and_get_stats(self, trap_repo):
-        await trap_repo.save_trap_match(
-            game_id="game1",
-            trap_id="scholars_mate",
-            match_type="sprung",
-            victim_side="black",
-            user_was_victim=True,
-            mistake_ply=6,
-        )
-
-        stats = await trap_repo.get_trap_stats()
-        assert len(stats) == 1
-        assert stats[0]["trap_id"] == "scholars_mate"
-        assert stats[0]["sprung"] == 1
-
     async def test_get_trap_summary(self, trap_repo):
         await trap_repo.save_trap_match(
             game_id="game1",

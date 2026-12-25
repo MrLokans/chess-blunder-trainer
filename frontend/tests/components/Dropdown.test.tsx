@@ -66,26 +66,20 @@ describe('Dropdown', () => {
     expect(blitzOption?.getAttribute('aria-selected')).toBe('true');
   });
 
-  test('navigates options with ArrowDown and selects with Enter', async () => {
+  test.each([
+    ['ArrowDown', 'bullet', 'blitz'],
+    ['ArrowUp', 'bullet', 'rapid'],
+    ['End', 'blitz', 'rapid'],
+    ['Home', 'rapid', 'bullet'],
+  ])('%s moves from %s to %s', async (key, value, selected) => {
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<Dropdown options={OPTIONS} value="bullet" onChange={onChange} />);
+    render(<Dropdown options={OPTIONS} value={value} onChange={onChange} />);
 
     await user.click(screen.getByRole('button'));
-    await user.keyboard('{ArrowDown}');
+    await user.keyboard(`{${key}}`);
     await user.keyboard('{Enter}');
-    expect(onChange).toHaveBeenCalledWith('blitz');
-  });
-
-  test('navigates options with ArrowUp (wraps around)', async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(<Dropdown options={OPTIONS} value="bullet" onChange={onChange} />);
-
-    await user.click(screen.getByRole('button'));
-    await user.keyboard('{ArrowUp}');
-    await user.keyboard('{Enter}');
-    expect(onChange).toHaveBeenCalledWith('rapid');
+    expect(onChange).toHaveBeenCalledWith(selected);
   });
 
   test('opens with ArrowDown when closed', async () => {
@@ -96,16 +90,5 @@ describe('Dropdown', () => {
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('button').getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('listbox')).toBeDefined();
-  });
-
-  test('Home jumps to first option, End to last', async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(<Dropdown options={OPTIONS} value="blitz" onChange={onChange} />);
-
-    await user.click(screen.getByRole('button'));
-    await user.keyboard('{End}');
-    await user.keyboard('{Enter}');
-    expect(onChange).toHaveBeenCalledWith('rapid');
   });
 });

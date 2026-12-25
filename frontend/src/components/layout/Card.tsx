@@ -1,11 +1,8 @@
 import type { ComponentChildren } from 'preact';
-import { h } from 'preact';
 
-export type CardElement = 'div' | 'section' | 'article';
 export type CardBorder = 'top' | 'full';
 
 export interface CardProps {
-  as?: CardElement;
   border?: CardBorder;
   interactive?: boolean;
   selected?: boolean;
@@ -14,7 +11,6 @@ export interface CardProps {
 }
 
 export function Card({
-  as = 'div',
   border = 'full',
   interactive = false,
   selected = false,
@@ -41,5 +37,5 @@ export function Card({
     };
   }
 
-  return h(as, props, children);
+  return <div {...props}>{children}</div>;
 }

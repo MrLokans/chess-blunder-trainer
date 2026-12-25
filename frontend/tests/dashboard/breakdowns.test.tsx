@@ -82,21 +82,6 @@ describe('GameTypeBreakdown', () => {
 });
 
 describe('CollapsePointBreakdown', () => {
-  test('shows no_data when avg_collapse_move is null', () => {
-    render(
-      <CollapsePointBreakdown
-        data={{
-          avg_collapse_move: null,
-          median_collapse_move: null,
-          total_games_with_blunders: 0,
-          total_games_without_blunders: 0,
-          distribution: [],
-        }}
-      />
-    );
-    expect(screen.getByText('dashboard.collapse.no_data')).toBeDefined();
-  });
-
   test('renders distribution bars', () => {
     const { container } = render(
       <CollapsePointBreakdown
@@ -114,7 +99,6 @@ describe('CollapsePointBreakdown', () => {
       />
     );
     expect(container.querySelectorAll('.ranked-bars tbody tr')).toHaveLength(3);
-    expect(container.querySelector('.collapse-big-number')).toBeDefined();
   });
 
   test('uses the median as the typical headline and labels the average', () => {
@@ -181,24 +165,8 @@ describe('EcoBreakdown', () => {
         }}
       />
     );
-    expect(container.querySelector('.eco-table')).toBeDefined();
+    expect(screen.getByText('Polish Opening')).toBeDefined();
     expect(container.querySelector('.eco-group-header')).toBeNull();
-  });
-
-  test('renders grouped openings with header', () => {
-    const { container } = render(
-      <EcoBreakdown
-        data={{
-          total_blunders: 10,
-          by_opening: [
-            { eco_code: 'B20', eco_name: 'Sicilian Defense: Open', count: 6, percentage: 60, avg_cp_loss: 120, game_count: 4 },
-            { eco_code: 'B21', eco_name: 'Sicilian Defense: Closed', count: 4, percentage: 40, avg_cp_loss: 180, game_count: 3 },
-          ],
-        }}
-      />
-    );
-    expect(container.querySelector('.eco-group-header')).not.toBeNull();
-    expect(container.querySelector('.eco-child-indent')).toBeNull();
   });
 
   test('toggles expand/collapse on group header click', () => {

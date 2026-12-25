@@ -4,21 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { Button } from '../../src/components/primitives/Button';
 
 describe('Button', () => {
-  test('renders children', () => {
-    render(<Button>Save</Button>);
-    expect(screen.getByRole('button').textContent).toBe('Save');
-  });
-
   test('default variant and size are primary/md', () => {
     render(<Button>X</Button>);
     const cls = screen.getByRole('button').className;
     expect(cls).toContain('btn-primary');
     expect(cls).toContain('btn-md');
-  });
-
-  test('applies variant class', () => {
-    render(<Button variant="danger">X</Button>);
-    expect(screen.getByRole('button').className).toContain('btn-danger');
   });
 
   test('applies size class', () => {
@@ -48,14 +38,6 @@ describe('Button', () => {
     expect(btn.hasAttribute('disabled')).toBe(true);
     expect(btn.getAttribute('aria-busy')).toBe('true');
     expect(btn.querySelector('.btn__spinner')).not.toBeNull();
-  });
-
-  test('loading also blocks onClick', async () => {
-    const onClick = vi.fn();
-    const user = userEvent.setup();
-    render(<Button loading onClick={onClick}>X</Button>);
-    await user.click(screen.getByRole('button'));
-    expect(onClick).not.toHaveBeenCalled();
   });
 
   test('type defaults to button (not submit)', () => {

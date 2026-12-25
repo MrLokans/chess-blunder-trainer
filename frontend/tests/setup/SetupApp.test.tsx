@@ -69,11 +69,6 @@ describe('SetupApp', () => {
     });
   });
 
-  test('shows username required info alert', () => {
-    render(<SetupApp />);
-    expect(screen.getByText(t('setup.username_required'))).toBeDefined();
-  });
-
   test('shows error when submitting with no usernames', async () => {
     render(<SetupApp />);
     const submitBtn = screen.getByRole('button', { name: t('setup.submit') });
@@ -114,68 +109,19 @@ describe('SetupApp', () => {
     vi.useRealTimers();
   });
 
-  test('shows valid status when username validates successfully', async () => {
+  test.each([
+    ['username_valid', {}],
+    ['username_invalid', { exists: false }],
+    ['already_tracked', { already_tracked: true, profile_id: 99 }],
+    ['rate_limited', { exists: false, rate_limited: true }],
+  ])('shows the %s status after validation', async (status, response) => {
+    vi.mocked(client.profiles.validate).mockResolvedValueOnce({ ...VALIDATE_OK, ...response });
     vi.useFakeTimers();
     render(<SetupApp />);
-    const lichessInput = screen.getByLabelText(t('setup.lichess_label'));
-    fireEvent.input(lichessInput, { target: { value: 'validuser' } });
+    fireEvent.input(screen.getByLabelText(t('setup.lichess_label')), { target: { value: 'someone' } });
     vi.advanceTimersByTime(600);
     await waitFor(() => {
-      expect(screen.getByText(t('setup.username_valid'))).toBeDefined();
-    });
-    vi.useRealTimers();
-  });
-
-  test('shows invalid status when username fails validation', async () => {
-    vi.mocked(client.profiles.validate).mockResolvedValueOnce({
-      exists: false,
-      already_tracked: false,
-      profile_id: null,
-      rate_limited: false,
-    });
-    vi.useFakeTimers();
-    render(<SetupApp />);
-    const lichessInput = screen.getByLabelText(t('setup.lichess_label'));
-    fireEvent.input(lichessInput, { target: { value: 'baduser' } });
-    vi.advanceTimersByTime(600);
-    await waitFor(() => {
-      expect(screen.getByText(t('setup.username_invalid'))).toBeDefined();
-    });
-    vi.useRealTimers();
-  });
-
-  test('shows already-tracked status when profile already exists', async () => {
-    vi.mocked(client.profiles.validate).mockResolvedValueOnce({
-      exists: true,
-      already_tracked: true,
-      profile_id: 99,
-      rate_limited: false,
-    });
-    vi.useFakeTimers();
-    render(<SetupApp />);
-    const lichessInput = screen.getByLabelText(t('setup.lichess_label'));
-    fireEvent.input(lichessInput, { target: { value: 'reused' } });
-    vi.advanceTimersByTime(600);
-    await waitFor(() => {
-      expect(screen.getByText(t('setup.already_tracked', { username: 'reused' }))).toBeDefined();
-    });
-    vi.useRealTimers();
-  });
-
-  test('shows rate-limited soft warning instead of hard error', async () => {
-    vi.mocked(client.profiles.validate).mockResolvedValueOnce({
-      exists: false,
-      already_tracked: false,
-      profile_id: null,
-      rate_limited: true,
-    });
-    vi.useFakeTimers();
-    render(<SetupApp />);
-    const lichessInput = screen.getByLabelText(t('setup.lichess_label'));
-    fireEvent.input(lichessInput, { target: { value: 'flaky' } });
-    vi.advanceTimersByTime(600);
-    await waitFor(() => {
-      expect(screen.getByText(t('setup.rate_limited', { username: 'flaky' }))).toBeDefined();
+      expect(screen.getByText(text => text.startsWith(`setup.${status}`))).toBeDefined();
     });
     vi.useRealTimers();
   });
@@ -336,9 +282,8 @@ describe('SetupApp', () => {
     const lichessInput = screen.getByLabelText(t('setup.lichess_label'));
     fireEvent.input(lichessInput, { target: { value: 'myuser' } });
     fireEvent.click(screen.getByRole('button', { name: t('setup.submit') }));
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: t('setup.submit') })).toBeNull();
-    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(screen.getByText(t('setup.importing'))).toBeDefined();
     vi.useRealTimers();
   });
 });

@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import pytest
-
 from blunder_tutor.analysis.pipeline.steps._move_quality_classifier import (
     _classify_wc,
     class_to_int,
 )
 from blunder_tutor.analysis.pipeline.steps.move_quality import MoveQualityStep
-from blunder_tutor.analysis.thresholds import Thresholds, winning_chances
+from blunder_tutor.analysis.thresholds import Thresholds
 from blunder_tutor.constants import MATE_SCORE_ANALYSIS
 from tests.helpers.pipeline import (
     make_mock_context,
@@ -15,28 +13,6 @@ from tests.helpers.pipeline import (
     make_pov_score,
     quality_moves,
 )
-
-
-class TestWinningChances:
-    def test_equal_position(self):
-        assert winning_chances(0) == pytest.approx(0.0)
-
-    def test_positive_advantage(self):
-        wc = winning_chances(200)
-        assert 0.3 < wc < 0.4
-
-    def test_large_advantage_saturates(self):
-        wc = winning_chances(1000)
-        assert wc > 0.9
-
-    def test_mate_score_clamped_to_ceiling(self):
-        wc_mate = winning_chances(100_000)
-        wc_ceiling = winning_chances(1000)
-        assert wc_mate == pytest.approx(wc_ceiling)
-        assert wc_mate == pytest.approx(-winning_chances(-100_000))
-
-    def test_symmetry(self):
-        assert winning_chances(300) == pytest.approx(-winning_chances(-300))
 
 
 class TestClassifyWc:

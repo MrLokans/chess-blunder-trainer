@@ -24,12 +24,6 @@ describe('ThemeEditor', () => {
     expect(colorInputs.length).toBe(16);
   });
 
-  test('renders preset cards', () => {
-    render(<ThemeEditor theme={MOCK_THEME} presets={PRESETS} onChange={() => {}} />);
-    expect(screen.getByText('Default')).toBeDefined();
-    expect(screen.getByText('Ocean')).toBeDefined();
-  });
-
   test('applies preset on click', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
@@ -49,7 +43,7 @@ describe('ThemeEditor', () => {
     await user.clear(primaryHex);
     await user.type(primaryHex, '#FF0000');
 
-    expect(onChange).toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith({ ...MOCK_THEME, primary: '#FF0000' });
   });
 
   test('resets to default preset on reset button click', async () => {

@@ -29,11 +29,8 @@ from blunder_tutor.web.middleware import (
     SetupCheckMiddleware,
     UserDbPathMiddleware,
 )
-from blunder_tutor.web.per_user_cache import PerUserCache
 from blunder_tutor.web.request_helpers import (
     _cache_key,
-    get_user_db_path,
-    set_user_db_path,
 )
 from blunder_tutor.web.resources import app_resources, set_app_resources
 from tests.helpers.auth import build_test_auth_service
@@ -65,18 +62,6 @@ class TestCacheKey:
     def test_returns_local_sentinel_when_no_context(self):
         request = make_request()
         assert _cache_key(request) == "_local"
-
-
-class TestDbPathFor:
-    def test_returns_user_db_path_when_set(self, tmp_path: Path):
-        db = tmp_path / "user.sqlite3"
-        request = make_request()
-        set_user_db_path(request, db)
-        assert get_user_db_path(request) == db
-
-    def test_returns_none_when_user_db_path_unset(self):
-        request = make_request()
-        assert get_user_db_path(request) is None
 
 
 @pytest.fixture
@@ -176,13 +161,3 @@ class TestSetupCacheIsolation:
         cache = app_resources(app).setup_completed_cache
         assert cache.get(user_a.id) is True
         assert cache.get(user_b.id) is False
-
-
-class TestLocaleCacheIsolation:
-    def test_per_user_cache_keeps_users_separate(self):
-        cache: PerUserCache[str] = PerUserCache()
-        cache.set("user_a", "ru")
-        cache.set("user_b", "es")
-        assert cache.get("user_a") == "ru"
-        assert cache.get("user_b") == "es"
-        assert cache.get("user_c") is None

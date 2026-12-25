@@ -61,19 +61,24 @@ def test_filter_endpoint_returns_200_with_expected_keys(app, url, expected_keys)
 @pytest.fixture
 async def seeded_db(stats_repo):
     await insert_test_game(stats_repo, "g1", "testuser", "testuser", "opp1")
-    await insert_test_move(stats_repo, "g1", 5, 0, classification=3, move_number=3)
+    await insert_test_move(
+        stats_repo, "g1", 5, 0, classification=3, move_number=3, game_phase=0
+    )
     await insert_test_game(
         stats_repo, "g2", "testuser", "testuser", "opp2", time_control="60+0"
     )
-    await insert_test_move(stats_repo, "g2", 9, 0, classification=3, move_number=5)
+    await insert_test_move(
+        stats_repo, "g2", 9, 0, classification=3, move_number=5, game_phase=2
+    )
     return stats_repo
 
 
-async def test_blunders_by_phase_with_data(app, seeded_db):
-    response = app.get("/api/stats/blunders/by-phase")
-    assert response.status_code == HTTPStatus.OK
-    data = response.json()
-    assert data["total_blunders"] >= 1
+async def test_phase_filter_narrows_results(app, seeded_db):
+    url = "/api/stats/blunders/by-phase"
+    assert app.get(url).json()["total_blunders"] == 2
+    filtered = app.get(f"{url}?game_phases=endgame").json()
+    assert filtered["total_blunders"] == 1
+    assert [item["phase"] for item in filtered["by_phase"]] == ["endgame"]
 
 
 async def test_game_type_filter_narrows_results(app, seeded_db):

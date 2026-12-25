@@ -372,7 +372,7 @@ function TrainerCore(): preact.JSX.Element {
         <div class="empty-state" id="emptyState">
           <h2>{state.error || t(`trainer.empty.${state.emptyState ?? 'default'}_title`)}</h2>
           <p>{t(`trainer.empty.${state.emptyState ?? 'default'}_message`)}</p>
-          {srsEnabled && state.emptyState === 'no_blunders'
+          {srsEnabled && (state.emptyState === 'no_blunders' || state.emptyState === 'no_matching')
             && srsQueueStatus && srsQueueStatus.active > 0 && srsQueueStatus.next_due_at && (
             <p class="empty-state-srs-hint">
               {t('trainer.srs.empty_hint', {
@@ -381,7 +381,7 @@ function TrainerCore(): preact.JSX.Element {
               })}
             </p>
           )}
-          {state.emptyState === 'no_blunders_filtered' ? (
+          {state.emptyState === 'no_matching' ? (
             <button onClick={filtersApi.clearAllFilters}>
               {t('trainer.empty.no_matching_action')}
             </button>

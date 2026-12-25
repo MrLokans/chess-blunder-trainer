@@ -87,39 +87,3 @@ class TestUserDataIsolation:
 
         assert alice_locale == "ru"
         assert bob_locale == "pl"
-
-    async def test_user_b_signup_succeeds_without_invite_code(
-        self, credentials_app_multi: FastAPI
-    ) -> None:
-        """Only the very first user needs the bootstrap invite code; a
-        later signup (count >= 1) rejects any invite_code argument as
-        noise but otherwise proceeds. Guards against a regression that
-        would demand an invite on every signup and effectively lock
-        multi-user instances out."""
-        invite_code = await auth_resources(credentials_app_multi).storage.setup.get(
-            "invite_code"
-        )
-        assert invite_code
-
-        transport = ASGITransport(app=credentials_app_multi)
-        async with httpx2.AsyncClient(
-            transport=transport, base_url="http://testserver"
-        ) as client:
-            r = await client.post(
-                "/api/auth/signup",
-                json={
-                    "username": "alice",
-                    "password": "password123",
-                    "invite_code": invite_code,
-                },
-            )
-            assert r.status_code == HTTPStatus.OK, r.text
-
-            await client.post("/api/auth/logout")
-            client.cookies.clear()
-
-            r = await client.post(
-                "/api/auth/signup",
-                json={"username": "bob", "password": "password123"},
-            )
-            assert r.status_code == HTTPStatus.OK, r.text

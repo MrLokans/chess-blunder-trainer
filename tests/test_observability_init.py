@@ -48,39 +48,29 @@ def _reset_observability_state(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class TestInitObservabilityWhenDisabled:
-    def test_disabled_config_does_not_call_sentry_init(self) -> None:
-        config = ObservabilityConfig()  # default disabled
+    def test_disabled_config_starts_nothing(self) -> None:
         with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
-            init_observability(config)
-            assert not sentry_init_mock.called
-
-    def test_disabled_config_leaves_facade_inactive(self) -> None:
-        config = ObservabilityConfig()
-        with patch.object(sentry_init.sentry_sdk, "init"):
-            init_observability(config)
-            assert sentry_init.active is False
+            init_observability(ObservabilityConfig())
+            sentry_init_mock.assert_not_called()
+        assert sentry_init.active is False
 
 
 class TestInitObservabilityWhenEnabled:
-    def test_calls_sentry_init_with_dsn(self) -> None:
-        config = _enabled_config(sentry_environment="staging")
+    def test_passes_the_config_to_sentry(self) -> None:
+        config = _enabled_config(
+            sentry_environment="staging",
+            sentry_release="abc1234",
+            traces_sample_rate=0.25,
+            send_default_pii=True,
+        )
         with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
             init_observability(config)
             kwargs = sentry_init_mock.call_args.kwargs
-            assert kwargs["dsn"] == _TEST_DSN
-            assert kwargs["environment"] == "staging"
-
-    def test_passes_release_when_set(self) -> None:
-        config = _enabled_config(sentry_release="abc1234")
-        with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
-            init_observability(config)
-            assert sentry_init_mock.call_args.kwargs["release"] == "abc1234"
-
-    def test_passes_traces_sample_rate(self) -> None:
-        config = _enabled_config(traces_sample_rate=0.25)
-        with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
-            init_observability(config)
-            assert sentry_init_mock.call_args.kwargs["traces_sample_rate"] == 0.25
+        assert kwargs["dsn"] == _TEST_DSN
+        assert kwargs["environment"] == "staging"
+        assert kwargs["release"] == "abc1234"
+        assert kwargs["traces_sample_rate"] == 0.25
+        assert kwargs["send_default_pii"] is True
 
     def test_constructs_event_scrubber_with_project_denylist(self) -> None:
         config = _enabled_config()
@@ -105,18 +95,6 @@ class TestInitObservabilityWhenEnabled:
             assert Httpx2Integration in integration_types
             assert AsyncioIntegration in integration_types
             assert LoggingIntegration in integration_types
-
-    def test_passes_send_default_pii(self) -> None:
-        config = _enabled_config(send_default_pii=True)
-        with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
-            init_observability(config)
-            assert sentry_init_mock.call_args.kwargs["send_default_pii"] is True
-
-    def test_flips_active_flag_after_init(self) -> None:
-        config = _enabled_config()
-        with patch.object(sentry_init.sentry_sdk, "init"):
-            init_observability(config)
-            assert sentry_init.active is True
 
 
 class TestIdempotency:
@@ -179,10 +157,6 @@ class TestTracesSampler:
     def test_zero_rate_returns_zero_for_real_paths(self) -> None:
         sampler = _build_traces_sampler(0.0, trace_health=False)
         assert sampler({"asgi_scope": {"path": "/api/puzzle"}}) == 0.0
-
-    def test_zero_rate_drops_noise_too(self) -> None:
-        sampler = _build_traces_sampler(0.0, trace_health=False)
-        assert sampler({"asgi_scope": {"path": "/health"}}) == 0.0
 
     def test_parent_sampled_true_overrides_configured_rate(self) -> None:
         sampler = _build_traces_sampler(0.1, trace_health=False)

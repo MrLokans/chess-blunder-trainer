@@ -1,29 +1,42 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/preact';
 import { ActivityHeatmap } from '../../src/dashboard/ActivityHeatmap';
-
-const MOCK_HEATMAP_DATA = {
-  daily_counts: {
-    '2025-03-15': { total: 12, correct: 8, incorrect: 4 },
-    '2025-04-01': { total: 3, correct: 2, incorrect: 1 },
-  },
-  total_days: 2,
-  total_attempts: 15,
-};
+import { client } from '../../src/shared/api';
 
 vi.mock('../../src/shared/api', () => ({
-  client: {
-    stats: {
-      activityHeatmap: vi.fn(),
-    },
-  },
+  client: { stats: { activityHeatmap: vi.fn() } },
 }));
 
+const heatmapMock = vi.mocked(client.stats.activityHeatmap);
+
+function dailyCounts(totals: Record<string, number>) {
+  return Object.fromEntries(
+    Object.entries(totals).map(([day, total]) => [day, { total, correct: total - 1, incorrect: 1 }]),
+  );
+}
+
+async function renderHeatmap(): Promise<(day: string) => Element | null> {
+  const { container } = render(<ActivityHeatmap />);
+  await waitFor(() => { expect(container.querySelector('.heatmap-grid')).not.toBeNull(); });
+  return day => container.querySelector(`[data-date="${day}"]`);
+}
+
 describe('ActivityHeatmap', () => {
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    const { client } = await import('../../src/shared/api');
-    vi.mocked(client.stats.activityHeatmap).mockResolvedValue(MOCK_HEATMAP_DATA);
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2025-06-15T12:00:00Z') });
+    heatmapMock.mockResolvedValue({
+      daily_counts: dailyCounts({
+        '2025-03-01': 1, '2025-03-02': 4, '2025-03-03': 5, '2025-03-04': 9,
+        '2025-03-05': 10, '2025-03-06': 19, '2025-03-07': 20,
+      }),
+      total_days: 7,
+      total_attempts: 68,
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
   test('shows loading placeholder initially', () => {
@@ -31,37 +44,49 @@ describe('ActivityHeatmap', () => {
     expect(screen.getByText(t('dashboard.chart.loading_activity'))).toBeDefined();
   });
 
-  test('renders heatmap grid after data loads', async () => {
-    const { container } = render(<ActivityHeatmap />);
-    await waitFor(() => {
-      expect(container.querySelector('.heatmap-wrapper')).not.toBeNull();
-    });
-    expect(container.querySelector('.heatmap-grid')).not.toBeNull();
-    expect(container.querySelector('.heatmap-legend')).not.toBeNull();
+  test.each([
+    ['2025-02-28', 0], ['2025-03-01', 1], ['2025-03-02', 1], ['2025-03-03', 2], ['2025-03-04', 2],
+    ['2025-03-05', 3], ['2025-03-06', 3], ['2025-03-07', 4],
+  ])('colours %s with level %i', async (day, level) => {
+    const cell = await renderHeatmap();
+    expect(cell(day)?.classList.contains(`level-${String(level)}`)).toBe(true);
   });
 
-  test('renders day-of-week labels', async () => {
-    const { container } = render(<ActivityHeatmap />);
-    await waitFor(() => {
-      expect(container.querySelector('.heatmap-days-labels')).not.toBeNull();
-    });
-    const labels = container.querySelectorAll('.heatmap-days-labels span');
-    expect(labels.length).toBe(3);
+  test.each(['Pacific/Kiritimati', 'Europe/Warsaw', 'UTC', 'America/Los_Angeles'])(
+    'puts every day on its own weekday row in %s',
+    async (timeZone) => {
+      vi.stubEnv('TZ', timeZone);
+      const cell = await renderHeatmap();
+      const saturday = cell('2025-03-01');
+      expect(Array.from(saturday?.parentElement?.children ?? []).indexOf(saturday as Element)).toBe(6);
+      expect(saturday?.getAttribute('data-total')).toBe('1');
+      // The year grid runs from the Sunday before 1 January to the Saturday after 31 December.
+      expect(document.querySelector('.heatmap-grid .heatmap-cell')?.getAttribute('data-date')).toBe('2024-12-29');
+      expect(cell('2026-01-03')).not.toBeNull();
+      expect(cell('2026-01-04')).toBeNull();
+    },
+  );
+
+  test('marks only days after today as future', async () => {
+    const cell = await renderHeatmap();
+    expect(cell('2025-06-15')?.classList.contains('future')).toBe(false);
+    expect(cell('2025-06-16')?.classList.contains('future')).toBe(true);
   });
 
-  test('renders summary with attempt counts', async () => {
-    const { container } = render(<ActivityHeatmap />);
-    await waitFor(() => {
-      expect(container.querySelector('.heatmap-summary')).not.toBeNull();
-    });
-    expect(container.querySelector('.heatmap-total')).not.toBeNull();
-    expect(container.querySelector('.heatmap-days')).not.toBeNull();
+  test('renders three day-of-week labels', async () => {
+    await renderHeatmap();
+    const labels = [...document.querySelectorAll('.heatmap-days-labels span')].map(el => el.textContent);
+    expect(labels).toEqual(['common.day.mon', 'common.day.wed', 'common.day.fri']);
+  });
+
+  test('summarises attempts and active days', async () => {
+    await renderHeatmap();
+    expect(screen.getByText(t('heatmap.total', { count: 68 }))).toBeDefined();
+    expect(screen.getByText(t('heatmap.days', { count: 7 }))).toBeDefined();
   });
 
   test('handles API error gracefully', async () => {
-    const { client } = await import('../../src/shared/api');
-    vi.mocked(client.stats.activityHeatmap).mockRejectedValue(new Error('Network error'));
-
+    heatmapMock.mockRejectedValue(new Error('Network error'));
     render(<ActivityHeatmap />);
     await waitFor(() => {
       expect(screen.getByText(t('heatmap.error'))).toBeDefined();

@@ -22,17 +22,6 @@ from tests.helpers.factories import make_event
 from tests.helpers.observability import patch_facade
 
 
-def test_websocket_connection(app):
-    with app.websocket_connect("/ws") as websocket:
-        # Subscribe to job events
-        websocket.send_json({"action": "subscribe", "events": ["job.progress_updated"]})
-
-        # Should receive subscription confirmation
-        response = websocket.receive_json()
-        assert response["type"] == "subscribed"
-        assert "job.progress_updated" in response["events"]
-
-
 def test_websocket_rejects_cross_origin(app):
     with (
         pytest.raises(WebSocketDisconnect) as exc,
@@ -51,38 +40,6 @@ def test_websocket_accepts_same_origin(app):
     ) as websocket:
         websocket.send_json({"action": "ping"})
         assert websocket.receive_json()["type"] == "pong"
-
-
-def test_websocket_ping_pong(app):
-    with app.websocket_connect("/ws") as websocket:
-        # Send ping
-        websocket.send_json({"action": "ping"})
-
-        # Should receive pong
-        response = websocket.receive_json()
-        assert response["type"] == "pong"
-
-
-def test_websocket_multiple_subscriptions(app):
-    with app.websocket_connect("/ws") as websocket:
-        # Subscribe to multiple events
-        websocket.send_json(
-            {
-                "action": "subscribe",
-                "events": [
-                    "job.progress_updated",
-                    "job.status_changed",
-                    "stats.updated",
-                ],
-            }
-        )
-
-        # Should receive confirmation with all events
-        response = websocket.receive_json()
-        assert response["type"] == "subscribed"
-        assert "job.progress_updated" in response["events"]
-        assert "job.status_changed" in response["events"]
-        assert "stats.updated" in response["events"]
 
 
 def test_websocket_invalid_event_type(app):

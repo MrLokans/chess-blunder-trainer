@@ -37,11 +37,6 @@ def _make_app() -> FastAPI:
             "is_authenticated": ctx.is_authenticated if ctx else None,
         }
 
-    @app.get("/api/echo")
-    async def api_echo(request: Request):
-        ctx = get_optional_user_context(request)
-        return {"user_id": ctx.user_id if ctx else None}
-
     return app
 
 
@@ -77,16 +72,6 @@ class TestBypassAuthMiddleware:
         # consumers in lockstep.
         assert LOCAL_USER_ID == "_local"
         assert LOCAL_USERNAME == "_local"
-
-    async def test_api_path_is_not_blocked(self):
-        # AuthMiddleware in credentials mode would 401 here. Bypass mode
-        # treats /api the same as everything else: there is one user, no
-        # session resolution, no exemption logic.
-        app = _make_app()
-        async with _client(app) as client:
-            r = await client.get("/api/echo")
-        assert r.status_code == HTTPStatus.OK
-        assert r.json()["user_id"] == LOCAL_USER_ID
 
     async def test_session_cookie_is_ignored(self):
         # Stale cookies must never alter the synthetic context — otherwise

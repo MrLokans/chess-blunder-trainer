@@ -30,12 +30,6 @@ class TestDependencyContextIsolation:
         with pytest.raises(RuntimeError, match="not initialized"):
             get_context()
 
-    async def test_set_and_get(self):
-        ctx = _make_context("a")
-        set_context(ctx)
-        assert get_context() is ctx
-        clear_context()
-
     async def test_concurrent_tasks_see_own_context(self):
         barrier = asyncio.Barrier(2)
         results: dict[str, str] = {}

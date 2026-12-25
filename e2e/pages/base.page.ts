@@ -20,9 +20,5 @@ export abstract class BasePage {
     await this.page.waitForLoadState('networkidle');
   }
 
-  async expectNavVisible(): Promise<void> {
-    await expect(this.nav).toBeVisible();
-  }
-
   abstract expectLoaded(): Promise<void>;
 }

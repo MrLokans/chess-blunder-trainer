@@ -82,13 +82,6 @@ describe('ManagementApp', () => {
   });
 
   describe('Engine status', () => {
-    test('renders engine available status after loading', async () => {
-      render(<ManagementApp demoMode={false} />);
-      await waitFor(() => {
-        expect(screen.getByText(t('management.engine.available'))).toBeDefined();
-      });
-    });
-
     test('renders engine name and path', async () => {
       render(<ManagementApp demoMode={false} />);
       await waitFor(() => {
@@ -117,36 +110,6 @@ describe('ManagementApp', () => {
   });
 
   describe('Update games section', () => {
-    test('shows empty state when there are no tracked profiles', async () => {
-      render(<ManagementApp demoMode={false} />);
-      await waitFor(() => {
-        expect(screen.getByText(t('management.update.empty_title'))).toBeDefined();
-      });
-    });
-
-    test('renders the Update games button when profiles are loaded', async () => {
-      vi.mocked(client.profiles.list).mockResolvedValueOnce({
-        profiles: [
-          {
-            id: 1,
-            platform: 'lichess',
-            username: 'magnus',
-            is_primary: true,
-            created_at: '2026-04-01T00:00:00Z',
-            last_validated_at: null,
-            preferences: { auto_sync_enabled: true, sync_max_games: null },
-            stats: [],
-            last_game_sync_at: null,
-            last_stats_sync_at: null,
-          },
-        ],
-      });
-      render(<ManagementApp demoMode={false} />);
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: t('management.update.button') })).toBeDefined();
-      });
-    });
-
     test('disables Update games button in demo mode', async () => {
       vi.mocked(client.profiles.list).mockResolvedValueOnce({
         profiles: [
@@ -335,13 +298,6 @@ describe('ManagementApp', () => {
       }
     });
 
-    test('renders delete all button when not in demo mode', async () => {
-      render(<ManagementApp demoMode={false} />);
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: t('management.danger.button') })).toBeDefined();
-      });
-    });
-
     test('hides danger section in demo mode', async () => {
       render(<ManagementApp demoMode={true} />);
       await waitFor(() => {
@@ -358,25 +314,20 @@ describe('ManagementApp', () => {
       expect(window.confirm).toHaveBeenCalledTimes(2);
       expect(window.confirm).toHaveBeenCalledWith(t('management.danger.confirm1'));
       expect(window.confirm).toHaveBeenCalledWith(t('management.danger.confirm2'));
+      expect(client.data.deleteAll).toHaveBeenCalledTimes(1);
     });
 
-    test('does not proceed when user cancels first confirmation', async () => {
-      vi.stubGlobal('confirm', vi.fn().mockReturnValue(false));
+    test.each([
+      ['first', [false], 1],
+      ['second', [true, false], 2],
+    ])('deletes nothing when the %s confirmation is cancelled', async (_which, answers, asked) => {
+      const confirm = vi.fn();
+      for (const answer of answers) confirm.mockReturnValueOnce(answer);
+      vi.stubGlobal('confirm', confirm);
       render(<ManagementApp demoMode={false} />);
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: t('management.danger.button') })).toBeDefined();
-      });
-      fireEvent.click(screen.getByRole('button', { name: t('management.danger.button') }));
-      expect(window.confirm).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('Profile list for Update games panel', () => {
-    test('loads the profile list on mount', async () => {
-      render(<ManagementApp demoMode={false} />);
-      await waitFor(() => {
-        expect(client.profiles.list).toHaveBeenCalled();
-      });
+      fireEvent.click(await screen.findByRole('button', { name: t('management.danger.button') }));
+      expect(confirm).toHaveBeenCalledTimes(asked);
+      expect(client.data.deleteAll).not.toHaveBeenCalled();
     });
   });
 });

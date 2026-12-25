@@ -1,15 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { client, ApiError, isNetworkError } from '../src/shared/api';
 
-describe('ApiError', () => {
-  it('carries status and message', () => {
-    const err = new ApiError(404, 'Not found');
-    expect(err.status).toBe(404);
-    expect(err.message).toBe('Not found');
-    expect(err).toBeInstanceOf(Error);
-  });
-});
-
 describe('isNetworkError', () => {
   it('true for a TypeError (fetch network failure)', () => {
     expect(isNetworkError(new TypeError('Failed to fetch'))).toBe(true);

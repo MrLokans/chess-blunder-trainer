@@ -32,9 +32,4 @@ describe('Alert', () => {
     render(<Alert type="error" message="x" />);
     expect(screen.getByRole('alert').getAttribute('aria-live')).toBeNull();
   });
-
-  test('live prop softens the live region to polite', () => {
-    render(<Alert type="error" message="x" live="polite" />);
-    expect(screen.getByRole('alert').getAttribute('aria-live')).toBe('polite');
-  });
 });
