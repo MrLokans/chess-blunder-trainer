@@ -8,6 +8,7 @@ transport is never started — these are parameter-inspection tests only.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any
 from unittest.mock import patch
@@ -18,11 +19,14 @@ from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.httpx2 import Httpx2Integration
 from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
-from sentry_sdk.scrubber import EventScrubber
 
 from blunder_tutor.observability import sentry_init
 from blunder_tutor.observability.config import ObservabilityConfig
-from blunder_tutor.observability.scrubbing import PROJECT_DENYLIST
+from blunder_tutor.observability.scrubbing import (
+    PROJECT_DENYLIST,
+    build_data_collection,
+    scrub,
+)
 from blunder_tutor.observability.sentry_init import (
     _build_traces_sampler,
     init_observability,
@@ -70,17 +74,21 @@ class TestInitObservabilityWhenEnabled:
         assert kwargs["environment"] == "staging"
         assert kwargs["release"] == "abc1234"
         assert kwargs["traces_sample_rate"] == 0.25
-        assert kwargs["send_default_pii"] is True
+        assert kwargs["data_collection"]["user_info"] is True
 
-    def test_constructs_event_scrubber_with_project_denylist(self) -> None:
-        config = _enabled_config()
+    def test_events_and_spans_go_through_the_scrubber(self) -> None:
         with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
-            init_observability(config)
-            scrubber = sentry_init_mock.call_args.kwargs["event_scrubber"]
-            assert isinstance(scrubber, EventScrubber)
-            assert scrubber.recursive is True
-            for project_key in PROJECT_DENYLIST:
-                assert project_key in scrubber.denylist
+            init_observability(_enabled_config())
+            kwargs = sentry_init_mock.call_args.kwargs
+        assert kwargs["before_send"] is scrub
+        assert kwargs["before_send_span"] is scrub
+
+    def test_error_logs_become_events_and_info_logs_are_not_shipped(self) -> None:
+        with patch.object(sentry_init, "LoggingIntegration") as integration_mock:
+            sentry_init._build_integrations()
+            integration_mock.assert_called_once_with(
+                level=None, event_level=logging.ERROR
+            )
 
     def test_includes_all_default_integrations(self) -> None:
         config = _enabled_config()
@@ -95,6 +103,40 @@ class TestInitObservabilityWhenEnabled:
             assert Httpx2Integration in integration_types
             assert AsyncioIntegration in integration_types
             assert LoggingIntegration in integration_types
+
+
+class TestPrivacy:
+    @pytest.mark.parametrize(
+        "key", [*PROJECT_DENYLIST, "Password", "X-Api-Key", "authorization"]
+    )
+    def test_scrubs_denylisted_keys_at_any_depth(self, key: str) -> None:
+        event = {"extra": {"items": [{key: "hunter2", "depth": 14}]}}
+        assert scrub(event, {}) == {
+            "extra": {"items": [{key: "[Filtered]", "depth": 14}]}
+        }
+
+    def test_scrubs_raw_asgi_scope_in_stack_variables(self) -> None:
+        scope = {
+            "path": "/api/x",
+            "query_string": "b'token=hunter2'",
+            "headers": [["b'cookie'", "b'session_token=hunter2'"]],
+        }
+        assert scrub({"vars": {"scope": scope}}, {}) == {
+            "vars": {
+                "scope": {
+                    "path": "/api/x",
+                    "query_string": "[Filtered]",
+                    "headers": "[Filtered]",
+                }
+            }
+        }
+
+    def test_default_config_collects_no_identity_or_bodies(self) -> None:
+        options = build_data_collection(send_default_pii=False)
+        assert options["user_info"] is False
+        assert options["http_bodies"] == []
+        assert options["cookies"] == {"mode": "off"}
+        assert options["database_query_data"] is False
 
 
 class TestIdempotency:

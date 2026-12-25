@@ -83,7 +83,7 @@ Use `extra={...}` only when a log consumer needs structured fields. Field names 
 
 ## Privacy
 
-Sentry's default denylist is extended in `observability/scrubbing.py` for the session cookie, secret key, invite code, and CSRF token. `SENTRY_SEND_DEFAULT_PII` is false by default.
+`observability/scrubbing.py` owns the denylist (common secret names plus the session cookie, secret key, invite code, and CSRF token) and the SDK's `data_collection` limits. `SENTRY_SEND_DEFAULT_PII` is false by default.
 
 These are backstops, not permission to send user data. Before adding telemetry, ask:
 
@@ -97,7 +97,7 @@ These are backstops, not permission to send user data. Before adding telemetry, 
 | Chokepoint | Signals |
 |---|---|
 | `EnginePool._handle_task` | `engine.analyse` span; completion and duration metrics |
-| `JobExecutor._execute_job` | job transaction; started, completed, and duration metrics |
+| `JobExecutor._execute_job` | root job span; started, completed, and duration metrics |
 | `_fanout_tick` | Sentry Cron check-in |
 | `ConnectionManager` | connection, active gauge, broadcast, and broadcast-error metrics |
 

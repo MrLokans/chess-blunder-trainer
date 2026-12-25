@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -12,7 +13,7 @@ from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
 
 from blunder_tutor.observability.config import ObservabilityConfig
-from blunder_tutor.observability.scrubbing import make_event_scrubber
+from blunder_tutor.observability.scrubbing import build_data_collection, scrub
 
 # Healthchecks and static assets are noise; add new noise here, not in external config.
 _NOISE_PATHS = frozenset(("/health", "/favicon.ico"))
@@ -66,7 +67,9 @@ def _build_integrations() -> list[Any]:
         StarletteIntegration(),
         Httpx2Integration(),
         AsyncioIntegration(),
-        LoggingIntegration(),
+        # sentry-sdk 3 ships INFO logs and ignores error logs by default; we want the
+        # opposite.
+        LoggingIntegration(level=None, event_level=logging.ERROR),
     ]
 
 
@@ -83,8 +86,11 @@ def init_observability(config: ObservabilityConfig) -> None:
             config.traces_sample_rate,
             config.trace_health_endpoint,
         ),
-        send_default_pii=config.send_default_pii,
-        event_scrubber=make_event_scrubber(),
+        data_collection=build_data_collection(
+            send_default_pii=config.send_default_pii,
+        ),
+        before_send=scrub,
+        before_send_span=scrub,
         integrations=_build_integrations(),
     )
 

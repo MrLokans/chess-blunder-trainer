@@ -167,8 +167,6 @@ class JobExecutor:
         )
         set_context(context)
 
-        # Top-level `start_span` becomes a transaction under sentry-sdk 2.x; revisit
-        # through the facade if 3.x changes that.
         with start_span(job_type, op="job") as span:
             span.set_tag("user_id", str(user_id))
             span.set_data("job_id", job_id)
