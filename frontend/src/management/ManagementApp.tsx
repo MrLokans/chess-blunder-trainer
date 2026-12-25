@@ -139,11 +139,7 @@ export function ManagementApp({ demoMode }: ManagementInit) {
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [jobsRefreshKey, setJobsRefreshKey] = useState(0);
 
-  const [analysisStatus, setAnalysisStatus] = useState<ExternalJobStatus | undefined>(undefined);
-  const [backfillStatus, setBackfillStatus] = useState<ExternalJobStatus | undefined>(undefined);
-  const [ecoBackfillStatus, setEcoBackfillStatus] = useState<ExternalJobStatus | undefined>(undefined);
-  const [trapsBackfillStatus, setTrapsBackfillStatus] = useState<ExternalJobStatus | undefined>(undefined);
-  const [deleteAllStatus, setDeleteAllStatus] = useState<ExternalJobStatus | undefined>(undefined);
+  const [jobStatus, setJobStatus] = useState<ExternalJobStatus | undefined>(undefined);
 
   useEffect(() => {
     async function load() {
@@ -164,59 +160,29 @@ export function ManagementApp({ demoMode }: ManagementInit) {
     [],
   );
 
-  const { on } = useWebSocket([
-    'job.created',
-    'job.status_changed',
-    'job.progress_updated',
-    'job.completed',
-    'job.failed',
-  ]);
+  const { on } = useWebSocket(['job.status_changed', 'job.progress_updated']);
 
   useEffect(() => {
     const unsubProgress = on('job.progress_updated', (raw) => {
-      const data = raw as { job_id: string; current: number; total: number; percent: number };
-      const ext: ExternalJobStatus = {
-        job_id: data.job_id,
-        status: 'running',
-        current: data.current,
-        total: data.total,
-        percent: data.percent,
-      };
+      const { job_id, current, total } = raw as { job_id: string; current: number; total: number };
 
-      setAnalysisStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setBackfillStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setEcoBackfillStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setTrapsBackfillStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setDeleteAllStatus(prev => prev?.job_id === data.job_id ? ext : prev);
+      // The server batches progress events, so one can arrive after the job has finished.
+      setJobStatus(prev => prev?.job_id === job_id && (prev.status === 'completed' || prev.status === 'failed')
+        ? prev
+        : { job_id, status: 'running', current, total });
 
       debouncedRefresh();
     });
 
     const unsubStatus = on('job.status_changed', (raw) => {
-      const data = raw as { job_id: string; status: string; error_message?: string };
-      const ext: ExternalJobStatus = {
-        job_id: data.job_id,
-        status: data.status as ExternalJobStatus['status'],
-        error_message: data.error_message,
-      };
-
-      setAnalysisStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setBackfillStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setEcoBackfillStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setTrapsBackfillStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-      setDeleteAllStatus(prev => prev?.job_id === data.job_id ? ext : prev);
-
-      setJobsRefreshKey(k => k + 1);
-    });
-
-    const unsubCreated = on('job.created', () => {
+      const { job_id, status, error_message } = raw as ExternalJobStatus;
+      setJobStatus({ job_id, status, error_message });
       setJobsRefreshKey(k => k + 1);
     });
 
     return () => {
       unsubProgress();
       unsubStatus();
-      unsubCreated();
     };
   }, [on, debouncedRefresh]);
 
@@ -248,13 +214,13 @@ export function ManagementApp({ demoMode }: ManagementInit) {
         <p class="section-description mb-4">{t('management.analysis.pending_desc')}</p>
         {!demoMode && (
           <JobCard
-            fetchStatus={() => client.analysis.status()}
+            fetchStatus={client.analysis.status}
             startJob={() => client.analysis.start()}
             stopJob={(jobId) => client.analysis.stop(jobId)}
             startedMessage={t('management.analysis.started')}
             completedMessage={t('management.analysis.completed')}
             failedPrefix={t('management.analysis.failed', { error: '' })}
-            externalStatus={analysisStatus}
+            externalStatus={jobStatus}
             startLabel={t('management.analysis.start')}
             stopLabel={t('management.analysis.stop')}
           />
@@ -268,12 +234,12 @@ export function ManagementApp({ demoMode }: ManagementInit) {
         <p class="section-description mb-4">{t('management.backfill_phases.description')}</p>
         {!demoMode && (
           <JobCard
-            fetchStatus={() => client.backfill.phasesStatus()}
+            fetchStatus={client.backfill.phasesStatus}
             startJob={() => client.backfill.startPhases()}
             startedMessage={t('management.backfill_phases.started')}
             completedMessage={t('management.backfill_phases.completed')}
             failedPrefix={t('management.backfill_phases.failed', { error: '' })}
-            externalStatus={backfillStatus}
+            externalStatus={jobStatus}
             startLabel={t('management.backfill_phases.start')}
             startVariant="secondary"
           />
@@ -288,22 +254,22 @@ export function ManagementApp({ demoMode }: ManagementInit) {
         {!demoMode && (
           <div class="btn-row">
             <JobCard
-              fetchStatus={() => client.backfill.ecoStatus()}
+              fetchStatus={client.backfill.ecoStatus}
               startJob={() => client.backfill.startEco()}
               startedMessage={t('management.backfill_eco.started')}
               completedMessage={t('management.backfill_eco.completed')}
               failedPrefix={t('management.backfill_eco.failed', { error: '' })}
-              externalStatus={ecoBackfillStatus}
+              externalStatus={jobStatus}
               startLabel={t('management.backfill_eco.start')}
               startVariant="secondary"
             />
             <JobCard
-              fetchStatus={() => client.backfill.ecoStatus()}
+              fetchStatus={client.backfill.ecoStatus}
               startJob={() => client.backfill.startEcoForce()}
               startedMessage={t('management.backfill_eco.started')}
               completedMessage={t('management.backfill_eco.completed')}
               failedPrefix={t('management.backfill_eco.failed', { error: '' })}
-              externalStatus={ecoBackfillStatus}
+              externalStatus={jobStatus}
               startLabel={t('management.backfill_eco.force_start')}
               startVariant="danger"
             />
@@ -318,12 +284,12 @@ export function ManagementApp({ demoMode }: ManagementInit) {
         <p class="section-description mb-4">{t('management.backfill_traps.description')}</p>
         {!demoMode && (
           <JobCard
-            fetchStatus={() => client.backfill.trapsStatus()}
+            fetchStatus={client.backfill.trapsStatus}
             startJob={() => client.backfill.startTraps()}
             startedMessage={t('management.backfill_traps.started')}
             completedMessage={t('management.backfill_traps.completed')}
             failedPrefix={t('management.backfill_traps.failed', { error: '' })}
-            externalStatus={trapsBackfillStatus}
+            externalStatus={jobStatus}
             startLabel={t('management.backfill_traps.start')}
             startVariant="secondary"
           />
@@ -337,7 +303,7 @@ export function ManagementApp({ demoMode }: ManagementInit) {
       {!demoMode && (
         <>
           <hr class="section-divider" />
-          <DangerSection externalStatus={deleteAllStatus} />
+          <DangerSection externalStatus={jobStatus} />
         </>
       )}
     </div>

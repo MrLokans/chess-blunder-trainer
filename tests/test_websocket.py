@@ -25,12 +25,12 @@ from tests.helpers.observability import patch_facade
 def test_websocket_connection(app):
     with app.websocket_connect("/ws") as websocket:
         # Subscribe to job events
-        websocket.send_json({"action": "subscribe", "events": ["job.created"]})
+        websocket.send_json({"action": "subscribe", "events": ["job.progress_updated"]})
 
         # Should receive subscription confirmation
         response = websocket.receive_json()
         assert response["type"] == "subscribed"
-        assert "job.created" in response["events"]
+        assert "job.progress_updated" in response["events"]
 
 
 def test_websocket_rejects_cross_origin(app):
@@ -69,14 +69,18 @@ def test_websocket_multiple_subscriptions(app):
         websocket.send_json(
             {
                 "action": "subscribe",
-                "events": ["job.created", "job.status_changed", "stats.updated"],
+                "events": [
+                    "job.progress_updated",
+                    "job.status_changed",
+                    "stats.updated",
+                ],
             }
         )
 
         # Should receive confirmation with all events
         response = websocket.receive_json()
         assert response["type"] == "subscribed"
-        assert "job.created" in response["events"]
+        assert "job.progress_updated" in response["events"]
         assert "job.status_changed" in response["events"]
         assert "stats.updated" in response["events"]
 
@@ -87,14 +91,18 @@ def test_websocket_invalid_event_type(app):
         websocket.send_json(
             {
                 "action": "subscribe",
-                "events": ["job.created", "invalid.event.type", "job.completed"],
+                "events": [
+                    "job.progress_updated",
+                    "invalid.event.type",
+                    "job.status_changed",
+                ],
             }
         )
 
         # Should still receive confirmation (invalid types are skipped)
         response = websocket.receive_json()
         assert response["type"] == "subscribed"
-        assert response["events"] == ["job.created", "job.completed"]
+        assert response["events"] == ["job.progress_updated", "job.status_changed"]
 
 
 def test_none_mode_delivers_scoped_event_regardless_of_user(app):
@@ -213,15 +221,17 @@ class TestBroadcastResilience:
         cm = ConnectionManager(bus, coalesce_window_ms=0)
         ws = _make_ws()
         conn_id = await cm.connect(ws)
-        await cm.subscribe(conn_id, [EventType.JOB_COMPLETED.value])
+        await cm.subscribe(conn_id, [EventType.JOB_STATUS_CHANGED.value])
 
         task = asyncio.create_task(cm.start_broadcasting())
         await asyncio.sleep(0)
 
         await bus.publish(
-            _PoisonToDictEvent(type=EventType.JOB_COMPLETED, data={}, timestamp="t")
+            _PoisonToDictEvent(
+                type=EventType.JOB_STATUS_CHANGED, data={}, timestamp="t"
+            )
         )
-        await bus.publish(make_event(EventType.JOB_COMPLETED, {"ok": True}))
+        await bus.publish(make_event(EventType.JOB_STATUS_CHANGED, {"ok": True}))
         await self._drain(lambda: ws.send_json.await_count >= 1)
         await self._stop(task)
 
@@ -246,8 +256,8 @@ class TestBroadcastResilience:
         task = asyncio.create_task(cm.start_broadcasting())
         await asyncio.sleep(0)
 
-        await bus.publish(make_event(EventType.JOB_COMPLETED, {"n": 1}))
-        await bus.publish(make_event(EventType.JOB_COMPLETED, {"n": 2}))
+        await bus.publish(make_event(EventType.JOB_STATUS_CHANGED, {"n": 1}))
+        await bus.publish(make_event(EventType.JOB_STATUS_CHANGED, {"n": 2}))
         await self._drain(lambda: bool(delivered))
         await self._stop(task)
 
@@ -263,8 +273,8 @@ class TestBroadcastResilience:
         good_ws = _make_ws()
         bad_id = await cm.connect(bad_ws)
         good_id = await cm.connect(good_ws)
-        await cm.subscribe(bad_id, [EventType.JOB_COMPLETED.value])
-        await cm.subscribe(good_id, [EventType.JOB_COMPLETED.value])
+        await cm.subscribe(bad_id, [EventType.JOB_STATUS_CHANGED.value])
+        await cm.subscribe(good_id, [EventType.JOB_STATUS_CHANGED.value])
 
         real_should_deliver = cm._should_deliver
 
@@ -276,7 +286,7 @@ class TestBroadcastResilience:
         cm._should_deliver = flaky_should_deliver
 
         await cm.broadcast_event(
-            Event(type=EventType.JOB_COMPLETED, data={}, timestamp="t")
+            Event(type=EventType.JOB_STATUS_CHANGED, data={}, timestamp="t")
         )
 
         bad_ws.send_json.assert_not_awaited()
