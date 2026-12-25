@@ -45,17 +45,18 @@ interface DayData {
 function buildWeeks(data: HeatmapData): { weeks: DayData[][], monthLabels: Array<{ weekIndex: number; month: string }> } {
   const { daily_counts } = data;
 
+  // The server counts attempts per UTC day, so the whole calendar is built in UTC.
   const today = new Date();
   const todayStr = formatDate(today);
-  const year = today.getFullYear();
+  const year = today.getUTCFullYear();
 
-  const startDate = new Date(year, 0, 1);
-  while (startDate.getDay() !== 0) {
-    startDate.setDate(startDate.getDate() - 1);
+  const startDate = new Date(Date.UTC(year, 0, 1));
+  while (startDate.getUTCDay() !== 0) {
+    startDate.setUTCDate(startDate.getUTCDate() - 1);
   }
-  const endDate = new Date(year, 11, 31);
-  while (endDate.getDay() !== 6) {
-    endDate.setDate(endDate.getDate() + 1);
+  const endDate = new Date(Date.UTC(year, 11, 31));
+  while (endDate.getUTCDay() !== 6) {
+    endDate.setUTCDate(endDate.getUTCDate() + 1);
   }
 
   const weeks: DayData[][] = [];
@@ -75,17 +76,17 @@ function buildWeeks(data: HeatmapData): { weeks: DayData[][], monthLabels: Array
       incorrect: dayData.incorrect,
       level,
       isPast,
-      dayOfWeek: currentDate.getDay(),
-      month: currentDate.getMonth(),
-      dayOfMonth: currentDate.getDate(),
+      dayOfWeek: currentDate.getUTCDay(),
+      month: currentDate.getUTCMonth(),
+      dayOfMonth: currentDate.getUTCDate(),
     });
 
-    if (currentDate.getDay() === 6) {
+    if (currentDate.getUTCDay() === 6) {
       weeks.push(currentWeek);
       currentWeek = [];
     }
 
-    currentDate.setDate(currentDate.getDate() + 1);
+    currentDate.setUTCDate(currentDate.getUTCDate() + 1);
   }
 
   if (currentWeek.length > 0) {
