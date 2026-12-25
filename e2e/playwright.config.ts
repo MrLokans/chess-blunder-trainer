@@ -15,7 +15,6 @@ const SEPARATE_CONFIG_SPECS = ['auth.spec.ts', 'setup-and-import.spec.ts'];
 // time, after the parallel suite.
 const GLOBAL_STATE_SPECS = [
   'srs.spec.ts',
-  'navigation.spec.ts',
   'trainer-filters.spec.ts',
   'game-review-engine.spec.ts',
   'settings.spec.ts',
