@@ -51,7 +51,7 @@ class TestInitObservabilityWhenDisabled:
     def test_disabled_config_starts_nothing(self) -> None:
         with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
             init_observability(ObservabilityConfig())
-        sentry_init_mock.assert_not_called()
+            sentry_init_mock.assert_not_called()
         assert sentry_init.active is False
 
 
@@ -65,7 +65,7 @@ class TestInitObservabilityWhenEnabled:
         )
         with patch.object(sentry_init.sentry_sdk, "init") as sentry_init_mock:
             init_observability(config)
-        kwargs = sentry_init_mock.call_args.kwargs
+            kwargs = sentry_init_mock.call_args.kwargs
         assert kwargs["dsn"] == _TEST_DSN
         assert kwargs["environment"] == "staging"
         assert kwargs["release"] == "abc1234"
