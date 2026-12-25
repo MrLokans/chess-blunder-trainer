@@ -91,14 +91,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --no-deps .
 
 # Stage 5: Final runtime image
+# Official Stockfish statically links libstdc++ and the healthcheck uses stdlib
+# Python, so the final stage needs no apt-get layer at all.
 FROM python:3.15-slim
-
-# Install runtime dependencies (official Stockfish statically links libstdc++)
-# Note: cache mounts don't help in final stage since we need to clean up apt lists
-# to keep the image small, and cleanup negates the cache benefit
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    wget \
-    && rm -rf /var/lib/apt/lists/*
 
 # Create a non-root user up front so subsequent COPY --chown lands ownership
 # in a single layer instead of duplicating /app via a `chown -R` pass.
@@ -146,7 +141,7 @@ EXPOSE 8000
 
 # Health check using dedicated /health endpoint
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD wget -q -O /dev/null http://localhost:8000/health || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)" || exit 1
 
 # Start the application (run migrations first, then start uvicorn)
 CMD ["sh", "-c", "python -m blunder_tutor.migrations && exec python -m uvicorn blunder_tutor.web.app:create_app_factory --factory --host 0.0.0.0 --port 8000"]
