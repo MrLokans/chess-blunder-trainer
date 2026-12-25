@@ -283,6 +283,20 @@ describe('ManagementApp', () => {
       expect(await screen.findByText(/5\/9/)).toBeDefined();
     });
 
+    test('switches to a second running job when the first one completes', async () => {
+      const running = (job_id: string, current: number) => ({
+        status: 'running' as const, job_id, progress_current: current, progress_total: 9,
+      });
+      vi.mocked(client.analysis.status).mockResolvedValueOnce(running('job-a', 4));
+      render(<ManagementApp demoMode={false} />);
+      await screen.findByText(/4\/9/);
+
+      await emit('job.status_changed', { job_id: 'job-b', status: 'running', error_message: null });
+      vi.mocked(client.analysis.status).mockResolvedValueOnce(running('job-b', 6));
+      await emit('job.status_changed', { job_id: 'job-a', status: 'completed', error_message: null });
+      expect(await screen.findByText(/6\/9/)).toBeDefined();
+    });
+
     test('completes a job whose events all arrive before the start response', async () => {
       let respond: (value: { job_id: string }) => void = () => {};
       vi.mocked(client.backfill.startPhases).mockReturnValueOnce(new Promise(resolve => { respond = resolve; }));

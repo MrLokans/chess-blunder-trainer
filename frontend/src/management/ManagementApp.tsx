@@ -139,6 +139,8 @@ export function ManagementApp({ demoMode }: ManagementInit) {
   const [profilesLoading, setProfilesLoading] = useState(true);
   const [jobsRefreshKey, setJobsRefreshKey] = useState(0);
 
+  // shortcut: keeps only the latest event, so another job's event landing between a very short
+  // job's completion and its start response hides that completion; key by job id if it shows up.
   const [jobStatus, setJobStatus] = useState<ExternalJobStatus | undefined>(undefined);
 
   useEffect(() => {

@@ -72,9 +72,10 @@ export function JobCard({
   useEffect(() => {
     if (!externalStatus) return;
     if (externalStatus.job_id !== jobId) {
-      // Jobs also start without this card, e.g. analysis after a sync. Progress events
-      // carry counts and are skipped, so a running job does not trigger a fetch each time.
-      if (!jobId && externalStatus.status === 'running' && externalStatus.current == null) void loadStatus();
+      // Jobs also start without this card, e.g. one analysis per synced profile, and another
+      // may still run when this one ends. Progress events (with counts) are skipped, so a
+      // running job does not trigger a fetch each time.
+      if (!jobId && externalStatus.current == null) void loadStatus();
       return;
     }
 
