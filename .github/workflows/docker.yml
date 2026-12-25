@@ -60,8 +60,6 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: blunder-tutor:e2e-test
-          build-args: |
-            STOCKFISH_VERSION=sf_19
           cache-from: |
             type=gha
             type=registry,ref=${{ steps.image.outputs.name }}:buildcache
@@ -122,8 +120,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            STOCKFISH_VERSION=sf_19
           cache-from: |
             type=gha
             type=registry,ref=${{ steps.image.outputs.name }}:buildcache

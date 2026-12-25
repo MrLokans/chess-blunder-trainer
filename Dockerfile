@@ -1,38 +1,32 @@
 # syntax=docker/dockerfile:1
 # Multi-stage Dockerfile for Blunder Tutor with Stockfish 19
-# Compiles Stockfish from source with architecture-specific optimizations
 
-# Stage 1: Build Stockfish from source
-# This stage is independent of app code - changes to Python code won't invalidate this cache
-FROM ubuntu:26.04 AS stockfish-builder
+# Stage 1: Fetch official prebuilt Stockfish universal binary
+# Stockfish 19+ ships PGO-built universal Linux binaries with runtime CPU
+# dispatch (AVX-512/AVX2/BMI2/SSE4.1 on amd64; dotprod/NEON on arm64), avoiding
+# slow from-source C++ compilation (especially under QEMU arm64). Running on
+# BUILDPLATFORM keeps download/verification native, and pinning the Alpine
+# digest prevents upstream base-image rebuilds from busting this cache layer.
+FROM --platform=$BUILDPLATFORM alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab AS stockfish-fetcher
 
 ARG TARGETARCH
 ARG STOCKFISH_VERSION=sf_19
+ARG STOCKFISH_SHA256_AMD64=9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f
+ARG STOCKFISH_SHA256_ARM64=fe26cfd1d9db4c8af3d21e24d9ff34cacb31c1f940085a7583da11796f2bac01
 
-# Install build dependencies with cache mount for apt
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    git \
-    ca-certificates \
-    wget
-
-# Clone Stockfish - version is pinned via ARG for cache-friendliness
-RUN git clone --depth 1 --branch ${STOCKFISH_VERSION} \
-    https://github.com/official-stockfish/Stockfish.git /stockfish
-
-WORKDIR /stockfish/src
-
-# Build for appropriate architecture with optimizations
-# Using cache mount for ccache could help but Stockfish uses its own build system
-RUN if [ "$TARGETARCH" = "amd64" ]; then \
-        make -j$(nproc) profile-build ARCH=x86-64-modern COMP=gcc; \
-    elif [ "$TARGETARCH" = "arm64" ]; then \
-        make -j$(nproc) profile-build ARCH=armv8 COMP=gcc; \
-    else \
-        make -j$(nproc) profile-build ARCH=general-64 COMP=gcc; \
-    fi
+RUN set -eu; \
+    case "$TARGETARCH" in \
+        amd64) SF_ARCH="x86-64"; SF_SHA256="$STOCKFISH_SHA256_AMD64" ;; \
+        arm64) SF_ARCH="arm64"; SF_SHA256="$STOCKFISH_SHA256_ARM64" ;; \
+        *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    SF_NAME="stockfish-linux-${SF_ARCH}-universal"; \
+    wget -qO /tmp/stockfish.tar.gz \
+        "https://github.com/official-stockfish/Stockfish/releases/download/${STOCKFISH_VERSION}/${SF_NAME}.tar.gz"; \
+    echo "${SF_SHA256}  /tmp/stockfish.tar.gz" | sha256sum -c -; \
+    tar -xzOf /tmp/stockfish.tar.gz "stockfish/${SF_NAME}" > /stockfish; \
+    chmod 0755 /stockfish; \
+    rm -f /tmp/stockfish.tar.gz
 
 # Stage 2: Build frontend assets
 FROM node:26-slim AS frontend-builder
@@ -93,11 +87,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Stage 4: Final runtime image
 FROM python:3.15-slim
 
-# Install runtime dependencies
+# Install runtime dependencies (official Stockfish statically links libstdc++)
 # Note: cache mounts don't help in final stage since we need to clean up apt lists
 # to keep the image small, and cleanup negates the cache benefit
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libstdc++6 \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
@@ -115,8 +108,8 @@ RUN groupadd --system --gid 1000 appuser \
 
 WORKDIR /app
 
-# Copy Stockfish binary from builder
-COPY --from=stockfish-builder /stockfish/src/stockfish /usr/local/bin/stockfish
+# Copy Stockfish binary from fetcher
+COPY --from=stockfish-fetcher /stockfish /usr/local/bin/stockfish
 
 # Copy Python virtual environment
 COPY --from=python-builder --chown=appuser:appuser /app/.venv /app/.venv

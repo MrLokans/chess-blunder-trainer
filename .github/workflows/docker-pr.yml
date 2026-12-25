@@ -45,4 +45,4 @@ jobs:
             sleep 2
           done
           curl -sf http://localhost:8000/health || (docker logs pr-app && exit 1)
-          docker exec pr-app sh -c 'echo quit | stockfish | head -1'
+          docker exec pr-app sh -c 'printf "uci\nquit\n" | stockfish | tee /dev/stderr | grep -q "^uciok$"'
