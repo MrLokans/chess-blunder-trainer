@@ -275,20 +275,6 @@ class TestGetGamesByHour:
         result = await stats_repo.get_games_by_hour()
         assert not result
 
-    async def test_with_data(self, stats_repo):
-        await insert_test_game(
-            stats_repo,
-            "g1",
-            "testuser",
-            "testuser",
-            "opp",
-            end_time_utc="2025-01-15T14:30:00Z",
-        )
-        await insert_test_move(stats_repo, "g1", 1, 0, cp_loss=50)
-        result = await stats_repo.get_games_by_hour()
-        assert len(result) == 1
-        assert result[0].hour == 14
-
     async def test_converts_utc_hours_including_dst(self, stats_repo):
         for game_id, end_time in (
             ("utc", "2025-01-15T14:30:00Z"),

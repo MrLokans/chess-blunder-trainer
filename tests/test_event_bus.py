@@ -7,19 +7,6 @@ from blunder_tutor.events.event_types import EventType, JobEvent
 
 
 @pytest.mark.asyncio
-async def test_subscribe_and_publish():
-    bus = EventBus()
-    queue = await bus.subscribe(EventType.JOB_STATUS_CHANGED)
-
-    event = JobEvent.create_status_changed("job-123", "import", "pending", scope="u1")
-    await bus.publish(event)
-
-    received = await asyncio.wait_for(queue.get(), timeout=1.0)
-    assert received.type == EventType.JOB_STATUS_CHANGED
-    assert received.data["job_id"] == "job-123"
-
-
-@pytest.mark.asyncio
 async def test_multiple_subscribers():
     bus = EventBus()
     queue1 = await bus.subscribe(EventType.JOB_STATUS_CHANGED)

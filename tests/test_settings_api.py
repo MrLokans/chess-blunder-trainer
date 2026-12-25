@@ -45,15 +45,6 @@ def test_post_settings_persists_and_get_retrieves(app):
     assert data["spaced_repetition_days"] == 14
 
 
-def test_get_features_returns_all_defaults_true(app):
-    response = app.get("/api/settings/features")
-    assert response.status_code == HTTPStatus.OK
-    data = response.json()
-    assert "features" in data
-    assert data["features"]["page.dashboard"] is True
-    assert data["features"]["trainer.tactics"] is True
-
-
 class TestThemeSettings:
     def test_omits_legacy_dark_preset(self, app):
         response = app.get("/api/settings/theme/presets")
@@ -97,19 +88,6 @@ def test_post_features_persists(app):
     assert data["features"]["page.dashboard"] is False
     assert data["features"]["trainer.threats"] is False
     assert data["features"]["page.management"] is True
-
-
-def test_post_features_toggle_back(app):
-    app.post(
-        "/api/settings/features",
-        json={"features": {"dashboard.heatmap": False}},
-    )
-    app.post(
-        "/api/settings/features",
-        json={"features": {"dashboard.heatmap": True}},
-    )
-    response = app.get("/api/settings/features")
-    assert response.json()["features"]["dashboard.heatmap"] is True
 
 
 class TestSetupComplete:

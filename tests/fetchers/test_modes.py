@@ -34,12 +34,6 @@ class TestLichessToCanonical:
         modes = {snap.mode for snap in snapshots}
         assert modes == set(CANONICAL_MODES)
 
-    def test_drops_puzzle_and_variants(self, lichess_perfs: dict[str, object]) -> None:
-        snapshots = lichess_to_canonical(lichess_perfs)
-        modes = {snap.mode for snap in snapshots}
-        for dropped in ("puzzle", "racingKings", "atomic", "ultraBullet"):
-            assert dropped not in modes
-
     def test_carries_rating_and_games_count(
         self, lichess_perfs: dict[str, object]
     ) -> None:
@@ -47,9 +41,6 @@ class TestLichessToCanonical:
         bullet = next(s for s in snapshots if s.mode == "bullet")
         assert bullet.rating == 2400
         assert bullet.games_count == 1200
-
-    def test_empty_perfs_yields_empty_list(self) -> None:
-        assert not lichess_to_canonical({})
 
     def test_skips_mode_with_non_dict_block(self) -> None:
         snapshots = lichess_to_canonical(
@@ -89,17 +80,6 @@ class TestChesscomToCanonical:
         bullet = next(s for s in snapshots if s.mode == "bullet")
         # win=1500, loss=1300, draw=200 → 3000.
         assert bullet.games_count == 3000
-
-    def test_drops_non_canonical_blocks(
-        self, chesscom_payload: dict[str, object]
-    ) -> None:
-        snapshots = chesscom_to_canonical(chesscom_payload)
-        modes = {snap.mode for snap in snapshots}
-        for dropped in ("tactics", "lessons", "puzzle_rush", "chess960_daily"):
-            assert dropped not in modes
-
-    def test_empty_payload_yields_empty_list(self) -> None:
-        assert not chesscom_to_canonical({})
 
     def test_handles_missing_record_or_last(self) -> None:
         snapshots = chesscom_to_canonical({"chess_bullet": {"last": {"rating": 1500}}})

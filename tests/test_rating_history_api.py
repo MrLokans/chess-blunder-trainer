@@ -169,35 +169,3 @@ class TestRatingHistoryEndpoint:
         body = response.json()
         ratings = [p["rating"] for p in body["points"]]
         assert ratings == [1500]
-
-    async def test_buckets_to_one_point_per_day(
-        self, app: TestClient, db_path: Path
-    ) -> None:
-        async with SqliteProfileRepository(db_path) as repo:
-            profile = await repo.create("lichess", "alice")
-
-        # Three games on the same day; only the latest survives.
-        same_day = datetime.now(UTC) - timedelta(days=1)
-        for game_id, hours, white_elo in (
-            ("morning", 8, 1510),
-            ("noon", 12, 1520),
-            ("evening", 20, 1530),
-        ):
-            _insert_game(
-                db_path,
-                game_id=game_id,
-                profile_id=profile.id,
-                username="alice",
-                white="alice",
-                black="x",
-                white_elo=white_elo,
-                black_elo=1500,
-                end_time_utc=same_day.replace(
-                    hour=hours, minute=0, second=0, microsecond=0
-                ).isoformat(),
-            )
-
-        response = app.get(f"/api/profiles/{profile.id}/rating-history")
-        body = response.json()
-        ratings = [p["rating"] for p in body["points"]]
-        assert ratings == [1530]

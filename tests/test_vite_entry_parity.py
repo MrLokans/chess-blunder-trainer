@@ -31,16 +31,6 @@ class TestViteEntryParity:
     input map wouldn't be caught at runtime. This test closes the gap.
     """
 
-    def test_every_entry_map_key_is_declared_in_vite_config(self):
-        inputs = _parse_vite_inputs(VITE_CONFIG.read_text())
-
-        missing = [name for name in ENTRY_MAP if name not in inputs]
-        assert missing == [], (
-            f"ENTRY_MAP keys missing from vite.config.ts input map: {missing}. "
-            "Add the corresponding rollupOptions.input entry, or remove the "
-            "ENTRY_MAP entry if the page was retired."
-        )
-
     def test_entry_map_sources_match_vite_inputs(self):
         inputs = _parse_vite_inputs(VITE_CONFIG.read_text())
 

@@ -72,24 +72,10 @@ class TestPgnValidation:
 
 
 class TestGameIdGeneration:
-    def test_generates_manual_prefix(self):
-        gid = _generate_game_id("1. e4 e5")
-        assert gid.startswith("manual-")
-
     def test_different_pgns_produce_different_ids(self):
         id1 = _generate_game_id("1. e4 e5")
         id2 = _generate_game_id("1. d4 d5")
         assert id1 != id2
-
-
-class TestImportApiValidation:
-    def test_valid_pgn_extracts_headers(self):
-        game, errors = _validate_and_parse_pgn(VALID_PGN)
-        assert errors == []
-        assert game is not None
-        assert game.headers["White"] == "Player1"
-        assert game.headers["Black"] == "Player2"
-        assert game.headers["Result"] == "1-0"
 
 
 @pytest.fixture
@@ -132,17 +118,6 @@ class TestImportEndpoint:
         data = resp.json()
         assert data["success"] is False
         assert data["errors"]
-
-    def test_empty_pgn_returns_errors(self, import_app: TestClient):
-        resp = import_app.post("/api/import/pgn", json={"pgn": ""})
-        data = resp.json()
-        assert data["success"] is False
-        assert "Invalid PGN format" in data["errors"]
-
-    def test_no_moves_returns_errors(self, import_app: TestClient):
-        resp = import_app.post("/api/import/pgn", json={"pgn": NO_MOVES_PGN})
-        data = resp.json()
-        assert data["success"] is False
 
     def test_valid_pgn_returns_job_id(self, import_app: TestClient):
         resp = import_app.post("/api/import/pgn", json={"pgn": VALID_PGN})

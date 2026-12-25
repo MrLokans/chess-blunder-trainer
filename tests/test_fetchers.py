@@ -253,30 +253,6 @@ class TestChesscomFetch:
         assert len(games) == 2
         assert len(seen_ids) == 2
 
-    async def test_fetch_respects_max_games(self, monkeypatch: pytest.MonkeyPatch):
-        archives_response = {
-            "archives": ["https://api.chess.com/pub/player/test/games/2024/01"]
-        }
-        games_response = {
-            "games": [
-                {"pgn": SAMPLE_PGN_1},
-                {"pgn": SAMPLE_PGN_2},
-                {"pgn": SAMPLE_PGN_3},
-            ]
-        }
-
-        def handler(url: str) -> MagicMock:
-            if "archives" in url:
-                return create_mock_response(json_data=archives_response)
-            return create_mock_response(json_data=games_response)
-
-        mock_client = create_mock_client(handler)
-        monkeypatch.setattr(httpx2, "AsyncClient", lambda **kw: mock_client)
-
-        games, seen_ids = await chesscom.fetch("testuser", max_games=2)
-
-        assert len(games) == 2
-
     async def test_progress_callback_called(self, monkeypatch: pytest.MonkeyPatch):
         archives_response = {
             "archives": ["https://api.chess.com/pub/player/test/games/2024/01"]

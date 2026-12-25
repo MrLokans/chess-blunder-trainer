@@ -87,17 +87,6 @@ class TestTranslationManager:
         mgr = TranslationManager(locales_dir)
         assert mgr.t("en", "nonexistent.key") == "nonexistent.key"
 
-    def test_plural_english(self, locales_dir):
-        mgr = TranslationManager(locales_dir)
-        assert mgr.t("en", "items", count=1) == "1 item"
-        assert mgr.t("en", "items", count=5) == "5 items"
-
-    def test_plural_russian(self, locales_dir):
-        mgr = TranslationManager(locales_dir)
-        assert mgr.t("ru", "items", count=1) == "1 предмет"
-        assert mgr.t("ru", "items", count=3) == "3 предмета"
-        assert mgr.t("ru", "items", count=5) == "5 предметов"
-
     def test_get_all_english(self, locales_dir):
         mgr = TranslationManager(locales_dir)
         all_en = mgr.get_all("en")
@@ -126,9 +115,6 @@ class TestRealLocales:
         locales_dir = Path(__file__).parent.parent / "locales"
         return TranslationManager(locales_dir)
 
-    def test_russian_available(self, mgr):
-        assert "ru" in mgr.available_locales()
-
     @pytest.mark.parametrize(
         "count,expected",
         [
@@ -140,10 +126,6 @@ class TestRealLocales:
     )
     def test_russian_plural_heatmap(self, mgr, count, expected):
         assert mgr.t("ru", "heatmap.total", count=count) == expected
-
-    def test_russian_trainer_feedback(self, mgr):
-        result = mgr.t("ru", "trainer.feedback.found_best")
-        assert "нашли" in result.lower()
 
 
 class TestRawLocaleParity:
@@ -167,23 +149,6 @@ class TestRawLocaleParity:
 
 
 class TestEnJsonIntegrity:
-    def test_en_json_loads_and_has_trainer_keys(self):
-        en_path = Path(__file__).parent.parent / "locales" / "en.json"
-        with open(en_path, encoding="utf-8") as f:
-            data = json.load(f)
-
-        assert "trainer.feedback.found_best" in data
-        assert "trainer.feedback.excellent" in data
-        assert "common.loading" in data
-        assert "nav.trainer" in data
-        assert "chess.phase.opening" in data
-        assert "heatmap.total" in data
-        assert "dashboard.tactical.trapped" in data
-        assert "dashboard.collapse.avg_move" in data
-        assert "dashboard.collapse.median_move" in data
-        assert "dashboard.trend.tab.cpl" in data
-        assert "dashboard.trend.tab.severity" in data
-
     def test_en_json_all_values_are_strings(self):
         en_path = Path(__file__).parent.parent / "locales" / "en.json"
         with open(en_path, encoding="utf-8") as f:

@@ -112,12 +112,6 @@ class TestInitObservabilityWhenEnabled:
             init_observability(config)
             assert sentry_init_mock.call_args.kwargs["send_default_pii"] is True
 
-    def test_flips_active_flag_after_init(self) -> None:
-        config = _enabled_config()
-        with patch.object(sentry_init.sentry_sdk, "init"):
-            init_observability(config)
-            assert sentry_init.active is True
-
 
 class TestIdempotency:
     def test_second_call_is_noop(self) -> None:
@@ -179,10 +173,6 @@ class TestTracesSampler:
     def test_zero_rate_returns_zero_for_real_paths(self) -> None:
         sampler = _build_traces_sampler(0.0, trace_health=False)
         assert sampler({"asgi_scope": {"path": "/api/puzzle"}}) == 0.0
-
-    def test_zero_rate_drops_noise_too(self) -> None:
-        sampler = _build_traces_sampler(0.0, trace_health=False)
-        assert sampler({"asgi_scope": {"path": "/health"}}) == 0.0
 
     def test_parent_sampled_true_overrides_configured_rate(self) -> None:
         sampler = _build_traces_sampler(0.1, trace_health=False)

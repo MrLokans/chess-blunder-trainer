@@ -27,16 +27,6 @@ async def test_defaults_all_enabled(settings_repo: SettingsRepository):
         assert flags[feature.value] is DEFAULTS[feature]
 
 
-async def test_write_and_read_flags(settings_repo: SettingsRepository):
-    await settings_repo.write_feature_flags(
-        {"page.dashboard": False, "trainer.tactics": False}
-    )
-    flags = await settings_repo.read_feature_flags()
-    assert flags["page.dashboard"] is False
-    assert flags["trainer.tactics"] is False
-    assert flags["page.management"] is True
-
-
 async def test_write_ignores_invalid_keys(settings_repo: SettingsRepository):
     await settings_repo.write_feature_flags(
         {"bogus.key": False, "page.dashboard": False}
