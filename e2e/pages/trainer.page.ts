@@ -60,10 +60,6 @@ export class TrainerPage extends BasePage {
     await expect(this.board).toBeVisible();
   }
 
-  async expectEmptyStateVisible(): Promise<void> {
-    await expect(this.emptyState).toBeVisible();
-  }
-
   async expectBoardOrEmptyState(): Promise<void> {
     const combined = this.page.locator('#board, #emptyState');
     await expect(combined.first()).toBeVisible();
@@ -142,10 +138,6 @@ export class TrainerPage extends BasePage {
     await responsePromise;
   }
 
-  async expectVimError(): Promise<void> {
-    await expect(this.vimInputError).toBeVisible();
-  }
-
   async closeVimMode(): Promise<void> {
     await this.vimInputField.press('Escape');
   }
@@ -155,11 +147,6 @@ export class TrainerPage extends BasePage {
   async expectCorrectFeedback(): Promise<void> {
     await expect(this.resultCard).toBeVisible();
     await expect(this.resultCard).toHaveAttribute('data-feedback', /^(correct|good)$/);
-  }
-
-  async expectWrongFeedback(): Promise<void> {
-    await expect(this.resultCard).toBeVisible();
-    await expect(this.resultCard).toHaveAttribute('data-feedback', /^(blunder|not-quite|revealed)$/);
   }
 
   async expectBestMoveRevealed(): Promise<void> {

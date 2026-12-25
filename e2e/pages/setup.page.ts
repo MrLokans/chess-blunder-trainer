@@ -25,14 +25,6 @@ export class SetupPage extends BasePage {
     await expect(this.form).toBeVisible();
   }
 
-  async fillLichessUsername(username: string): Promise<void> {
-    await this.lichessInput.fill(username);
-  }
-
-  async fillChesscomUsername(username: string): Promise<void> {
-    await this.chesscomInput.fill(username);
-  }
-
   async submit(): Promise<void> {
     await this.submitBtn.click();
   }

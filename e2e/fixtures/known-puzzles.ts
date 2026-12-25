@@ -33,17 +33,6 @@ export const PUZZLES = {
     pattern: 'Fork',
     playerColor: 'black',
   },
-  hangingPieceMiddlegame: {
-    gameId: 'adf8c48b28fe31229d24330ba60b6be22f5df0673810a5678e6128938f85c011',
-    ply: 42,
-    blunderSan: 'dxc4',
-    bestMoveSan: 'a6',
-    bestMoveFrom: 'a7',
-    bestMoveTo: 'a6',
-    phase: 'middlegame',
-    pattern: 'Hanging piece',
-    playerColor: 'black',
-  },
   // Same gameId as openingSimple (different ply) — two blunders from one game
   pinOpening: {
     gameId: '82c510c40d00a317f3c2a9b58323a2fadcb9d65715b58684084fc2d0df6f6fc7',

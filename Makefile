@@ -7,33 +7,15 @@ UV_SYNC_FLAGS := --frozen
 # Tracked Python sources; untracked scratch files at the repo root stay out of lint.
 PY_PATHS := blunder_tutor main.py tests alembic scripts
 
-# Common options
-DATA_DIR := data
-USERNAME :=
-SOURCE :=
-
 # Engine options
 ENGINE_PATH :=
-DEPTH := 14
-TIME :=
 
 # Server options
 HOST := 127.0.0.1
 PORT := 8000
 
-# Fetch options
-MAX :=
-BATCH_SIZE := 200
-
-# Other options
-LIMIT :=
-GAME_ID :=
-RESET :=
-FORCE :=
-
 .PHONY: help install install-dev cli clean
-.PHONY: fetch-lichess fetch-chesscom list show index
-.PHONY: analyze analyze-bulk train-ui
+.PHONY: train-ui
 .PHONY: lint lint/be lint/be-wps lint/fe lint/hooks check test test/be test/fe typecheck typecheck/be typecheck/fe typecheck/e2e build/fe download-pieces migrate
 .PHONY: docker/build docker/run docker/stop
 .PHONY: landing
@@ -53,58 +35,10 @@ cli: ## Run CLI with custom args (usage: make cli ARGS="list")
 	@test -n "$(ARGS)" || (echo "Error: ARGS required" && exit 1)
 	$(UV) run blunder-tutor $(ARGS)
 
-# Fetch commands
-fetch-lichess: ## Fetch from Lichess (usage: make fetch-lichess USERNAME=player)
-	@test -n "$(USERNAME)" || (echo "Error: USERNAME required" && exit 1)
-	$(UV) run blunder-tutor fetch lichess $(USERNAME) --data-dir $(DATA_DIR) \
-		$(if $(MAX),--max $(MAX)) \
-		$(if $(BATCH_SIZE),--batch-size $(BATCH_SIZE))
-
-fetch-chesscom: ## Fetch from Chess.com (usage: make fetch-chesscom USERNAME=player)
-	@test -n "$(USERNAME)" || (echo "Error: USERNAME required" && exit 1)
-	$(UV) run blunder-tutor fetch chesscom $(USERNAME) --data-dir $(DATA_DIR) \
-		$(if $(MAX),--max $(MAX))
-
-# Game management
-list: ## List games (optional: SOURCE, USERNAME, LIMIT)
-	$(UV) run blunder-tutor list --data-dir $(DATA_DIR) \
-		$(if $(SOURCE),--source $(SOURCE)) \
-		$(if $(USERNAME),--username $(USERNAME)) \
-		$(if $(LIMIT),--limit $(LIMIT))
-
-show: ## Show game details (usage: make show GAME_ID=abc123)
-	@test -n "$(GAME_ID)" || (echo "Error: GAME_ID required" && exit 1)
-	$(UV) run blunder-tutor show $(GAME_ID) --data-dir $(DATA_DIR)
-
-index: ## Rebuild index (optional: SOURCE, USERNAME, RESET=1)
-	$(UV) run blunder-tutor index --data-dir $(DATA_DIR) \
-		$(if $(SOURCE),--source $(SOURCE)) \
-		$(if $(USERNAME),--username $(USERNAME)) \
-		$(if $(RESET),--reset)
-
-# Analysis commands
-analyze: ## Analyze single game (usage: make analyze GAME_ID=abc123)
-	@test -n "$(GAME_ID)" || (echo "Error: GAME_ID required" && exit 1)
-	$(UV) run blunder-tutor analyze $(GAME_ID) --data-dir $(DATA_DIR) \
-		$(if $(ENGINE_PATH),--engine-path $(ENGINE_PATH)) \
-		$(if $(TIME),--time $(TIME),--depth $(DEPTH))
-
-analyze-bulk: ## Analyze multiple games (optional: SOURCE, USERNAME, LIMIT, FORCE=1)
-	$(UV) run blunder-tutor analyze-bulk --data-dir $(DATA_DIR) \
-		$(if $(ENGINE_PATH),--engine-path $(ENGINE_PATH)) \
-		$(if $(TIME),--time $(TIME),--depth $(DEPTH)) \
-		$(if $(SOURCE),--source $(SOURCE)) \
-		$(if $(USERNAME),--username $(USERNAME)) \
-		$(if $(LIMIT),--limit $(LIMIT)) \
-		$(if $(FORCE),--force)
-
 # Training UI
-train-ui: ## Start training UI (usage: make train-ui USERNAME=player)
-	$(UV) run blunder_tutor train-ui \
-		$(if $(ENGINE_PATH),--engine-path $(ENGINE_PATH)) \
-		$(if $(TIME),--time $(TIME),--depth $(DEPTH)) \
-		--host $(HOST) --port $(PORT) \
-		$(if $(SOURCE),--source $(SOURCE))
+train-ui: ## Start training UI (optional: HOST, PORT, ENGINE_PATH)
+	$(UV) run blunder-tutor $(if $(ENGINE_PATH),--engine-path $(ENGINE_PATH)) \
+		train-ui --host $(HOST) --port $(PORT)
 
 # Setup
 download-pieces: ## Download chess piece images
