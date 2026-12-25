@@ -95,6 +95,26 @@ def test_demo_banner_present_in_html(demo_app: TestClient):
     assert "demo-banner" in response.text
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/dashboard",
+        "/import",
+        "/starred",
+        "/settings",
+        "/traps",
+        "/management",
+        "/profiles",
+        "/game/abc",
+    ],
+)
+def test_demo_banner_rendered_once(demo_app: TestClient, path: str):
+    response = demo_app.get(path)
+    assert response.status_code == HTTPStatus.OK
+    assert response.text.count('class="demo-banner"') == 1
+
+
 def test_normal_mode_no_demo_banner(app: TestClient):
     response = app.get("/", follow_redirects=False)
     if response.status_code == HTTPStatus.OK:
