@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { Chessground } from '@vendor/chessground';
 import type { HighlightMap } from '../../shared/highlights';
-import type { Arrow } from '../hooks/useBoardState';
-import { applyBoardVisuals, buildDests, type ChessgroundVisualApi } from '../../shared/board-visuals';
+import { applyBoardVisuals, buildDests, type BoardArrow, type ChessgroundVisualApi } from '../../shared/board-visuals';
 import { boardAnimation } from '../../shared/motion';
 
 interface ChessgroundApi extends ChessgroundVisualApi {
@@ -15,9 +14,9 @@ interface BoardProps {
   interactive: boolean;
   coordinates: boolean;
   highlights: HighlightMap;
-  arrows: Arrow[];
+  arrows: BoardArrow[];
   gameRef: preact.RefObject<ChessInstance | null>;
-  onMove: (orig: string, dest: string, move: { san: string; from: string; to: string; promotion?: string }) => void;
+  onMove: (move: { san: string; from: string; to: string; promotion?: string }) => void;
   animateFrom?: { fen: string; from: string; to: string; onComplete: () => void } | null;
 }
 
@@ -76,7 +75,7 @@ export function Board({
               el, orientationRef.current, interactiveRef.current ? orientationRef.current : undefined,
             );
 
-            onMoveRef.current(orig, dest, move);
+            onMoveRef.current(move);
           },
         },
       },

@@ -19,7 +19,7 @@ import type {
   SettingsInit, SyncSettings as SyncSettingsData,
   ThemeColors, ThemePreset, PieceSet, BoardColorPreset,
   BoardSettings as BoardSettingsData,
-} from './types';
+} from '../types/settings';
 
 interface SettingsAppProps {
   init: SettingsInit;

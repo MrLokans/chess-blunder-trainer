@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks';
 import { Button, buttonClassName } from '../components/primitives/Button';
-import type { DatePreset } from './types';
+import type { DatePreset } from '../types/dashboard';
 import { GAME_TYPES, GAME_PHASES } from '../shared/constants';
 
 const DATE_PRESETS: { key: DatePreset; label: string }[] = [

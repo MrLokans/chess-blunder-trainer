@@ -88,7 +88,7 @@ export function AddProfileModal({ open, onClose, onCreated, existingProfiles }: 
       }
     } catch (err) {
       if (latestRequestRef.current !== requestId) return;
-      const msg = err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+      const msg = err instanceof Error ? err.message : t('common.error');
       setValidation({ status: 'error', message: msg });
     }
   }, []);
@@ -144,7 +144,7 @@ export function AddProfileModal({ open, onClose, onCreated, existingProfiles }: 
       if (err instanceof ApiError && err.status === 409) {
         setSubmitError(t('profiles.add_modal.race_conflict'));
       } else {
-        const msg = err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+        const msg = err instanceof Error ? err.message : t('common.error');
         setSubmitError(t('profiles.add_modal.create_failed', { error: msg }));
       }
     } finally {

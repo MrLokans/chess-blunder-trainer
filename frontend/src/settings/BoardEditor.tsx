@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'preact/hooks';
 import { Button } from '../components/primitives/Button';
 import { ColorInput } from '../components/primitives/ColorInput';
 import { readBoardColors } from '../shared/board-theme';
-import type { PieceSet, BoardColorPreset, BoardSettings } from './types';
+import type { PieceSet, BoardColorPreset, BoardSettings } from '../types/settings';
 
 interface BoardEditorProps {
   pieceSets: PieceSet[];

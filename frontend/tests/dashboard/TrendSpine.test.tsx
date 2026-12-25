@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/preact';
 import { TrendSpine, compareEnds, niceScale } from '../../src/dashboard/TrendSpine';
-import type { GrowthData } from '../../src/dashboard/types';
+import type { GrowthData } from '../../src/types/dashboard';
 
 function makeGrowth(bpg: number[], clean: number[] = bpg.map(() => 20)): GrowthData {
   return {

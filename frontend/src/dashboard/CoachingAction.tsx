@@ -2,9 +2,9 @@ import { useId } from 'preact/hooks';
 import { Button, buttonClassName } from '../components/primitives/Button';
 import { patternLabel } from './breakdowns';
 import { UNNAMED_PATTERNS } from './patterns';
-import { useFeature } from '../hooks/useFeature';
+import { hasFeature } from '../shared/features';
 import { TACTICAL_PATTERNS } from '../shared/constants';
-import type { AnalysisStatus, GameBreakdownItem, PhaseData, TacticalData } from './types';
+import type { AnalysisStatus, GameBreakdownItem, PhaseData, TacticalData } from '../types/dashboard';
 
 const MIN_PATTERN_OCCURRENCES = 5;
 
@@ -183,7 +183,7 @@ export interface CoachingActionProps {
 export function CoachingAction({ action, onRetryAnalysis }: CoachingActionProps) {
   const headlineId = useId();
   const copy = COPY_KEYS[action.kind];
-  const hasTacticalFilter = useFeature('trainer.filter.tactical');
+  const hasTacticalFilter = hasFeature('trainer.filter.tactical');
   const evidence = action.evidence;
   const name = evidence ? evidenceName(evidence) : null;
   const trainerPattern = action.kind === 'train' && evidence?.kind === 'pattern' && hasTacticalFilter

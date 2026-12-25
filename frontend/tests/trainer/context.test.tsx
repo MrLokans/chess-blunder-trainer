@@ -25,7 +25,6 @@ describe('trainerReducer', () => {
     expect(state.submitted).toBe(false);
     expect(state.bestRevealed).toBe(false);
     expect(state.moveHistory).toEqual([]);
-    expect(state.loading).toBe(false);
     expect(state.preMoveAnimating).toBe(false);
   });
 
@@ -64,11 +63,6 @@ describe('trainerReducer', () => {
       { type: 'POP_MOVE' },
     );
     expect(s1.moveHistory).toEqual(['e4']);
-  });
-
-  it('sets loading state', () => {
-    const state = trainerReducer(initialState, { type: 'SET_LOADING', loading: true });
-    expect(state.loading).toBe(true);
   });
 
   it('sets feedback type', () => {

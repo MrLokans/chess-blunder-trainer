@@ -12,7 +12,7 @@ import type {
   DifficultyData,
   CollapsePointData,
   ConversionResilienceData,
-} from './types';
+} from '../types/dashboard';
 import type { TrapStatsResponse } from '../types/api';
 import { RankedBars } from './RankedBars';
 import { UNNAMED_PATTERNS } from './patterns';

@@ -90,12 +90,11 @@ async function requestText(url: string, options: RequestInit = {}): Promise<stri
   return resp.text();
 }
 
-function post<T = unknown>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+function post<T = unknown>(url: string, body: unknown): Promise<T> {
   return request<T>(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal,
   });
 }
 
@@ -105,10 +104,6 @@ function put<T = unknown>(url: string, body?: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-}
-
-export function isAbortError(err: unknown): boolean {
-  return err instanceof DOMException && err.name === 'AbortError';
 }
 
 export function isNetworkError(err: unknown): boolean {
@@ -143,10 +138,6 @@ function withQuery(url: string, params?: QueryParams): string {
   }
   const qs = searchParams.toString();
   return qs ? `${url}?${qs}` : url;
-}
-
-export function requestWithSignal<T = unknown>(url: string, signal: AbortSignal): Promise<T> {
-  return request<T>(url, { signal });
 }
 
 interface JobStarted {

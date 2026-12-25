@@ -1,14 +1,13 @@
 export interface ExplorationState {
   active: boolean;
-  baseFen: string;
   fen: string;
   sans: string[];
 }
 
-export const IDLE: ExplorationState = { active: false, baseFen: '', fen: '', sans: [] };
+export const IDLE: ExplorationState = { active: false, fen: '', sans: [] };
 
-export function begin(baseFen: string): ExplorationState {
-  return { active: true, baseFen, fen: baseFen, sans: [] };
+export function begin(fen: string): ExplorationState {
+  return { active: true, fen, sans: [] };
 }
 
 export function push(s: ExplorationState, fen: string, san: string): ExplorationState {

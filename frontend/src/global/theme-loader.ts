@@ -1,24 +1,8 @@
 import { getThemeMode } from '../shared/theme-mode';
 import type { ThemeMode } from '../shared/theme-mode';
+import type { ThemeColors as SavedThemeColors } from '../types/settings';
 
-export interface ThemeColors {
-  primary?: string;
-  success?: string;
-  error?: string;
-  warning?: string;
-  phase_opening?: string;
-  phase_middlegame?: string;
-  phase_endgame?: string;
-  heatmap_empty?: string;
-  heatmap_l1?: string;
-  heatmap_l2?: string;
-  heatmap_l3?: string;
-  heatmap_l4?: string;
-  bg?: string;
-  bg_card?: string;
-  text?: string;
-  text_muted?: string;
-}
+export type ThemeColors = Partial<SavedThemeColors>;
 
 export function adjustColor(hex: string, lightness: number | null, saturation?: number): string {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -92,12 +76,7 @@ export function focusRingOn(surface: string): string {
 }
 
 export function readableTextOn(fill: string): string {
-  const fillLum = relativeLuminance(fill);
-  const ratio = (text: string): number => {
-    const textLum = relativeLuminance(text);
-    return (Math.max(fillLum, textLum) + 0.05) / (Math.min(fillLum, textLum) + 0.05);
-  };
-  return ratio(DARK_TEXT) >= ratio(LIGHT_TEXT) ? DARK_TEXT : LIGHT_TEXT;
+  return contrastRatio(DARK_TEXT, fill) >= contrastRatio(LIGHT_TEXT, fill) ? DARK_TEXT : LIGHT_TEXT;
 }
 
 const USER_PROPERTIES: Record<keyof ThemeColors, string> = {
@@ -240,9 +219,7 @@ function syncTheme(): void {
   }
 
   syncThemeMode();
-  window.adjustColor = adjustColor;
   window.applyTheme = applyTheme;
-  window.removeTheme = removeTheme;
   window.syncThemeMode = syncThemeMode;
   initialized = true;
   if (document.readyState === 'loading') {

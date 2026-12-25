@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useFeature } from '../hooks/useFeature';
+import { hasFeature } from '../shared/features';
 import {
   BOARD_DISPLAY_OPTIONS, loadBoardDisplay, saveBoardDisplay, type BoardDisplayOption,
 } from '../shared/board-display';
@@ -8,7 +8,7 @@ const OPTIONS = Object.keys(BOARD_DISPLAY_OPTIONS) as BoardDisplayOption[];
 
 function BoardDisplayToggle({ option }: { option: BoardDisplayOption }): preact.JSX.Element | null {
   const spec: { label: string; feature?: string } = BOARD_DISPLAY_OPTIONS[option];
-  const featureOn = useFeature(spec.feature ?? '');
+  const featureOn = hasFeature(spec.feature ?? '');
   const [checked, setChecked] = useState(() => loadBoardDisplay(option));
   if (spec.feature && !featureOn) return null;
 

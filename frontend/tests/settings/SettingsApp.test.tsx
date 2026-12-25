@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { SettingsApp } from '../../src/settings/SettingsApp';
-import type { SettingsInit } from '../../src/settings/types';
+import type { SettingsInit } from '../../src/types/settings';
 
 const INIT: SettingsInit = {
   featureGroups: [

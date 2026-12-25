@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'preact/hooks';
-import type { FeatureGroup } from './types';
+import type { FeatureGroup } from '../types/settings';
 
 interface FeatureTogglesProps {
   groups: FeatureGroup[];

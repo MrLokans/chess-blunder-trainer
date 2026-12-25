@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'preact/hooks';
-import { client, ApiError } from '../shared/api';
+import { client } from '../shared/api';
 import type { Profile } from '../types/profiles';
 import { Button } from '../components/primitives/Button';
 import { FormField } from '../components/form/FormField';
@@ -76,7 +76,7 @@ export function ProfilePreferencesTab({
       onProfileChange(next);
       setSaveStatus({ type: 'success', text: t('profiles.preferences.saved') });
     } catch (err) {
-      const msg = err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+      const msg = err instanceof Error ? err.message : t('common.error');
       setSaveStatus({ type: 'error', text: t('profiles.preferences.save_failed', { error: msg }) });
     } finally {
       setSaving(false);
@@ -90,7 +90,7 @@ export function ProfilePreferencesTab({
       await client.profiles.delete(profile.id, detachGames);
       onProfileDeleted(profile.id);
     } catch (err) {
-      const msg = err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+      const msg = err instanceof Error ? err.message : t('common.error');
       setDeleteError(t('profiles.preferences.delete_failed', { error: msg }));
     } finally {
       setDeleting(false);

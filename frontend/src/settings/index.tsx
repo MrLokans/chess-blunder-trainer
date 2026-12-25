@@ -1,13 +1,9 @@
-import { render } from 'preact';
-import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
+import { mountIsland } from '../shared/mount-island';
 import { SettingsApp } from './SettingsApp';
 
 const init = window.__settingsInit;
-if (!init) {
-  console.error('Settings page: missing __settingsInit data');
+if (init) {
+  mountIsland('settings-root', <SettingsApp init={init} />);
 } else {
-  const root = document.getElementById('settings-root');
-  if (root) {
-    render(<ErrorBoundary><SettingsApp init={init} /></ErrorBoundary>, root);
-  }
+  console.error('Settings page: missing __settingsInit data');
 }

@@ -1,6 +1,6 @@
 import { useReducer, useContext, useState, useCallback, useEffect, useRef, useMemo } from 'preact/hooks';
 import { TrainerContext, trainerReducer, initialState } from './context';
-import { useFeature } from '../hooks/useFeature';
+import { hasFeature } from '../shared/features';
 import { useFilters, type FiltersAPI } from './hooks/useFilters';
 import { usePuzzle } from './hooks/usePuzzle';
 import { useReviewQueue } from './hooks/useReviewQueue';
@@ -47,9 +47,9 @@ function TrainerCore(): preact.JSX.Element {
   const lastPuzzleIdRef = useRef<string | null>(null);
   const submissionPendingRef = useRef(false);
 
-  const hasPreMoveFeature = useFeature('trainer.pre_move');
-  const srsEnabled = useFeature('trainer.srs');
-  const hasTacticalFilter = useFeature('trainer.filter.tactical');
+  const hasPreMoveFeature = hasFeature('trainer.pre_move');
+  const srsEnabled = hasFeature('trainer.srs');
+  const hasTacticalFilter = hasFeature('trainer.filter.tactical');
   const reviewQueue = useReviewQueue(srsEnabled);
   const inReview = reviewQueue.session !== null;
   const [showInboxZero, setShowInboxZero] = useState(false);
@@ -187,7 +187,7 @@ function TrainerCore(): preact.JSX.Element {
   const handleSubmitRef = useRef(handleSubmit);
   handleSubmitRef.current = handleSubmit;
 
-  const onBoardMove = useCallback((orig: string, dest: string, move: { san: string; from: string; to: string; promotion?: string }) => {
+  const onBoardMove = useCallback((move: { san: string }) => {
     if (state.animating) return;
     const game = gameRef.current;
     if (!game) return;
@@ -399,7 +399,7 @@ function TrainerCore(): preact.JSX.Element {
   }
 
   const interactive = !state.animating && !state.preMoveAnimating && !state.submitted
-    && !submitting && !!state.puzzle;
+    && !submitting;
 
   return (
     <div class="trainer-page">
@@ -430,7 +430,7 @@ function TrainerCore(): preact.JSX.Element {
             game={gameRef.current}
             interactive={interactive}
             onMove={(move) => {
-              onBoardMove(move.from, move.to, move);
+              onBoardMove(move);
               setVimInputVisible(false);
             }}
             onClose={() => { setVimInputVisible(false); }}
@@ -441,10 +441,8 @@ function TrainerCore(): preact.JSX.Element {
             submitted={state.submitted}
             bestRevealed={state.bestRevealed}
             submitting={submitting}
-            hasPuzzle={!!state.puzzle}
           />
           <MoveActions
-            hasPuzzle={!!state.puzzle}
             bestRevealed={state.bestRevealed}
             onReset={handleReset}
             onReveal={handleReveal}

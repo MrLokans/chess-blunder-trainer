@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { FeatureToggles } from '../../src/settings/FeatureToggles';
-import type { FeatureGroup } from '../../src/settings/types';
+import type { FeatureGroup } from '../../src/types/settings';
 
 const GROUPS: FeatureGroup[] = [
   {

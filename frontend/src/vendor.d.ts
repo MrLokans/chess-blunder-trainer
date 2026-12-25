@@ -34,15 +34,10 @@ interface ChessInstance {
   undo(): ChessMove | null;
   moves(options: { square?: string; verbose: true }): ChessMove[];
   moves(options?: { square?: string; verbose?: false }): string[];
-  game_over(): boolean;
   in_check(): boolean;
-  pgn(): string;
-  load_pgn(pgn: string): boolean;
   history(options: { verbose: true }): ChessMove[];
   history(options?: { verbose?: false }): string[];
-  board(): Array<Array<{ type: string; color: 'w' | 'b' } | null>>;
   get(square: string): { type: string; color: 'w' | 'b' } | null;
-  put(piece: { type: string; color: 'w' | 'b' }, square: string): boolean;
   remove(square: string): { type: string; color: 'w' | 'b' } | null;
 }
 
@@ -57,9 +52,6 @@ declare const Chess: ChessStatic;
 interface HtmxStatic {
   process(elt: Element): void;
   trigger(elt: Element, event: string, detail?: unknown): void;
-  ajax(verb: string, path: string, context?: unknown): Promise<void>;
-  on(event: string, handler: (evt: Event) => void): void;
-  off(event: string, handler: (evt: Event) => void): void;
 }
 
 declare const htmx: HtmxStatic;
@@ -75,9 +67,7 @@ interface Window {
   __features?: Record<string, boolean>;
   __i18n__: Record<string, string>;
   __locale__: string;
-  __settingsInit?: import('./settings/types').SettingsInit;
-  adjustColor?: (hex: string, lightness: number | null, saturation?: number) => string;
+  __settingsInit?: import('./types/settings').SettingsInit;
   applyTheme?: (theme: Record<string, string | undefined>) => void;
-  removeTheme?: () => void;
   syncThemeMode?: () => void;
 }
