@@ -381,7 +381,7 @@ function TrainerCore(): preact.JSX.Element {
               })}
             </p>
           )}
-          {state.emptyState === 'no_blunders_filtered' ? (
+          {state.emptyState === 'no_matching' ? (
             <button onClick={filtersApi.clearAllFilters}>
               {t('trainer.empty.no_matching_action')}
             </button>

@@ -11,7 +11,7 @@ export interface LinePosition {
 }
 
 export type FeedbackType = 'correct' | 'blunder' | 'good' | 'not-quite' | null;
-type EmptyStateType = 'no-puzzles' | 'no_games' | 'no_blunders' | 'no_blunders_filtered' | 'analyzing' | null;
+type EmptyStateType = 'no-puzzles' | 'no_games' | 'no_blunders' | 'no_matching' | 'analyzing' | null;
 
 export interface TrainerState {
   puzzle: PuzzleData | null;
