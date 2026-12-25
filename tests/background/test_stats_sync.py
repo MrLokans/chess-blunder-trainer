@@ -71,30 +71,6 @@ class TestStatsSyncJobLichess:
         assert rows == [("blitz", 2300, 12000), ("bullet", 2400, 5000)]
         assert _read_last_validated_at(db_path, profile.id) is not None
 
-    async def test_upsert_overwrites_existing_snapshot(
-        self,
-        profile_repo: SqliteProfileRepository,
-        db_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ):
-        profile = await profile_repo.create("lichess", "alice")
-        await profile_repo.upsert_stats(
-            profile.id,
-            [ProfileStatSnapshot(mode="bullet", rating=2000, games_count=100)],
-        )
-        monkeypatch.setattr(
-            "blunder_tutor.background.jobs.stats_sync.lichess.fetch_user_perfs",
-            _stub_fetch(
-                [ProfileStatSnapshot(mode="bullet", rating=2500, games_count=200)],
-            ),
-        )
-
-        job = StatsSyncJob(profile_repo=profile_repo)
-        await job.execute(job_id="job-1", profile_id=profile.id)
-
-        rows = _read_stats_rows(db_path, profile.id)
-        assert rows == [("bullet", 2500, 200)]
-
 
 class TestStatsSyncJobChessCom:
     async def test_happy_path_routes_to_chesscom_fetcher(

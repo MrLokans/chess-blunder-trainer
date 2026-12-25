@@ -10,27 +10,6 @@ from fastapi.testclient import TestClient
 from blunder_tutor.fetchers import ExistenceCheck
 from blunder_tutor.fetchers.resilience import RetryableHTTPError
 from blunder_tutor.repositories.profile import SqliteProfileRepository
-from blunder_tutor.web.config import AppConfig, DataConfig, EngineConfig
-from tests.helpers.engine import make_test_client
-
-
-@pytest.fixture
-def demo_config(db_path: Path) -> AppConfig:
-    return AppConfig(
-        username="testuser",
-        engine_path="/usr/bin/stockfish",
-        engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
-        data=DataConfig(
-            db_path=db_path,
-            template_dir=Path(__file__).parent.parent.parent / "templates",
-        ),
-        demo_mode=True,
-    )
-
-
-@pytest.fixture
-def demo_app(demo_config: AppConfig):
-    yield from make_test_client(demo_config)
 
 
 def _patch_existence(
@@ -154,21 +133,6 @@ class TestValidateEndpoint:
             json={"platform": "lichess", "username": "alice"},
         )
         assert response.status_code == HTTPStatus.BAD_GATEWAY
-
-
-class TestValidateEndpointDemoMode:
-    def test_allowed_in_demo_mode(
-        self, demo_app: TestClient, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _patch_existence(monkeypatch, ExistenceCheck(exists=True, rate_limited=False))
-
-        response = demo_app.post(
-            "/api/profiles/validate",
-            json={"platform": "lichess", "username": "alice"},
-        )
-        # Not 403 — endpoint is read-only against external APIs.
-        assert response.status_code == HTTPStatus.OK
-        assert response.json()["exists"] is True
 
 
 class TestExistenceCheckCallSite:

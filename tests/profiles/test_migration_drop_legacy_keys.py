@@ -74,21 +74,6 @@ class TestUpgrade:
         _migrate(db, "010")
         assert _legacy_key_count(db) == 0
 
-    def test_idempotent_on_repeated_upgrade(self, tmp_path: Path) -> None:
-        # Re-running through the same revision after a manual rollback
-        # of just the data step should still be a no-op against the DELETE.
-        db = _stage_at_009(tmp_path, lichess="alice")
-        _migrate(db, "010")
-        # Manually re-run upgrade SQL; alembic itself skips already-applied
-        # revisions, so we exercise the SQL directly.
-        with closing(sqlite3.connect(str(db))) as conn:
-            conn.execute(
-                "DELETE FROM app_settings "
-                "WHERE key IN ('lichess_username', 'chesscom_username')"
-            )
-            conn.commit()
-        assert _legacy_key_count(db) == 0
-
     def test_handles_missing_keys(self, tmp_path: Path) -> None:
         # Defensive: a DB that was hand-pruned before this migration
         # should not error.

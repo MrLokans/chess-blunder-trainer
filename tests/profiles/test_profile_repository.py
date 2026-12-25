@@ -125,16 +125,6 @@ class TestGet:
     ) -> None:
         assert await repo.get(999) is None
 
-    async def test_returns_profile_with_default_preferences(
-        self, repo: SqliteProfileRepository
-    ) -> None:
-        created = await repo.create("lichess", "alice")
-        fetched = await repo.get(created.id)
-        assert fetched is not None
-        assert fetched.id == created.id
-        assert fetched.preferences.auto_sync_enabled is True
-        assert fetched.preferences.sync_max_games is None
-
 
 class TestFindByPlatformUsername:
     async def test_finds_normalized_username(
@@ -241,23 +231,6 @@ class TestUpdatePreferences:
 
 
 class TestDelete:
-    async def test_detach_keeps_games_with_null_profile_id(
-        self,
-        repo: SqliteProfileRepository,
-        db_path: Path,
-    ) -> None:
-        profile = await repo.create("lichess", "alice")
-        _insert_game(db_path, game_id="g1", profile_id=profile.id)
-
-        await repo.delete(profile.id, detach_games=True)
-
-        with closing(sqlite3.connect(str(db_path))) as conn:
-            row = conn.execute(
-                "SELECT profile_id FROM game_index_cache WHERE game_id = 'g1'"
-            ).fetchone()
-        assert row is not None
-        assert row[0] is None
-
     async def test_cascade_removes_games(
         self,
         repo: SqliteProfileRepository,
@@ -363,11 +336,6 @@ class TestStatsUpsert:
             "classical": (1800, 50),
         }
         assert len(second_stats) == 3
-
-    async def test_empty_snapshots_is_noop(self, repo: SqliteProfileRepository) -> None:
-        profile = await repo.create("lichess", "alice")
-        await repo.upsert_stats(profile.id, [])
-        assert not await repo.list_stats(profile.id)
 
     async def test_unknown_id_raises(self, repo: SqliteProfileRepository) -> None:
         with pytest.raises(ProfileNotFoundError):

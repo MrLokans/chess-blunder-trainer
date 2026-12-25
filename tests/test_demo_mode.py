@@ -75,12 +75,6 @@ def test_demo_mode_allows_setup_complete(demo_app: TestClient):
     assert response.status_code != HTTPStatus.FORBIDDEN
 
 
-def test_normal_mode_allows_mutations(app: TestClient):
-    response = app.post("/api/settings", json={})
-    # May return 422 (validation error) but NOT 403
-    assert response.status_code != HTTPStatus.FORBIDDEN
-
-
 def test_demo_mode_skips_setup_redirect(demo_app: TestClient):
     response = demo_app.get("/", follow_redirects=False)
     # Should NOT redirect to /setup

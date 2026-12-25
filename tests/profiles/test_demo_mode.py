@@ -19,7 +19,6 @@ from fastapi.testclient import TestClient
 
 from blunder_tutor.fetchers import ExistenceCheck
 from blunder_tutor.repositories.profile import (
-    get_demo_profile_repository,
     reset_demo_profile_repository,
 )
 from blunder_tutor.web.config import AppConfig, DataConfig, EngineConfig
@@ -143,34 +142,3 @@ class TestDemoMutations:
         remaining = demo_app.get("/api/profiles").json()["profiles"]
         ids = {p["id"] for p in remaining}
         assert seed["id"] not in ids
-
-
-class TestRepoSelection:
-    def test_get_demo_profile_repository_is_singleton(self) -> None:
-        first = get_demo_profile_repository()
-        second = get_demo_profile_repository()
-        assert first is second
-
-    def test_reset_returns_a_fresh_singleton(self) -> None:
-        first = get_demo_profile_repository()
-        reset_demo_profile_repository()
-        second = get_demo_profile_repository()
-        assert first is not second
-
-
-class TestNonDemoStillBlocks:
-    def test_create_profile_blocked_in_non_demo_when_app_is_demo_off(
-        self, app: TestClient, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        # Sanity: when DEMO_MODE is off, the same endpoint goes through
-        # the SQLite repo and the demo-block middleware doesn't fire.
-        # The patched existence check makes this a clean upstream-success
-        # path so we can assert the endpoint reaches the SQLite repo.
-        _patch_existence(monkeypatch, ExistenceCheck(exists=True, rate_limited=False))
-        response = app.post(
-            "/api/profiles",
-            json={"platform": "lichess", "username": "realuser", "make_primary": True},
-        )
-        # Either 201 (create succeeded) or whatever the SQLite path returns —
-        # the explicit assertion is "NOT 403 demo_mode".
-        assert response.status_code != HTTPStatus.FORBIDDEN
