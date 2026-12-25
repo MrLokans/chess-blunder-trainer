@@ -35,6 +35,8 @@ _HOURS_PER_DAY = 24
 _DAYS_PER_YEAR = 365
 LOCALE_COOKIE_MAX_AGE_SECONDS = _DAYS_PER_YEAR * _HOURS_PER_DAY * _SECONDS_PER_HOUR
 
+_PIECE_SET_IDS = frozenset(ps["id"] for ps in schemas.PIECE_SETS)
+
 settings_router = APIRouter()
 
 
@@ -133,18 +135,19 @@ async def get_board_settings(settings_repo: SettingsRepoDep) -> dict[str, str | 
     colours = (board_light, board_dark)
     valid_colours = all(colour and schemas.is_hex_color(colour) for colour in colours)
     return {
-        "piece_set": piece_set or schemas.DEFAULT_PIECE_SET,
+        "piece_set": piece_set
+        if piece_set in _PIECE_SET_IDS
+        else schemas.DEFAULT_PIECE_SET,
         "board_light": board_light if valid_colours else None,
         "board_dark": board_dark if valid_colours else None,
     }
 
 
 def _validate_piece_set(value: str) -> None:
-    valid_sets = {ps["id"] for ps in schemas.PIECE_SETS}
-    if value not in valid_sets:
+    if value not in _PIECE_SET_IDS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid piece set. Valid options: {', '.join(valid_sets)}",
+            detail=f"Invalid piece set. Valid options: {', '.join(sorted(_PIECE_SET_IDS))}",
         )
 
 

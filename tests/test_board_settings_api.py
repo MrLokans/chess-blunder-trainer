@@ -97,6 +97,12 @@ def test_get_board_settings_discards_legacy_partial_or_invalid_colors(app, db_pa
     assert data["board_dark"] is None
 
 
+def test_get_board_settings_replaces_a_removed_piece_set(app, db_path):
+    asyncio.run(write_settings(db_path, board_piece_set="wikipedia"))
+
+    assert app.get("/api/settings/board").json()["piece_set"] == "gioco"
+
+
 def test_update_board_settings(app):
     # Update settings
     response = app.post(
