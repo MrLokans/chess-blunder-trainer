@@ -381,29 +381,14 @@
     ],
     "motion": [
       {
-        "name": "transition-fast",
-        "value": "0.1s ease",
-        "purpose": "Micro state changes."
-      },
-      {
         "name": "transition",
         "value": "0.15s ease",
         "purpose": "Default hover and colour transitions on buttons, tabs, inputs."
       },
       {
-        "name": "transition-slow",
-        "value": "0.25s ease",
-        "purpose": "Larger state changes."
-      },
-      {
         "name": "chart-grow",
         "value": "height 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
         "purpose": "Trend bars growing in; disabled under prefers-reduced-motion."
-      },
-      {
-        "name": "fade-up",
-        "value": "opacity 0 to 1, translateY(8px) to 0",
-        "purpose": "Entrance keyframe in base.css."
       }
     ],
     "breakpoints": [

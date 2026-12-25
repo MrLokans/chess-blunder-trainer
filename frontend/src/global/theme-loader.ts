@@ -95,7 +95,7 @@ export function removeTheme(): void {
     root.style.removeProperty(property);
   }
   for (const property of [
-    '--user-accent-hover', '--user-success-bg', '--user-success-border',
+    '--user-success-bg', '--user-success-border',
     '--user-error-bg', '--user-error-border', '--user-warning-bg', '--user-warning-border',
     '--user-on-warning', '--user-on-success', '--user-success-hover', '--user-warning-hover',
     '--user-on-phase-middlegame', '--user-focus-ring',
@@ -107,7 +107,6 @@ export function removeTheme(): void {
 export function applyTheme(theme: ThemeColors): void {
   const root = document.documentElement;
   const derived = {
-    '--user-accent-hover': theme.primary && adjustColor(theme.primary, -15),
     '--user-success-bg': theme.success && adjustColor(theme.success, 85, 0.15),
     '--user-success-border': theme.success && adjustColor(theme.success, 50, 0.4),
     '--user-error-bg': theme.error && adjustColor(theme.error, 85, 0.15),

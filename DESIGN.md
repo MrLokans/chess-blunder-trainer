@@ -228,7 +228,7 @@ Responsive behaviour collapses rather than rearranges: at 1080px both the trend 
 
 ## Elevation & Depth
 
-The system is flat. Shadow tokens (shadow-sm through shadow-lg) are deliberately set to none. Depth is expressed by rules (3px ink section dividers, 2px control outlines, 1px light rules between rows), by inversion (the active nav item and hovered outline buttons flip to ink-on-paper reversed), and by the modal backdrop scrim. Box-shadow appears only as a stroke technique: 3px outer frames on mini boards (ink, or green for the best move), inset square highlight rings on the chessboard, and the two-ring focus indicator.
+The system is flat: there are no shadow tokens. Depth is expressed by rules (3px ink section dividers, 2px control outlines, 1px light rules between rows), by inversion (the active nav item and hovered outline buttons flip to ink-on-paper reversed), and by the modal backdrop scrim. Box-shadow appears only as a stroke technique: 3px outer frames on mini boards (ink, or green for the best move), inset square highlight rings on the chessboard, and the two-ring focus indicator.
 
 ### Named Rules
 **The Flat Paper Rule.** Nothing floats. Surfaces do not cast shadows; if something needs separating, draw a rule.

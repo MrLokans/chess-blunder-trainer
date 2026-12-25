@@ -13,13 +13,6 @@
   display: block;
 }
 
-.profiles-app--loading {
-  padding: var(--s-2xl);
-  text-align: center;
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-}
-
 .profiles-app__sidebar {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,6 @@
   #dashboard-root {
     --dashboard-positive: var(--color-dashboard-positive);
     --dashboard-info: var(--color-dashboard-info);
-    --dashboard-caution: var(--color-dashboard-caution);
     --dashboard-negative: var(--color-dashboard-negative);
   }
 
@@ -198,15 +197,6 @@
     text-align: center;
     padding: var(--s-xl);
     color: var(--text-muted);
-  }
-
-  /* Legacy checkbox-label kept for compat */
-  .checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: var(--s-xs);
-    cursor: pointer;
-    font-size: var(--text-sm);
   }
 
   /* ==========================================================================
@@ -457,42 +447,6 @@
   }
 
   /* ==========================================================================
-     Conversion & Resilience
-     ========================================================================== */
-
-  .cr-metrics {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--s-md);
-    margin-top: var(--s-md);
-  }
-
-  @media (max-width: 480px) {
-    .cr-metrics {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .cr-metric-label {
-    font-size: var(--text-sm);
-    color: var(--text-muted);
-    margin-bottom: var(--s-xs);
-  }
-
-  .cr-metric-value {
-    font-size: 2.75rem;
-    font-weight: 700;
-    line-height: 1;
-    margin-bottom: var(--s-xs);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .cr-metric-detail {
-    font-size: var(--text-sm);
-    color: var(--text-muted);
-  }
-
-  /* ==========================================================================
      Collapse Point
      ========================================================================== */
 
@@ -555,15 +509,6 @@
     padding: var(--s-sm);
     text-align: left;
     border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .eco-table th {
-    font-family: var(--font-ui);
-    font-weight: 400;
-    font-size: var(--text-xs);
-    letter-spacing: var(--ls-wide);
-    text-transform: uppercase;
-    color: var(--text-muted);
   }
 
   .eco-code {
