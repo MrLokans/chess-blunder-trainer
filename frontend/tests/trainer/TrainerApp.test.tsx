@@ -35,6 +35,7 @@ vi.mock('../../src/shared/api', () => ({
     jobs: { list: vi.fn().mockResolvedValue([]) },
     starred: { isStarred: vi.fn().mockResolvedValue({ starred: false }) },
     debug: { gameInfo: vi.fn() },
+    srs: { status: vi.fn() },
   },
   ApiError: class ApiError extends Error {
     status: number;
@@ -42,7 +43,7 @@ vi.mock('../../src/shared/api', () => ({
   },
 }));
 
-import { ApiError } from '../../src/shared/api';
+import { ApiError, client } from '../../src/shared/api';
 import { TrainerApp } from '../../src/trainer/TrainerApp';
 import { STORAGE_KEYS } from '../../src/shared/storage-keys';
 
@@ -73,7 +74,6 @@ beforeEach(() => {
 
 describe('TrainerApp', () => {
   it('offers to clear the filters when they hide every blunder', async () => {
-    const { client } = await import('../../src/shared/api');
     localStorage.setItem(STORAGE_KEYS.trainerColor, 'white');
     vi.mocked(client.trainer.getPuzzle).mockRejectedValueOnce(new ApiError(400, 'No blunders found.'));
     render(<TrainerApp />);
@@ -85,8 +85,17 @@ describe('TrainerApp', () => {
     expect(vi.mocked(client.trainer.getPuzzle).mock.calls.map(([params]) => params)).toEqual([{ colors: ['white'] }, {}]);
   });
 
+  it('says when hidden cards are due for review, with filters on too', async () => {
+    window.__features = { 'trainer.srs': true };
+    localStorage.setItem(STORAGE_KEYS.trainerColor, 'white');
+    vi.mocked(client.srs.status).mockResolvedValue({ due: 0, active: 5, next_due_at: '2026-07-08T00:00:00Z' });
+    vi.mocked(client.trainer.getPuzzle).mockRejectedValueOnce(new ApiError(400, 'No blunders found.'));
+    render(<TrainerApp />);
+    await screen.findByText('trainer.empty.no_matching_title');
+    expect(await screen.findByText(/trainer\.srs\.empty_hint/)).toBeDefined();
+  });
+
   it('points to imports, not to filters, when nothing is filtered', async () => {
-    const { client } = await import('../../src/shared/api');
     vi.mocked(client.trainer.getPuzzle).mockRejectedValueOnce(new ApiError(400, 'No blunders found.'));
     render(<TrainerApp />);
     await screen.findByText('trainer.empty.no_blunders_title');
@@ -94,7 +103,6 @@ describe('TrainerApp', () => {
   });
 
   it('opens on the pattern named in the URL, loads once with it and cleans the URL', async () => {
-    const { client } = await import('../../src/shared/api');
     localStorage.setItem(STORAGE_KEYS.trainerColor, 'white');
     localStorage.setItem(STORAGE_KEYS.trainerPhases, JSON.stringify(['endgame']));
     window.history.replaceState(null, '', '/?pattern=hanging_piece');
@@ -128,7 +136,6 @@ describe('TrainerApp', () => {
   });
 
   it('ignores an unknown pattern in the URL', async () => {
-    const { client } = await import('../../src/shared/api');
     window.history.replaceState(null, '', '/?pattern=bogus');
     render(<TrainerApp />);
     await waitFor(() => {
@@ -139,7 +146,6 @@ describe('TrainerApp', () => {
   });
 
   it('loads one new puzzle when the filters drawer closes, not on every change', async () => {
-    const { client } = await import('../../src/shared/api');
     render(<TrainerApp />);
     fireEvent.click(await screen.findByTestId('change-filters'));
     const callsBefore = vi.mocked(client.trainer.getPuzzle).mock.calls.length;
@@ -158,7 +164,6 @@ describe('TrainerApp', () => {
   });
 
   it('submits a board move immediately', async () => {
-    const { client } = await import('../../src/shared/api');
     const history: Array<{ san: string; from: string; to: string }> = [];
     (globalThis as Record<string, unknown>).Chess = function () {
       return {
