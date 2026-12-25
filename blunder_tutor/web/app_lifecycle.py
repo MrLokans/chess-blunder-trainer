@@ -409,7 +409,12 @@ def build_resources(config: AppConfig) -> AppResources:
         db_path_resolver=_db_path_resolver(config, auth),
         event_bus=event_bus,
         connection_manager=ConnectionManager(event_bus),
-        work_coordinator=WorkCoordinator(engine_path=config.engine_path),
+        work_coordinator=WorkCoordinator(
+            engine_path=config.engine_path,
+            pool_size=config.engine.pool_size,
+            hash_mb=config.engine.hash_mb,
+            threads_per_engine=config.engine.threads,
+        ),
         i18n=i18n,
         templates=_build_templates(config),
         cache=CacheRuntime(

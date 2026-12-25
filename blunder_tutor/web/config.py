@@ -111,6 +111,19 @@ class AuthConfig(BaseModel):
 
 class EngineConfig(BaseModel):
     time_limit: float = DEFAULT_ENGINE_TIME_LIMIT
+    pool_size: int | None = None
+    hash_mb: int | None = None
+    threads: int | None = None
+
+    @model_validator(mode="after")
+    def _check_invariants(self) -> Self:
+        if self.pool_size is not None and self.pool_size < 1:
+            raise ValueError(f"ENGINE_POOL_SIZE must be >= 1, got {self.pool_size}")
+        if self.hash_mb is not None and self.hash_mb < 1:
+            raise ValueError(f"ENGINE_HASH_MB must be >= 1, got {self.hash_mb}")
+        if self.threads is not None and self.threads < 1:
+            raise ValueError(f"ENGINE_THREADS must be >= 1, got {self.threads}")
+        return self
 
 
 class ThrottleConfig(BaseModel):
@@ -152,10 +165,10 @@ class AppConfig(BaseModel):
         return self
 
 
-def _parse_positive_int(environ: Mapping, key: str, default: int) -> int:
+def _parse_optional_positive_int_env(environ: Mapping, key: str) -> int | None:
     raw = environ.get(key)
     if raw is None:
-        return default
+        return None
     if raw == "":
         raise ValueError(
             f"{key} is set to an empty string; unset it to use the default"
@@ -167,6 +180,19 @@ def _parse_positive_int(environ: Mapping, key: str, default: int) -> int:
     if value < 1:
         raise ValueError(f"{key} must be >= 1, got {value}")
     return value
+
+
+def _parse_positive_int(environ: Mapping, key: str, default: int) -> int:
+    value = _parse_optional_positive_int_env(environ, key)
+    return default if value is None else value
+
+
+def _build_engine_config(environ: Mapping) -> EngineConfig:
+    return EngineConfig(
+        pool_size=_parse_optional_positive_int_env(environ, "ENGINE_POOL_SIZE"),
+        hash_mb=_parse_optional_positive_int_env(environ, "ENGINE_HASH_MB"),
+        threads=_parse_optional_positive_int_env(environ, "ENGINE_THREADS"),
+    )
 
 
 def _parse_auth_mode(raw: str | None) -> AuthMode:
@@ -262,6 +288,7 @@ def config_factory(
         data=data,
         allowed_hosts=allowed_hosts,
         engine_path=final_engine_path,
+        engine=_build_engine_config(environ),
         demo_mode=parse_bool(environ.get("DEMO_MODE"), default=False),
         vite_dev=parse_bool(environ.get("VITE_DEV"), default=False),
         throttle=throttle,
