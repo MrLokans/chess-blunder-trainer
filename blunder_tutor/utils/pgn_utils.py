@@ -2,21 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import io
-from pathlib import Path
 
 import chess
 import chess.pgn
 
 from blunder_tutor.repositories.game_types import GameMetadata
 from blunder_tutor.utils.date_utils import parse_pgn_datetime_iso
-
-
-def load_game(pgn_path: Path) -> chess.pgn.Game:
-    with pgn_path.open("r", encoding="utf-8") as pgn_file:
-        game = chess.pgn.read_game(pgn_file)
-    if game is None:
-        raise ValueError(f"Invalid PGN: {pgn_path}")
-    return game
 
 
 def load_game_from_string(pgn_content: str) -> chess.pgn.Game:

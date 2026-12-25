@@ -86,13 +86,6 @@ class TestStepCompletion:
         await analysis_repo.mark_steps_completed("g1", ["eco"])
         assert await analysis_repo.is_step_completed("g1", "eco")
 
-    async def test_get_completed_steps(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo)
-        await analysis_repo.mark_steps_completed("g1", ["eco"])
-        await analysis_repo.mark_steps_completed("g1", ["phase"])
-        steps = await analysis_repo.get_completed_steps("g1")
-        assert steps == {"eco", "phase"}
-
 
 class TestPhaseBackfill:
     async def test_get_game_ids_missing_phase(self, analysis_repo: AnalysisRepository):

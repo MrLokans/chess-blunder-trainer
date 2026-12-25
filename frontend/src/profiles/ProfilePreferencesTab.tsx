@@ -166,7 +166,6 @@ export function ProfilePreferencesTab({
         message={t('profiles.delete.confirm_message')}
         confirmLabel={t('profiles.delete.detach_games')}
         cancelLabel={t('profiles.delete.cancel')}
-        defaultFocus="confirm"
         onConfirm={() => { void handleDelete(true); }}
         secondaryAction={{
           label: t('profiles.delete.delete_games'),

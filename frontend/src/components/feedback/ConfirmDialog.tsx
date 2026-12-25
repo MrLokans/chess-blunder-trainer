@@ -8,8 +8,6 @@ export interface ConfirmDialogAction {
   onConfirm: () => void;
 }
 
-export type ConfirmDefaultFocus = 'confirm' | 'cancel' | 'secondary';
-
 export interface ConfirmDialogProps {
   open: boolean;
   onClose: () => void;
@@ -18,7 +16,6 @@ export interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel: string;
   destructive?: boolean;
-  defaultFocus?: ConfirmDefaultFocus;
   onConfirm: () => void;
   secondaryAction?: ConfirmDialogAction;
 }
@@ -31,20 +28,10 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   destructive = false,
-  defaultFocus = 'confirm',
   onConfirm,
   secondaryAction,
 }: ConfirmDialogProps) {
   const confirmRef = useRef<HTMLButtonElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const secondaryRef = useRef<HTMLButtonElement>(null);
-
-  const initialFocusRef =
-    defaultFocus === 'cancel'
-      ? cancelRef
-      : defaultFocus === 'secondary'
-        ? secondaryRef
-        : confirmRef;
 
   const handleConfirm = () => {
     onConfirm();
@@ -59,15 +46,14 @@ export function ConfirmDialog({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={title} size="sm" initialFocusRef={initialFocusRef}>
+    <Modal open={open} onClose={onClose} title={title} size="sm" initialFocusRef={confirmRef}>
       <p class="confirm-dialog__message">{message}</p>
       <div class="confirm-dialog__actions">
-        <Button ref={cancelRef} variant="ghost" onClick={onClose} testId="confirm-dialog-cancel">
+        <Button variant="ghost" onClick={onClose} testId="confirm-dialog-cancel">
           {cancelLabel}
         </Button>
         {secondaryAction && (
           <Button
-            ref={secondaryRef}
             variant={secondaryAction.destructive ? 'danger' : 'secondary'}
             onClick={handleSecondary}
             testId="confirm-dialog-secondary"

@@ -12,7 +12,6 @@ export interface ModalProps {
   size?: ModalSize;
   placement?: ModalPlacement;
   initialFocusRef?: RefObject<HTMLElement | null>;
-  closeLabel?: string;
   children?: ComponentChildren;
 }
 
@@ -32,7 +31,6 @@ export function Modal({
   size = 'md',
   placement = 'center',
   initialFocusRef,
-  closeLabel = t('common.close'),
   children,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -106,7 +104,7 @@ export function Modal({
       >
         <div class="modal-header">
           <h3 id={titleId}>{title}</h3>
-          <button type="button" class="modal-close" onClick={onClose} aria-label={closeLabel}>
+          <button type="button" class="modal-close" onClick={onClose} aria-label={t('common.close')}>
             &times;
           </button>
         </div>

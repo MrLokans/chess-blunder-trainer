@@ -39,13 +39,6 @@ class TestStarredPuzzleRepository:
         items2 = await starred_repo.list_starred(limit=2, offset=2)
         assert len(items2) == 2
 
-    async def test_delete_all(self, starred_repo: StarredPuzzleRepository):
-        await starred_repo.star("game1", 10)
-        await starred_repo.star("game2", 20)
-        count = await starred_repo.delete_all()
-        assert count == 2
-        assert await starred_repo.count_starred() == 0
-
 
 class TestStarredAPI:
     def test_check_starred(self, app):

@@ -11,7 +11,6 @@ if TYPE_CHECKING:
 
 class PipelinePreset(Enum):
     FULL = ["eco", "stockfish", "move_quality", "phase", "traps", "write"]
-    FAST = ["eco", "phase"]
     BACKFILL_ECO = ["eco"]
     BACKFILL_PHASE = ["phase"]
     BACKFILL_TRAPS = ["traps"]
@@ -38,16 +37,6 @@ class AnalysisPipeline:
         self.config = config
         self._steps_by_id = {step.step_id: step for step in available_steps}
         self._validate_steps()
-
-    @classmethod
-    def from_preset(
-        cls,
-        preset: PipelinePreset,
-        available_steps: Iterable[AnalysisStep],
-        force_rerun: bool = False,
-    ) -> AnalysisPipeline:
-        config = PipelineConfig.from_preset(preset, force_rerun)
-        return cls(config, available_steps)
 
     def get_ordered_steps(self) -> list[AnalysisStep]:
         requested_ids = set(self.config.steps)

@@ -1,101 +1,85 @@
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from http import HTTPStatus
 
 import httpx2
 import pytest
 
-from blunder_tutor.fetchers.chesscom import validate_username as chesscom_validate
-from blunder_tutor.fetchers.lichess import validate_username as lichess_validate
-from blunder_tutor.fetchers.validation import validate_username
+from blunder_tutor.fetchers import ExistenceCheck
+from blunder_tutor.fetchers.resilience import RetryableHTTPError
+from blunder_tutor.fetchers.validation import check_username_existence
+
+USER_URLS = [
+    ("lichess", "https://lichess.org/api/user/MagnusCarlsen"),
+    ("chesscom", "https://api.chess.com/pub/player/magnuscarlsen"),
+]
 
 
-def _mock_response(status_code: int) -> httpx2.Response:
-    return httpx2.Response(
-        status_code=status_code, request=httpx2.Request("GET", "http://test")
+def _answer(
+    monkeypatch: pytest.MonkeyPatch, platform: str, status: HTTPStatus
+) -> list[str]:
+    urls: list[str] = []
+
+    # Stands in for `fetch_with_retry` so 429 and 5xx answers skip its real backoff.
+    async def fake_fetch(_client: httpx2.AsyncClient, url: str) -> httpx2.Response:
+        urls.append(url)
+        response = httpx2.Response(status, request=httpx2.Request("GET", url))
+        if status in {
+            HTTPStatus.TOO_MANY_REQUESTS,
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+        }:
+            raise RetryableHTTPError(response)
+        return response.raise_for_status()
+
+    monkeypatch.setattr(
+        f"blunder_tutor.fetchers.{platform}.fetch_with_retry", fake_fetch
     )
+    return urls
 
 
-@pytest.mark.asyncio
-async def test_lichess_validate_existing_user():
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(return_value=_mock_response(200))
+@pytest.mark.parametrize(("platform", "url"), USER_URLS)
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (HTTPStatus.OK, ExistenceCheck(exists=True, rate_limited=False)),
+        (HTTPStatus.NOT_FOUND, ExistenceCheck(exists=False, rate_limited=False)),
+        (HTTPStatus.TOO_MANY_REQUESTS, ExistenceCheck(exists=False, rate_limited=True)),
+    ],
+)
+async def test_status_decides_existence(
+    monkeypatch: pytest.MonkeyPatch,
+    platform: str,
+    url: str,
+    status: HTTPStatus,
+    expected: ExistenceCheck,
+):
+    urls = _answer(monkeypatch, platform, status)
 
-    with patch(
-        "blunder_tutor.fetchers.lichess.httpx2.AsyncClient", return_value=mock_client
-    ):
-        assert await lichess_validate("DrNykterstein") is True
-
-
-@pytest.mark.asyncio
-async def test_lichess_validate_nonexistent_user():
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(return_value=_mock_response(404))
-
-    with patch(
-        "blunder_tutor.fetchers.lichess.httpx2.AsyncClient", return_value=mock_client
-    ):
-        assert await lichess_validate("thisuserdoesnotexist999") is False
+    assert await check_username_existence(platform, "MagnusCarlsen") == expected
+    assert urls == [url]
 
 
-@pytest.mark.asyncio
-async def test_chesscom_validate_existing_user():
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(return_value=_mock_response(200))
+@pytest.mark.parametrize("platform", ["lichess", "chesscom"])
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [
+        (HTTPStatus.INTERNAL_SERVER_ERROR, RetryableHTTPError),
+        (HTTPStatus.FORBIDDEN, httpx2.HTTPStatusError),
+    ],
+)
+async def test_other_failures_are_not_reported_as_missing_user(
+    monkeypatch: pytest.MonkeyPatch,
+    platform: str,
+    status: HTTPStatus,
+    error: type[Exception],
+):
+    _answer(monkeypatch, platform, status)
 
-    with patch(
-        "blunder_tutor.fetchers.chesscom.httpx2.AsyncClient", return_value=mock_client
-    ):
-        assert await chesscom_validate("MagnusCarlsen") is True
-
-
-@pytest.mark.asyncio
-async def test_chesscom_validate_nonexistent_user():
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(return_value=_mock_response(404))
-
-    with patch(
-        "blunder_tutor.fetchers.chesscom.httpx2.AsyncClient", return_value=mock_client
-    ):
-        assert await chesscom_validate("thisuserdoesnotexist999") is False
+    with pytest.raises(error):
+        await check_username_existence(platform, "MagnusCarlsen")
 
 
-@pytest.mark.asyncio
-async def test_lichess_validate_handles_network_error():
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(side_effect=httpx2.ConnectError("connection refused"))
-
-    with patch(
-        "blunder_tutor.fetchers.lichess.httpx2.AsyncClient", return_value=mock_client
-    ):
-        assert await lichess_validate("anyuser") is False
-
-
-@pytest.mark.asyncio
-async def test_validate_username_dispatcher():
-    with patch.dict(
-        "blunder_tutor.fetchers.validation.VALIDATORS",
-        {"lichess": AsyncMock(return_value=True)},
-    ):
-        assert await validate_username("lichess", "test") is True
-
-    with patch.dict(
-        "blunder_tutor.fetchers.validation.VALIDATORS",
-        {"chesscom": AsyncMock(return_value=False)},
-    ):
-        assert await validate_username("chesscom", "test") is False
-
-
-@pytest.mark.asyncio
-async def test_validate_username_unknown_platform():
-    assert await validate_username("unknown_platform", "test") is False
+async def test_unknown_platform_does_not_exist():
+    assert await check_username_existence("unknown_platform", "test") == (
+        ExistenceCheck(exists=False, rate_limited=False)
+    )

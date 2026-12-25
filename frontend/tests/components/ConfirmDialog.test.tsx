@@ -78,11 +78,10 @@ describe('ConfirmDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  test('defaultFocus=confirm focuses the primary action on open', () => {
+  test('focuses the primary action on open', () => {
     render(
       <ConfirmDialog
         {...baseProps}
-        defaultFocus="confirm"
         onClose={() => {}}
         onConfirm={() => {}}
       />,

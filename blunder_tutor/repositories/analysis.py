@@ -295,15 +295,6 @@ class AnalysisRepository(BaseDbRepository):
                 [(game_id, step_id, completed_at) for step_id in step_ids],
             )
 
-    async def get_completed_steps(self, game_id: str) -> set[str]:
-        conn = await self.get_connection()
-        async with conn.execute(
-            "SELECT step_id FROM analysis_step_status WHERE game_id = ?",
-            (game_id,),
-        ) as cursor:
-            rows = await cursor.fetchall()
-        return {row["step_id"] for row in rows}
-
     async def is_step_completed(self, game_id: str, step_id: str) -> bool:
         conn = await self.get_connection()
         async with conn.execute(
