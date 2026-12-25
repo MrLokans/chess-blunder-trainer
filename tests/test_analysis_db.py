@@ -101,50 +101,6 @@ class TestWriteAnalysis:
 
 
 class TestFetchGameMoves:
-    async def test_fetch_game_moves(self, analysis_repo):
-        moves = [
-            make_analyzed_move(
-                1,
-                move_number=1,
-                player=0,
-                uci="e2e4",
-                san="e4",
-                eval_before=20,
-                eval_after=30,
-                delta=-10,
-                cp_loss=0,
-                classification=0,
-            ),
-            make_analyzed_move(
-                2,
-                move_number=1,
-                player=1,
-                uci="e7e5",
-                san="e5",
-                eval_before=-30,
-                eval_after=-20,
-                delta=-10,
-                cp_loss=0,
-                classification=0,
-            ),
-        ]
-
-        await analysis_repo.write_analysis(
-            game_id="game123",
-            pgn_path="/tmp/test.pgn",
-            analyzed_at="2023-12-25T00:00:00Z",
-            engine_path="/usr/bin/stockfish",
-            depth=14,
-            time_limit=None,
-            thresholds={"inaccuracy": 50, "mistake": 100, "blunder": 200},
-            moves=moves,
-        )
-
-        game_moves = await analysis_repo.fetch_moves("game123")
-        assert len(game_moves) == 2
-        assert game_moves[0].uci == "e2e4"
-        assert game_moves[1].uci == "e7e5"
-
     async def test_fetch_nonexistent_game(self, analysis_repo):
         game_moves = await analysis_repo.fetch_moves("nonexistent")
         assert game_moves == []

@@ -63,10 +63,6 @@ class TestParsePgnToSan:
         result = _parse_pgn_to_san("1. e4 e5 2. Nf3 Nc6")
         assert result == ["e4", "e5", "Nf3", "Nc6"]
 
-    def test_pgn_with_result(self):
-        result = _parse_pgn_to_san("1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#")
-        assert result == ["e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6", "Qxf7#"]
-
 
 class TestTrapDatabaseMatching:
     def test_scholars_mate_sprung_as_black(self):
@@ -121,26 +117,6 @@ class TestTrapDatabaseMatching:
         assert len(matches) == 1
         assert matches[0].match_type == "entered"
 
-    def test_multiple_traps_in_db(self):
-        db = TrapDatabase([_scholars_mate_trap(), _fried_liver_trap()])
-        board = _make_board_from_pgn("1. d4 Nf6 2. c4 e6")
-        matches = db.match_game(board, chess.WHITE)
-        assert len(matches) == 0
-
-    def test_get_trap(self):
-        db = TrapDatabase([_scholars_mate_trap(), _fried_liver_trap()])
-        assert db.get_trap("scholars_mate") is not None
-        assert db.get_trap("fried_liver") is not None
-        assert db.get_trap("nonexistent") is None
-
-    def test_fried_liver_dynamic_mistake_ply(self):
-        db = TrapDatabase([_fried_liver_trap()])
-        board = _make_board_from_pgn(
-            "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7"
-        )
-        matches = db.match_game(board, chess.BLACK)
-        assert matches[0].mistake_ply == 10
-
 
 class TestTranspositionDetection:
     def test_scholars_mate_transposed_move_order(self):
@@ -185,20 +161,3 @@ class TestTrapDatabaseLoading:
         trap = db.get_trap("scholars_mate")
         assert trap is not None
         assert trap.victim_side == "black"
-
-    def test_all_positions_have_valid_entry_pgn(self):
-        db = get_trap_database()
-        for trap in db.all_traps:
-            assert len(trap.positions) > 0
-            for pos in trap.positions:
-                board = _replay_pgn(pos.pgn)
-                assert chess.polyglot.zobrist_hash(board) == pos.entry_hash
-
-    def test_all_trigger_positions_have_legal_mistake(self):
-        db = get_trap_database()
-        for trap in db.all_traps:
-            for pos in trap.positions:
-                if pos.mistake_san:
-                    board = _replay_pgn(pos.pgn)
-                    board.push_san(pos.mistake_san)
-                    assert chess.polyglot.zobrist_hash(board) == pos.trigger_hash

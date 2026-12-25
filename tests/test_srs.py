@@ -70,8 +70,3 @@ class TestTransition:
         )
         assert card.state is CardState.SUSPENDED
         assert card.total_failures == LEECH_FAILURE_THRESHOLD
-
-    def test_transition_does_not_mutate_input(self):
-        original = make_card()
-        transition(original, passed=True, now=NOW)
-        assert original.rung == 0

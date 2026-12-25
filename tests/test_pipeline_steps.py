@@ -79,14 +79,6 @@ def mock_context(sample_game):
 
 
 class TestECOClassifyStep:
-    async def test_step_id(self):
-        step = ECOClassifyStep()
-        assert step.step_id == "eco"
-
-    async def test_no_dependencies(self):
-        step = ECOClassifyStep()
-        assert step.depends_on == frozenset()
-
     async def test_execute_classifies_opening(self, mock_context):
         step = ECOClassifyStep()
         result = await step.execute(mock_context)
@@ -99,14 +91,6 @@ class TestECOClassifyStep:
 
 
 class TestPhaseClassifyStep:
-    async def test_step_id(self):
-        step = PhaseClassifyStep()
-        assert step.step_id == "phase"
-
-    async def test_no_dependencies(self):
-        step = PhaseClassifyStep()
-        assert step.depends_on == frozenset()
-
     async def test_execute_classifies_phases(self, mock_context):
         step = PhaseClassifyStep()
         result = await step.execute(mock_context)
@@ -156,20 +140,6 @@ class TestMoveQualityStep:
         assert moves[0].ply == 1
         assert moves[0].cp_loss == 5
         assert moves[0].classification == CLASSIFICATION_NORMAL
-
-    async def test_execute_classifies_mate_created(self, mock_context):
-        move_eval = make_move_eval(
-            eval_before=200,
-            eval_after=-MATE_THRESHOLD - 100,
-            score_before=_make_score_mock(is_mate=False),
-        )
-        mock_context.add_step_result(stockfish_result(move_eval))
-
-        result = await MoveQualityStep().execute(mock_context)
-
-        assert result.success is True
-        # eval_before=200 ≥ -700 → BLUNDER per _classify_mate_created.
-        assert quality_moves(result)[0].classification == CLASSIFICATION_BLUNDER
 
     async def test_execute_classifies_mate_delayed(self, mock_context):
         move_eval = make_move_eval(

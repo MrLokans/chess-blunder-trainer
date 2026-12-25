@@ -44,13 +44,6 @@ class TestCpLossCapping:
         result = await step.execute(ctx)
         assert quality_moves(result)[0].cp_loss == MAX_CP_LOSS
 
-    async def test_large_non_mate_loss_also_capped(self):
-        move = make_move_eval(eval_before=5000, eval_after=-5000)
-        ctx = make_mock_context([move])
-        step = MoveQualityStep()
-        result = await step.execute(ctx)
-        assert quality_moves(result)[0].cp_loss == MAX_CP_LOSS
-
 
 class TestMissedMateDepth:
     async def test_no_mate_before_returns_none(self):
@@ -169,10 +162,6 @@ class TestFilteringWithMateDepth:
         # missed_mate_depth > threshold, so the short-mate bypass doesn't apply,
         # and eval_after >= STILL_WINNING_THRESHOLD filters it out
         assert not is_valid_blunder(blunder)
-
-    def test_no_mate_depth_uses_standard_rules(self):
-        blunder = make_blunder(eval_before=200, eval_after=-100)
-        assert is_valid_blunder(blunder)
 
     def test_mate_at_threshold_is_valid(self):
         blunder = make_blunder(

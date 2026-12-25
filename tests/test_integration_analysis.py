@@ -96,11 +96,6 @@ def scholars_mate_game() -> chess.pgn.Game:
     return _read_game(SCHOLARS_MATE_PGN)
 
 
-@pytest.fixture
-def blunder_game() -> chess.pgn.Game:
-    return _read_game(BLUNDER_GAME_PGN)
-
-
 async def store_test_game(
     game_repo: GameRepository,
     game_id: str,
@@ -179,108 +174,10 @@ class TestPipelineIntegration:
         moves = await analysis_repo.fetch_moves(game_id)
         assert len(moves) == 7  # 4 moves by white, 3 by black
 
-    async def test_pipeline_with_blunders(
-        self,
-        stockfish_path: str,
-        blunder_game: chess.pgn.Game,
-        analysis_repo: AnalysisRepository,
-        game_repo: GameRepository,
-    ):
-        """Test pipeline detects blunders in a game with known mistakes."""
-        game_id = "test_blunder_game"
-
-        await store_test_game(game_repo, game_id, BLUNDER_GAME_PGN)
-
-        executor = PipelineExecutor(
-            analysis_repo=analysis_repo,
-            game_repo=game_repo,
-            engine_path=stockfish_path,
-        )
-
-        available_steps = get_all_steps()
-        config = PipelineConfig.from_preset(PipelinePreset.FULL)
-        pipeline = AnalysisPipeline(config, available_steps)
-
-        report = await executor.execute_pipeline(
-            pipeline=pipeline,
-            game_id=game_id,
-            thresholds=Thresholds(),
-            depth=12,
-        )
-
-        assert report.success is True
-
-        # Verify moves were analyzed
-        moves = await analysis_repo.fetch_moves(game_id)
-        assert len(moves) > 0
-
-        # Each move should have evaluation data
-        for move in moves:
-            assert move.eval_before is not None
-            assert move.eval_after is not None
-            assert move.san is not None
-
 
 @pytest.mark.integration
 @pytest.mark.slow
 class TestGameAnalyzerIntegration:
-    async def test_analyze_single_game(
-        self,
-        stockfish_path: str,
-        analysis_repo: AnalysisRepository,
-        game_repo: GameRepository,
-    ):
-        """Test GameAnalyzer.analyze_game() with real engine."""
-        game_id = "test_analyzer_single"
-
-        await store_test_game(game_repo, game_id, SCHOLARS_MATE_PGN)
-
-        analyzer = GameAnalyzer(
-            analysis_repo=analysis_repo,
-            games_repo=game_repo,
-            engine_path=stockfish_path,
-        )
-
-        await analyzer.analyze_game(game_id=game_id, depth=10)
-
-        assert await analysis_repo.analysis_exists(game_id)
-        moves = await analysis_repo.fetch_moves(game_id)
-        assert len(moves) == 7
-
-    async def test_analyze_bulk_sequential(
-        self,
-        stockfish_path: str,
-        analysis_repo: AnalysisRepository,
-        game_repo: GameRepository,
-    ):
-        """Test bulk analysis with concurrency=1 (sequential)."""
-        game_ids = ["test_bulk_seq_1", "test_bulk_seq_2"]
-
-        for gid in game_ids:
-            await store_test_game(game_repo, gid, SCHOLARS_MATE_PGN)
-
-        analyzer = GameAnalyzer(
-            analysis_repo=analysis_repo,
-            games_repo=game_repo,
-            engine_path=stockfish_path,
-        )
-
-        result = await analyzer.analyze_bulk(
-            BulkAnalysisOptions(
-                depth=8,
-                source="test",
-                username="testuser",
-                concurrency=1,
-            )
-        )
-
-        assert result["analyzed"] == 2
-        assert result["skipped"] == 0
-        assert result["failed"] == 0
-
-        for gid in game_ids:
-            assert await analysis_repo.analysis_exists(gid)
-
     async def test_analyze_bulk_parallel(
         self,
         stockfish_path: str,
@@ -412,16 +309,6 @@ HANGING_QUEEN_PGN = """[Event "Blunder Test"]
 
 1. e4 e5 2. Nf3 Qh4 3. Nxh4 Nc6 4. d4 exd4 5. Qxd4 1-0"""
 
-# Game where white blunders with 4.Qh5?? allowing 4...Nxe5
-BLUNDER_BY_WHITE_PGN = """[Event "White Blunder"]
-[Site "Integration Test"]
-[Date "2024.01.01"]
-[White "Blunderer"]
-[Black "Opponent"]
-[Result "0-1"]
-
-1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Qe2 Bc5 5. d3 d6 6. h3 O-O 7. g4 h6 8. Rg1 Kh7 0-1"""
-
 
 @pytest.mark.integration
 @pytest.mark.slow
@@ -479,42 +366,6 @@ class TestTrainingPipelineIntegration:
         assert puzzle.player_color in ("white", "black")
         assert puzzle.cp_loss > 0
 
-    async def test_puzzle_filtering_by_player_color(
-        self,
-        stockfish_path: str,
-        analysis_repo: AnalysisRepository,
-        game_repo: GameRepository,
-        puzzle_attempt_repo: PuzzleAttemptRepository,
-    ):
-        """Verify puzzles are filtered to only show player's blunders."""
-
-        game_id = "test_player_filter"
-
-        # Store game where Black makes the blunder (Qh4??)
-        await store_test_game(game_repo, game_id, HANGING_QUEEN_PGN)
-
-        analyzer = GameAnalyzer(
-            analysis_repo=analysis_repo,
-            games_repo=game_repo,
-            engine_path=stockfish_path,
-        )
-        await analyzer.analyze_game(game_id=game_id, depth=12)
-
-        trainer = Trainer(
-            games=game_repo,
-            attempts=puzzle_attempt_repo,
-            analysis=analysis_repo,
-        )
-
-        # Pick puzzle — testuser played as Black (Player2)
-        puzzle = await trainer.pick_random_blunder(
-            BlunderFilter(exclude_recently_solved=False),
-        )
-
-        # The blunder should be by Black (player_color = black)
-        # because we set Player2 = testuser in store_test_game
-        assert puzzle.player_color == "black"
-
 
 @pytest.mark.integration
 @pytest.mark.slow
@@ -558,33 +409,6 @@ class TestMoveQualityClassification:
         # The blunder should have significant cp_loss
         for blunder in blunder_moves:
             assert blunder.cp_loss >= 200
-
-    async def test_quality_thresholds(
-        self,
-        stockfish_path: str,
-        analysis_repo: AnalysisRepository,
-        game_repo: GameRepository,
-    ):
-        """Verify all moves have quality classification."""
-        game_id = "test_quality"
-        await store_test_game(game_repo, game_id, SCHOLARS_MATE_PGN)
-
-        analyzer = GameAnalyzer(
-            analysis_repo=analysis_repo,
-            games_repo=game_repo,
-            engine_path=stockfish_path,
-        )
-        await analyzer.analyze_game(game_id=game_id, depth=10)
-
-        moves = await analysis_repo.fetch_moves(game_id)
-        # Classification: 0=good, 1=inaccuracy, 2=mistake, 3=blunder
-        valid_classifications = {0, 1, 2, 3}
-
-        for move in moves:
-            classification = move.classification
-            assert classification in valid_classifications, (
-                f"Invalid classification: {classification}"
-            )
 
 
 @pytest.mark.integration

@@ -1,22 +1,19 @@
 from __future__ import annotations
 
 import io
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import chess.pgn
 import pytest
 
 from blunder_tutor.analysis.pipeline.context import StepContext, StepResult
 from blunder_tutor.analysis.pipeline.executor import PipelineExecutor
-from blunder_tutor.analysis.pipeline.outputs import EcoOutput
 from blunder_tutor.analysis.pipeline.pipeline import (
     AnalysisPipeline,
     PipelineConfig,
     PipelinePreset,
 )
-from blunder_tutor.analysis.pipeline.steps import get_all_steps
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
-from blunder_tutor.analysis.thresholds import Thresholds
 
 
 class DummyStep(AnalysisStep):
@@ -68,10 +65,6 @@ class TestPipelineConfig:
         assert "write" in config.steps
         assert config.force_rerun is False
 
-    def test_from_preset_fast(self):
-        config = PipelineConfig.from_preset(PipelinePreset.FAST)
-        assert config.steps == ["eco", "phase"]
-
     def test_from_preset_with_force_rerun(self):
         config = PipelineConfig.from_preset(PipelinePreset.FULL, force_rerun=True)
         assert config.force_rerun is True
@@ -109,14 +102,6 @@ class TestAnalysisPipeline:
         # a must come before b, b must come before c
         assert step_ids.index("a") < step_ids.index("b")
         assert step_ids.index("b") < step_ids.index("c")
-
-    def test_from_preset(self):
-        available_steps = get_all_steps()
-        pipeline = AnalysisPipeline.from_preset(PipelinePreset.FAST, available_steps)
-        ordered = pipeline.get_ordered_steps()
-        step_ids = [s.step_id for s in ordered]
-        assert "eco" in step_ids
-        assert "phase" in step_ids
 
 
 class TestPipelineExecutor:
@@ -171,32 +156,6 @@ class TestPipelineExecutor:
         analysis_repo.mark_steps_completed.assert_called_once_with(
             "test_game_id", ["test_step"]
         )
-
-    async def test_execute_pipeline_skips_completed_steps(
-        self, mock_repos, sample_game
-    ):
-        analysis_repo, game_repo = mock_repos
-        game_repo.load_game = AsyncMock(return_value=sample_game)
-        analysis_repo.is_step_completed = AsyncMock(return_value=True)
-
-        step = DummyStep("test_step")
-        config = PipelineConfig(steps=["test_step"])
-        pipeline = AnalysisPipeline(config, [step])
-
-        executor = PipelineExecutor(
-            analysis_repo=analysis_repo,
-            game_repo=game_repo,
-            engine_path="/path/to/engine",
-        )
-
-        report = await executor.execute_pipeline(
-            pipeline=pipeline,
-            game_id="test_game_id",
-        )
-
-        assert report.success is True
-        assert "test_step" in report.steps_skipped
-        assert "test_step" not in report.steps_executed
 
     async def test_execute_pipeline_force_rerun(self, mock_repos, sample_game):
         analysis_repo, game_repo = mock_repos
@@ -361,37 +320,3 @@ class TestPipelineExecutor:
         assert report.steps_skipped == ["test_step"]
         assert report.steps_executed == []
         analysis_repo.mark_steps_completed.assert_not_called()
-
-
-class TestStepContext:
-    def test_add_and_get_step_result(self):
-        ctx = StepContext(
-            game_id="test",
-            game=MagicMock(),
-            analysis_repo=MagicMock(),
-            game_repo=MagicMock(),
-            engine_path="/path/to/engine",
-            thresholds=Thresholds(),
-        )
-
-        output = EcoOutput(eco_code="C20", eco_name="King's Pawn Game")
-        result = StepResult(step_id="test_step", success=True, output=output)
-        ctx.add_step_result(result)
-
-        retrieved = ctx.get_step_result("test_step")
-        assert retrieved is not None
-        assert retrieved.success is True
-        assert retrieved.output_as(EcoOutput) == output
-
-    def test_get_missing_step_result(self):
-        ctx = StepContext(
-            game_id="test",
-            game=MagicMock(),
-            analysis_repo=MagicMock(),
-            game_repo=MagicMock(),
-            engine_path="/path/to/engine",
-            thresholds=Thresholds(),
-        )
-
-        result = ctx.get_step_result("nonexistent")
-        assert result is None

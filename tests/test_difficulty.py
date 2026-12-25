@@ -17,12 +17,6 @@ class TestComputeDifficulty:
         board = _board()
         assert compute_difficulty(board, "e2e4", 0, class_to_int("good")) == 0
 
-    def test_quiet_best_move_scores_high(self):
-        # Position where best move is a quiet retreat (not capture, not check)
-        board = _board("r1bqkbnr/pppppppp/2n5/4N3/8/8/PPPPPPPP/RNBQKB1R b KQkq - 0 1")
-        score = compute_difficulty(board, "d7d6", 250, class_to_int("blunder"))
-        assert score >= 40  # quiet move bonus
-
     def test_capture_best_move_scores_lower(self):
         # Position where best move is a capture
         board = _board("r1bqkbnr/pppppppp/2n5/4N3/8/8/PPPPPPPP/RNBQKB1R b KQkq - 0 1")

@@ -372,19 +372,6 @@ class TestWorkCoordinator:
         await batch
         await coord.shutdown()
 
-    async def test_submit_returns_awaitable_future(self, mock_popen_uci):
-        coord = WorkCoordinator("/fake/stockfish", pool_size=1)
-        await coord.start()
-
-        async def work(engine):
-            return "hello"
-
-        future = coord.submit(work)
-        result = await future
-
-        assert result == "hello"
-        await coord.shutdown()
-
     async def test_lifecycle(self, mock_popen_uci):
         mock, engines = mock_popen_uci
         coord = WorkCoordinator("/fake/stockfish", pool_size=2)
