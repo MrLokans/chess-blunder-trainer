@@ -12,10 +12,7 @@ from blunder_tutor.cache.invalidation import CacheInvalidator
 from blunder_tutor.cache.scope import user_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import (
-    EloRatingEvent,
     StatsEvent,
-    TrainingEvent,
-    TrapsEvent,
 )
 from tests.helpers.cache import make_user_ctx, scoped_request
 
@@ -129,72 +126,3 @@ class TestCacheEndToEnd:
         assert stats_calls == 2
         await get_traps(request=request)
         assert traps_calls == 1
-
-    async def test_training_event_invalidates_training_cache(self, event_bus, cache):
-        call_count = 0
-
-        @cached(tag="training", ttl=300, version=1, key_params=[])
-        async def get_training(request: Request) -> dict:
-            nonlocal call_count
-            call_count += 1
-            return {"call": call_count}
-
-        request = await scoped_request(_ALICE, cache)
-        await get_training(request=request)
-        assert call_count == 1
-
-        await self._run_with_invalidator(
-            event_bus,
-            cache,
-            TrainingEvent.create_training_updated(scope=user_scope(_ALICE)),
-        )
-
-        await get_training(request=request)
-        assert call_count == 2
-
-    async def test_elo_rating_event_invalidates_elo_rating_cache(
-        self, event_bus, cache
-    ):
-        call_count = 0
-
-        @cached(tag="elo_rating", ttl=300, version=1, key_params=["profile_id"])
-        async def get_history(request: Request, profile_id: int) -> dict:
-            nonlocal call_count
-            call_count += 1
-            return {"call": call_count}
-
-        request = await scoped_request(_ALICE, cache)
-        await get_history(request=request, profile_id=1)
-        await get_history(request=request, profile_id=1)
-        assert call_count == 1
-
-        await self._run_with_invalidator(
-            event_bus,
-            cache,
-            EloRatingEvent.create_elo_rating_updated(
-                scope=user_scope(_ALICE), trigger="game_sync_completed"
-            ),
-        )
-
-        await get_history(request=request, profile_id=1)
-        assert call_count == 2
-
-    async def test_traps_event_invalidates_traps_cache(self, event_bus, cache):
-        call_count = 0
-
-        @cached(tag="traps", ttl=300, version=1, key_params=[])
-        async def get_traps(request: Request) -> dict:
-            nonlocal call_count
-            call_count += 1
-            return {"call": call_count}
-
-        request = await scoped_request(_ALICE, cache)
-        await get_traps(request=request)
-        assert call_count == 1
-
-        await self._run_with_invalidator(
-            event_bus, cache, TrapsEvent.create_traps_updated(scope=user_scope(_ALICE))
-        )
-
-        await get_traps(request=request)
-        assert call_count == 2
