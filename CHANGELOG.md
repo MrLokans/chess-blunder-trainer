@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.10.0]
 
 ### Added
 
@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Missing chess pieces**: If your saved piece set was removed in an earlier release (`wikipedia`), the board now falls back to the default set.
+- **Hung Stockfish processes**: Timed-out engines are now actually terminated by closing their transport, failed respawns fail only the affected task instead of stalling the worker, and shutdown quits all engines concurrently within a 5s bound.
+- **Trainer empty-filter state**: When active filters hide every blunder, the trainer now shows the filtered-empty screen with a clear-filters action (and keeps review/due counts accurate) instead of pointing to imports.
+- **Activity heatmap time zones**: Dates east of UTC now map to the right day cell instead of shifting a day early.
+- **Threat highlights**: Defended pieces are no longer flagged as hanging.
+- **Analysis progress counts**: Running jobs are now counted properly in the analysis progress API.
 
 ---
 
