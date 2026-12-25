@@ -59,36 +59,24 @@ class TestAuthConfigCredentialsMode:
                 ),
             )
 
-    def test_requires_positive_max_users(self):
-        with pytest.raises(ValueError, match="MAX_USERS"):
+    @pytest.mark.parametrize(
+        ("key", "raw"),
+        [
+            ("MAX_USERS", "0"),
+            ("MAX_USERS", "-1"),
+            ("MAX_USERS", "abc"),
+            ("MAX_USERS", ""),
+            ("SESSION_MAX_AGE_SECONDS", "0"),
+            ("SESSION_MAX_AGE_SECONDS", ""),
+            ("SESSION_IDLE_SECONDS", ""),
+        ],
+    )
+    def test_rejects_invalid_number(self, key: str, raw: str):
+        with pytest.raises(ValueError, match=key):
             config_factory(
                 _args(),
                 _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    MAX_USERS="0",
-                ),
-            )
-
-    def test_rejects_negative_max_users(self):
-        with pytest.raises(ValueError, match="MAX_USERS"):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    MAX_USERS="-1",
-                ),
-            )
-
-    def test_rejects_non_integer_max_users(self):
-        with pytest.raises(ValueError, match="MAX_USERS"):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    MAX_USERS="abc",
+                    AUTH_MODE="credentials", SECRET_KEY=_VALID_SECRET, **{key: raw}
                 ),
             )
 
@@ -115,17 +103,6 @@ class TestAuthConfigCredentialsMode:
         )
         assert config.auth.session_max_age_seconds == 3600
         assert config.auth.session_idle_seconds == 600
-
-    def test_rejects_zero_session_max_age(self):
-        with pytest.raises(ValueError, match="SESSION_MAX_AGE_SECONDS"):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    SESSION_MAX_AGE_SECONDS="0",
-                ),
-            )
 
     def test_rejects_idle_greater_than_max_age(self):
         with pytest.raises(ValueError, match="SESSION_IDLE_SECONDS"):
@@ -186,23 +163,6 @@ class TestNoneModeIgnoresCredentialsEnvVars:
         config = config_factory(_args(), _base_env(DEMO_MODE="true"))
         assert config.auth.mode == "none"
         assert config.demo_mode is True
-
-
-class TestEmptyEnvVarsFailLoudly:
-    @pytest.mark.parametrize(
-        "key",
-        ["MAX_USERS", "SESSION_MAX_AGE_SECONDS", "SESSION_IDLE_SECONDS"],
-    )
-    def test_empty_string_raises(self, key: str):
-        with pytest.raises(ValueError, match=key):
-            config_factory(
-                _args(),
-                _base_env(
-                    AUTH_MODE="credentials",
-                    SECRET_KEY=_VALID_SECRET,
-                    **{key: ""},
-                ),
-            )
 
 
 class TestSecretKeyWhitespace:
