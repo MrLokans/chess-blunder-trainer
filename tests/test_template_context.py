@@ -14,7 +14,6 @@ from blunder_tutor.web.config import AppConfig
 from blunder_tutor.web.middleware import LocaleMiddleware
 from blunder_tutor.web.resources import set_app_resources
 from blunder_tutor.web.template_context import (
-    LOCALE_DISPLAY_NAMES,
     LocaleContext,
     i18n_context,
     set_locale_context,
@@ -51,7 +50,6 @@ class TestI18nContextProcessor:
         assert ctx["features_json"] == (
             '{"trainer.tactics":true,"dashboard.traps":false}'
         )
-        assert ctx["locale_display_names"] is LOCALE_DISPLAY_NAMES
 
     def test_falls_back_to_safe_defaults_on_missing_state(self):
         ctx = i18n_context(make_request())

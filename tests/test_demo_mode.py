@@ -17,7 +17,7 @@ def demo_config(db_path: Path) -> AppConfig:
     return AppConfig(
         username="testuser",
         engine_path="/usr/bin/stockfish",
-        engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
+        engine=EngineConfig(time_limit=1.0),
         data=DataConfig(
             db_path=db_path,
             template_dir=Path(__file__).parent.parent / "templates",
@@ -32,17 +32,13 @@ def demo_app(demo_config: AppConfig):
 
 
 BLOCKED_ENDPOINTS = [
-    ("POST", "/api/import/start"),
     ("POST", "/api/analysis/start"),
     ("POST", "/api/analysis/stop/123"),
     ("DELETE", "/api/jobs/123"),
     ("POST", "/api/backfill-phases/start"),
     ("POST", "/api/backfill-eco/start"),
-    ("POST", "/api/backfill-tactics/start"),
     ("POST", "/api/settings"),
     ("POST", "/api/settings/board"),
-    ("POST", "/api/settings/board/reset"),
-    ("POST", "/api/settings/theme/reset"),
     ("POST", "/api/settings/features"),
     ("DELETE", "/api/data/all"),
     ("POST", "/api/cache/clear"),

@@ -6,7 +6,6 @@ vi.mock('../../src/shared/api', async (importActual) => {
   const actual = await importActual<typeof import('../../src/shared/api')>();
   return {
   ApiError: actual.ApiError,
-  isAbortError: actual.isAbortError,
   client: {
     stats: {
       overview: vi.fn().mockResolvedValue({ total_games: 100, analyzed_games: 80, pending_analysis: 20, total_blunders: 25 }),

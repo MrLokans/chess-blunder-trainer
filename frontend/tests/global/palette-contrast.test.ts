@@ -83,7 +83,7 @@ const ON_FILL_TEXT = [
 ] as const;
 const DATA_TEXT = [
   'success', 'color-dashboard-caution',
-  ...['easy', 'medium', 'hard', 'unscored'].map(level => `color-diff-${level}`),
+  ...['easy', 'medium', 'hard'].map(level => `color-diff-${level}`),
 ];
 
 describe('palette contrast', () => {

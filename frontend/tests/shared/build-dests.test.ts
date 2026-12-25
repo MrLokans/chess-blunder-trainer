@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { loadChessGlobal } from '../helpers/chess';
-import { buildDests } from '../../src/shared/analysis-board';
+import { buildDests } from '../../src/shared/board-visuals';
 
 loadChessGlobal();
 

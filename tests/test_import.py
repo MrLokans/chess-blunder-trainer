@@ -97,7 +97,7 @@ def import_app(db_path: Path) -> Generator[TestClient]:
     config = AppConfig(
         username="testuser",
         engine_path="/usr/bin/stockfish",
-        engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
+        engine=EngineConfig(time_limit=1.0),
         data=DataConfig(
             db_path=db_path,
             template_dir=Path(__file__).parent.parent / "templates",
@@ -109,20 +109,6 @@ def import_app(db_path: Path) -> Generator[TestClient]:
 class TestImportInputLimits:
     def test_oversize_pgn_rejected(self, import_app: TestClient):
         resp = import_app.post("/api/import/pgn", json={"pgn": "1. e4 " * 20_000})
-        assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
-
-    @pytest.mark.parametrize(
-        "payload",
-        [
-            {"source": "fics", "username": "alice"},
-            {"source": "lichess", "username": "../alice?x=1"},
-            {"source": "lichess", "username": "alice", "max_games": 10_000_000},
-            {"source": "lichess", "username": "alice", "max_games": 0},
-        ],
-        ids=["unknown-source", "url-unsafe-username", "huge-max-games", "zero"],
-    )
-    def test_invalid_start_import_rejected(self, import_app: TestClient, payload):
-        resp = import_app.post("/api/import/start", json=payload)
         assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
 
@@ -166,7 +152,7 @@ class TestImportEndpoint:
         config = AppConfig(
             username="testuser",
             engine_path="/usr/bin/stockfish",
-            engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
+            engine=EngineConfig(time_limit=1.0),
             data=DataConfig(
                 db_path=db_path,
                 template_dir=Path(__file__).parent.parent / "templates",

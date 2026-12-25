@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'preact/hooks';
-import type { DateFilterParams, DatePreset } from './types';
+import type { DateFilterParams, DatePreset } from '../types/dashboard';
 import { GAME_TYPES, GAME_PHASES } from '../shared/constants';
 import { STORAGE_KEYS } from '../shared/storage-keys';
-import { loadFromStorage } from '../hooks/useFilterPersistence';
+import { loadFromStorage } from '../shared/load-from-storage';
 
 const DATE_STORAGE_KEY = STORAGE_KEYS.dashboardDate;
 const GAME_TYPE_STORAGE_KEY = STORAGE_KEYS.dashboardGameTypes;

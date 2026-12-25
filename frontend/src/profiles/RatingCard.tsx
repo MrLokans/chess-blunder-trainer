@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ProfileStatSnapshot } from '../types/profiles';
 import { Card } from '../components/layout/Card';
 import { Sparkline } from '../components/data/Sparkline';
-import { client, ApiError } from '../shared/api';
+import { client } from '../shared/api';
 import { formatRelativeAgo } from '../shared/relative-time';
 
 export interface RatingCardProps {
@@ -28,7 +28,7 @@ export function RatingCard({ stat, profileId }: RatingCardProps) {
       .catch((err: unknown) => {
         // Silent on error: sparkline is best-effort, not load-blocking.
         // Log only; the card still renders the headline rating.
-        if (err instanceof ApiError || err instanceof Error) {
+        if (err instanceof Error) {
           console.warn('rating-history fetch failed', stat.mode, err.message);
         }
       });

@@ -109,39 +109,27 @@ describe('buildUserMoveHighlight', () => {
 describe('buildTacticalHighlights', () => {
   const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-  it('returns empty map when showTactics is false', () => {
-    const puzzle = makePuzzle({ fen, tactical_squares: ['e4', 'e5'] });
-    const game = { fen: () => fen } as unknown as ChessInstance;
-    expect(buildTacticalHighlights(puzzle, game, true, false).size).toBe(0);
-  });
-
-  it('returns empty map when bestRevealed is false', () => {
-    const puzzle = makePuzzle({ fen, tactical_squares: ['e4', 'e5'] });
-    const game = { fen: () => fen } as unknown as ChessInstance;
-    expect(buildTacticalHighlights(puzzle, game, false, true).size).toBe(0);
-  });
-
   it('returns empty map when puzzle is null', () => {
     const game = { fen: () => fen } as unknown as ChessInstance;
-    expect(buildTacticalHighlights(null, game, true, true).size).toBe(0);
+    expect(buildTacticalHighlights(null, game).size).toBe(0);
   });
 
   it('returns empty map when tactical_squares is missing', () => {
     const puzzle = makePuzzle({ fen });
     const game = { fen: () => fen } as unknown as ChessInstance;
-    expect(buildTacticalHighlights(puzzle, game, true, true).size).toBe(0);
+    expect(buildTacticalHighlights(puzzle, game).size).toBe(0);
   });
 
   it('returns empty map when not at original position', () => {
     const puzzle = makePuzzle({ fen, tactical_squares: ['e4'] });
     const game = { fen: () => 'different fen' } as unknown as ChessInstance;
-    expect(buildTacticalHighlights(puzzle, game, true, true).size).toBe(0);
+    expect(buildTacticalHighlights(puzzle, game).size).toBe(0);
   });
 
   it('marks first square as primary, rest as secondary', () => {
     const puzzle = makePuzzle({ fen, tactical_squares: ['e4', 'd5', 'f6'] });
     const game = { fen: () => fen } as unknown as ChessInstance;
-    const result = buildTacticalHighlights(puzzle, game, true, true);
+    const result = buildTacticalHighlights(puzzle, game);
     expect(result.size).toBe(3);
     expect(result.get('e4')).toBe('highlight-tactic-primary');
     expect(result.get('d5')).toBe('highlight-tactic-secondary');
@@ -151,7 +139,7 @@ describe('buildTacticalHighlights', () => {
   it('handles single tactical square', () => {
     const puzzle = makePuzzle({ fen, tactical_squares: ['e4'] });
     const game = { fen: () => fen } as unknown as ChessInstance;
-    const result = buildTacticalHighlights(puzzle, game, true, true);
+    const result = buildTacticalHighlights(puzzle, game);
     expect(result.size).toBe(1);
     expect(result.get('e4')).toBe('highlight-tactic-primary');
   });
@@ -159,7 +147,7 @@ describe('buildTacticalHighlights', () => {
   it('returns empty map for empty tactical_squares array', () => {
     const puzzle = makePuzzle({ fen, tactical_squares: [] });
     const game = { fen: () => fen } as unknown as ChessInstance;
-    expect(buildTacticalHighlights(puzzle, game, true, true).size).toBe(0);
+    expect(buildTacticalHighlights(puzzle, game).size).toBe(0);
   });
 });
 

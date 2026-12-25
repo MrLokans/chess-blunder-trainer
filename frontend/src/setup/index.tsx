@@ -1,11 +1,9 @@
-import { render } from 'preact';
-import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
-import { SetupApp } from './SetupApp';
+import { mountIsland } from '../shared/mount-island';
 import { ALL_STORAGE_KEYS } from '../shared/storage-keys';
+import { SetupApp } from './SetupApp';
 
 for (const key of ALL_STORAGE_KEYS) {
   localStorage.removeItem(key);
 }
 
-const root = document.getElementById('setup-root');
-if (root) render(<ErrorBoundary><SetupApp /></ErrorBoundary>, root);
+mountIsland('setup-root', <SetupApp />);

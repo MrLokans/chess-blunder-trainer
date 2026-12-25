@@ -3,7 +3,6 @@ import { boardAnimation } from './motion';
 
 interface ChessgroundApi {
   set(config: Record<string, unknown>): void;
-  setAutoShapes(shapes: unknown[]): void;
   destroy(): void;
 }
 
@@ -17,28 +16,19 @@ interface StepResult {
   lastMove: MoveResult | null;
 }
 
-interface PositionInfo {
-  index: number;
-  fen: string;
-  lastMove: MoveResult | null;
-  isAtEnd: boolean;
-}
-
 export class MoveSequence {
-  private _startFen: string | undefined;
-  private _moves: string[] = [];
+  private _moves: string[];
   private _index = -1;
   private _game!: ChessInstance;
 
-  constructor(moves: string[], { startFen = 'start' }: { startFen?: string } = {}) {
-    this._startFen = startFen === 'start' ? undefined : startFen;
-    this.reset(moves);
+  constructor(moves: string[]) {
+    this._moves = moves;
+    this._rebuildTo(-1);
   }
 
   get currentIndex(): number { return this._index; }
   get length(): number { return this._moves.length; }
   get fen(): string { return this._game.fen(); }
-  get turn(): string { return this._game.turn(); }
   get isAtStart(): boolean { return this._index < 0; }
   get isAtEnd(): boolean { return this._index >= this._moves.length - 1; }
 
@@ -76,16 +66,8 @@ export class MoveSequence {
 
   goToEnd(): void { this._rebuildTo(this._moves.length - 1); }
 
-  reset(moves?: string[], { startFen }: { startFen?: string } = {}): void {
-    if (startFen !== undefined) {
-      this._startFen = startFen === 'start' ? undefined : startFen;
-    }
-    this._moves = moves || [];
-    this._rebuildTo(-1);
-  }
-
   private _rebuildTo(targetIndex: number): void {
-    this._game = this._startFen ? new Chess(this._startFen) : new Chess();
+    this._game = new Chess();
     this._index = -1;
     for (let i = 0; i <= targetIndex && i < this._moves.length; i++) {
       const moveSan = this._moves[i];
@@ -101,11 +83,10 @@ export class ReadOnlyBoard {
   private _el: HTMLElement;
   private _cg: ChessgroundApi | null;
 
-  constructor(containerEl: HTMLElement, { orientation = 'white', fen = 'start' }: { orientation?: string; fen?: string } = {}) {
+  constructor(containerEl: HTMLElement, { orientation, fen }: { orientation: string; fen: string }) {
     this._el = containerEl;
-    const startFen = fen === 'start' ? undefined : fen;
     this._cg = Chessground(this._el, {
-      fen: startFen,
+      fen,
       orientation,
       coordinates: false,
       animation: boardAnimation(150),
@@ -128,10 +109,6 @@ export class ReadOnlyBoard {
     this._cg?.set({ orientation: color });
   }
 
-  setShapes(shapes: unknown[]): void {
-    this._cg?.setAutoShapes(shapes);
-  }
-
   destroy(): void {
     if (this._cg) {
       this._cg.destroy();
@@ -142,10 +119,10 @@ export class ReadOnlyBoard {
 
 export class PlaybackController {
   private _speed: number;
-  private _onTick: (() => void) | undefined;
+  private _onTick: () => void;
   private _intervalId: ReturnType<typeof setInterval> | null = null;
 
-  constructor({ speed = 1000, onTick }: { speed?: number; onTick?: () => void } = {}) {
+  constructor({ speed, onTick }: { speed: number; onTick: () => void }) {
     this._speed = speed;
     this._onTick = onTick;
   }
@@ -155,7 +132,7 @@ export class PlaybackController {
   play(): void {
     if (this._intervalId) return;
     this._intervalId = setInterval(() => {
-      if (this._onTick) this._onTick();
+      this._onTick();
     }, this._speed);
   }
 
@@ -170,25 +147,9 @@ export class PlaybackController {
     if (this.isPlaying) { this.pause(); } else { this.play(); }
   }
 
-  setSpeed(ms: number): void {
-    this._speed = ms;
-    if (this.isPlaying) {
-      this.pause();
-      this.play();
-    }
-  }
-
   destroy(): void {
     this.pause();
   }
-}
-
-export interface SequencePlayerOptions {
-  orientation?: string;
-  speed?: number;
-  startFen?: string;
-  showControls?: boolean;
-  onPositionChange?: ((info: PositionInfo) => void) | null;
 }
 
 export default class SequencePlayer {
@@ -197,8 +158,6 @@ export default class SequencePlayer {
   private _sequence: MoveSequence;
   private _board: ReadOnlyBoard;
   private _playback: PlaybackController;
-  private _onPositionChange: ((info: PositionInfo) => void) | null;
-  private _orientation: string;
 
   private _btnStart?: HTMLButtonElement;
   private _btnBack?: HTMLButtonElement;
@@ -207,18 +166,8 @@ export default class SequencePlayer {
   private _btnEnd?: HTMLButtonElement;
   private _statusEl?: HTMLElement;
 
-  constructor(containerEl: HTMLElement, moves: string[], options: SequencePlayerOptions = {}) {
-    const {
-      orientation = 'white',
-      speed = 1000,
-      startFen = 'start',
-      showControls = true,
-      onPositionChange = null,
-    } = options;
-
+  constructor(containerEl: HTMLElement, moves: string[], { orientation }: { orientation: string }) {
     this._containerEl = containerEl;
-    this._onPositionChange = onPositionChange;
-    this._orientation = orientation;
 
     this._containerEl.innerHTML = '';
     this._containerEl.classList.add('sequence-player');
@@ -227,34 +176,20 @@ export default class SequencePlayer {
     this._boardEl.className = 'sequence-player-board';
     this._containerEl.appendChild(this._boardEl);
 
-    this._sequence = new MoveSequence(moves, { startFen });
+    this._sequence = new MoveSequence(moves);
     this._board = new ReadOnlyBoard(this._boardEl, {
       orientation,
       fen: this._sequence.fen,
     });
 
     this._playback = new PlaybackController({
-      speed,
+      speed: 1000,
       onTick: () => { this._onTick(); },
     });
 
-    if (showControls) {
-      this._buildControls();
-      this._buildStatus();
-      this._updateControls();
-    }
-  }
-
-  setMoves(moves: string[], { orientation, startFen }: { orientation?: string; startFen?: string } = {}): void {
-    this._playback.pause();
-    if (orientation) {
-      this._orientation = orientation;
-      this._board.setOrientation(orientation);
-    }
-    this._sequence.reset(moves, { startFen });
-    this._board.setPosition(this._sequence.fen, null);
+    this._buildControls();
+    this._buildStatus();
     this._updateControls();
-    this._firePositionChange();
   }
 
   destroy(): void {
@@ -307,7 +242,6 @@ export default class SequencePlayer {
     if (!result) return;
     this._board.setPosition(result.fen, result.lastMove);
     this._updateControls();
-    this._firePositionChange();
   }
 
   private _stepBack(): void {
@@ -316,7 +250,6 @@ export default class SequencePlayer {
     if (!result) return;
     this._board.setPosition(this._sequence.fen, result.lastMove);
     this._updateControls();
-    this._firePositionChange();
   }
 
   private _goToStart(): void {
@@ -324,7 +257,6 @@ export default class SequencePlayer {
     this._sequence.goToStart();
     this._board.setPosition(this._sequence.fen, null);
     this._updateControls();
-    this._firePositionChange();
   }
 
   private _goToEnd(): void {
@@ -332,7 +264,6 @@ export default class SequencePlayer {
     this._sequence.goToEnd();
     this._board.setPosition(this._sequence.fen, this._sequence.lastMove);
     this._updateControls();
-    this._firePositionChange();
   }
 
   private _togglePlay(): void {
@@ -366,15 +297,5 @@ export default class SequencePlayer {
         ? t('traps.player.move_counter').replace('{current}', String(current)).replace('{total}', String(total))
         : '';
     }
-  }
-
-  private _firePositionChange(): void {
-    if (!this._onPositionChange) return;
-    this._onPositionChange({
-      index: this._sequence.currentIndex,
-      fen: this._sequence.fen,
-      lastMove: this._sequence.lastMove,
-      isAtEnd: this._sequence.isAtEnd,
-    });
   }
 }

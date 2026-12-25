@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 from blunder_tutor.background.base import BaseJob
 from blunder_tutor.services.trap_backfill_service import TrapBackfillService
@@ -11,12 +10,8 @@ if TYPE_CHECKING:
     from blunder_tutor.repositories.trap_repository import TrapRepository
     from blunder_tutor.services.job_service import JobService, ProgressCallback
 
-logger = logging.getLogger(__name__)
-
 
 class BackfillTrapsJob(BaseJob):
-    job_identifier: ClassVar[str] = "backfill_traps"
-
     def __init__(
         self,
         job_service: JobService,

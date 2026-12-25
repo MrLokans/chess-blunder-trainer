@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import logging
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 from blunder_tutor.analysis.pipeline.executor import PipelineExecutor
 from blunder_tutor.analysis.pipeline.pipeline import (
@@ -17,12 +16,8 @@ if TYPE_CHECKING:
     from blunder_tutor.repositories.game_repository import GameRepository
     from blunder_tutor.services.job_service import JobService, ProgressCallback
 
-logger = logging.getLogger(__name__)
-
 
 class BackfillECOJob(BaseJob):
-    job_identifier: ClassVar[str] = "backfill_eco"
-
     def __init__(
         self,
         job_service: JobService,

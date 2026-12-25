@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef } from 'preact/hooks';
 import { GAME_TYPES, GAME_PHASES, DIFFICULTIES } from '../../shared/constants';
 import { STORAGE_KEYS } from '../../shared/storage-keys';
-import { loadFromStorage } from '../../hooks/useFilterPersistence';
+import { loadFromStorage } from '../../shared/load-from-storage';
 import { loadBoardDisplay, saveBoardDisplay } from '../../shared/board-display';
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined | string[]>;

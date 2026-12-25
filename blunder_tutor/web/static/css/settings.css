@@ -116,13 +116,6 @@
     margin-bottom: 2px;
   }
 
-  .preset-desc {
-    font-size: 0.65rem;
-    color: var(--text-muted);
-    line-height: 1.2;
-    display: none;
-  }
-
   @media (max-width: 500px) {
     .preset-grid {
       grid-template-columns: repeat(2, 1fr);

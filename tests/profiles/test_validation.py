@@ -19,7 +19,7 @@ def demo_config(db_path: Path) -> AppConfig:
     return AppConfig(
         username="testuser",
         engine_path="/usr/bin/stockfish",
-        engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
+        engine=EngineConfig(time_limit=1.0),
         data=DataConfig(
             db_path=db_path,
             template_dir=Path(__file__).parent.parent.parent / "templates",

@@ -1,16 +1,12 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { client } from '../../shared/api';
 import { applyBoardTheme, applyPieceSet } from '../../shared/board-theme';
-import type { BoardSettings } from '../../types/settings';
 
-export function useBoardSettings(): BoardSettings | null {
-  const [settings, setSettings] = useState<BoardSettings | null>(null);
-
+export function useBoardSettings(): void {
   useEffect(() => {
     async function load(): Promise<void> {
       try {
         const data = await client.settings.getBoard();
-        setSettings(data);
         applyBoardTheme(data.board_light, data.board_dark);
         applyPieceSet(data.piece_set);
       } catch (err) {
@@ -19,6 +15,4 @@ export function useBoardSettings(): BoardSettings | null {
     }
     void load();
   }, []);
-
-  return settings;
 }

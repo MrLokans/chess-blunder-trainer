@@ -117,9 +117,8 @@ function findCheckableKing(gameObj: ChessInstance): string | null {
   return null;
 }
 
-export function buildThreatHighlights(game: ChessInstance | null, showThreats: boolean): HighlightMap {
+export function buildThreatHighlights(game: ChessInstance): HighlightMap {
   const highlights: HighlightMap = new Map();
-  if (!showThreats || !game) return highlights;
 
   const hanging = findHangingPieces(game);
   for (const sq of hanging) {

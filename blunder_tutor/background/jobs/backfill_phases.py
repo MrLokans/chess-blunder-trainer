@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 from blunder_tutor.background.base import BaseJob
 from blunder_tutor.services.phase_backfill_service import PhaseBackfillService
@@ -15,8 +15,6 @@ logger = logging.getLogger(__name__)
 
 
 class BackfillPhasesJob(BaseJob):
-    job_identifier: ClassVar[str] = "backfill_phases"
-
     def __init__(
         self,
         job_service: JobService,

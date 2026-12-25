@@ -7,23 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import NewType
 
-# Re-exported from `core.errors` for callers that need entities and errors in one
-# import.
-from blunder_tutor.auth.core.errors import (  # noqa: F401, WPS235 — full re-export contract; see module docstring above.
-    AuthError,
-    CorruptCredentialError,
-    DuplicateEmailError,
-    DuplicateUsernameError,
-    InvalidEmailError,
-    InvalidInviteCodeError,
-    InvalidPasswordError,
-    InvalidUsernameError,
-    InviteCannotBeRegeneratedError,
-    NoCredentialsIdentityError,
-    UserCapReachedError,
-    UserNotFoundError,
-    _InputError,
-)
+from blunder_tutor.auth.core.errors import InvalidEmailError, InvalidUsernameError
 
 UserId = NewType("UserId", str)
 Username = NewType("Username", str)

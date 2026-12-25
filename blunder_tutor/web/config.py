@@ -12,7 +12,6 @@ from blunder_tutor.constants import (
     AUTH_MODE_CREDENTIALS,
     AUTH_MODE_NONE,
     DEFAULT_DB_PATH,
-    DEFAULT_ENGINE_DEPTH,
     DEFAULT_ENGINE_TIME_LIMIT,
     TEMPLATES_PATH,
 )
@@ -111,8 +110,6 @@ class AuthConfig(BaseModel):
 
 
 class EngineConfig(BaseModel):
-    path: str
-    depth: int = DEFAULT_ENGINE_DEPTH
     time_limit: float = DEFAULT_ENGINE_TIME_LIMIT
 
 
@@ -133,7 +130,7 @@ class AnalyticsConfig(BaseModel):
 class AppConfig(BaseModel):
     username: str | None = None
     engine_path: str
-    engine: EngineConfig
+    engine: EngineConfig = EngineConfig()
     data: DataConfig = DataConfig()
     demo_mode: bool = False
     vite_dev: bool = False
@@ -265,9 +262,6 @@ def config_factory(
         data=data,
         allowed_hosts=allowed_hosts,
         engine_path=final_engine_path,
-        engine=EngineConfig(
-            path=final_engine_path,
-        ),
         demo_mode=parse_bool(environ.get("DEMO_MODE"), default=False),
         vite_dev=parse_bool(environ.get("VITE_DEV"), default=False),
         throttle=throttle,

@@ -1,5 +1,4 @@
-import { render } from 'preact';
-import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
+import { mountIsland } from '../shared/mount-island';
 import { GameReviewApp } from './GameReviewApp';
 
 function getGameId(): string | null {
@@ -14,9 +13,4 @@ function getStartPly(): number | null {
   return ply ? parseInt(ply, 10) : null;
 }
 
-const root = document.getElementById('game-review-root');
-if (root) {
-  const gameId = getGameId();
-  const startPly = getStartPly();
-  render(<ErrorBoundary><GameReviewApp gameId={gameId} startPly={startPly} /></ErrorBoundary>, root);
-}
+mountIsland('game-review-root', <GameReviewApp gameId={getGameId()} startPly={getStartPly()} />);

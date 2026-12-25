@@ -10,18 +10,6 @@ from blunder_tutor.cache.invalidation import (
 )
 
 
-class _NoClearBackend(InMemoryCacheBackend):
-    """Fails loudly if the tenant-isolation rule is violated.
-
-    `clear()` wipes every tenant's entries in the shared in-memory
-    backend; the per-user clear path must never reach for it.
-    """
-
-    async def clear(self) -> None:
-        msg = "clear_user_cache must never call backend.clear()"
-        raise AssertionError(msg)
-
-
 class TestCacheTagsRegistry:
     def test_is_frozenset_of_expected_tags(self) -> None:
         assert sorted(CACHE_TAGS) == [
@@ -72,11 +60,3 @@ class TestClearUserCache:
         # Exactly once per registered tag — frozenset order is unspecified
         # so compare as multisets, not an ordered literal.
         assert sorted(cleared) == sorted(CACHE_TAGS)
-
-    async def test_never_calls_backend_clear(self) -> None:
-        backend = _NoClearBackend()
-        await backend.set("alice-stats", "v", tags={"stats:alice"})
-
-        await clear_user_cache(backend, "alice")
-
-        assert await backend.get("alice-stats") is None

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'preact/hooks';
 import { client } from '../shared/api';
-import { useFeature } from '../hooks/useFeature';
+import { hasFeature } from '../shared/features';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { AsyncBoundary } from '../components/feedback/AsyncBoundary';
@@ -41,7 +41,7 @@ import type {
   ConversionResilienceData,
   GameBreakdownItem,
   GrowthData,
-} from './types';
+} from '../types/dashboard';
 import type { TrapStatsResponse } from '../types/api';
 
 interface DashboardData {
@@ -94,16 +94,16 @@ export function DashboardApp() {
 
   const filters = useDashboardFilters();
   const features: DashboardFeatures = {
-    hasAccuracy: useFeature('dashboard.accuracy'),
-    hasPhase: useFeature('dashboard.phase_breakdown'),
-    hasOpening: useFeature('dashboard.opening_breakdown'),
-    hasDifficulty: useFeature('dashboard.difficulty_breakdown'),
-    hasTactical: useFeature('dashboard.tactical_breakdown'),
-    hasCollapse: useFeature('dashboard.collapse_point'),
-    hasConversion: useFeature('dashboard.conversion_resilience'),
-    hasTraps: useFeature('dashboard.traps'),
-    hasGrowth: useFeature('dashboard.growth'),
-    hasHeatmap: useFeature('dashboard.heatmap'),
+    hasAccuracy: hasFeature('dashboard.accuracy'),
+    hasPhase: hasFeature('dashboard.phase_breakdown'),
+    hasOpening: hasFeature('dashboard.opening_breakdown'),
+    hasDifficulty: hasFeature('dashboard.difficulty_breakdown'),
+    hasTactical: hasFeature('dashboard.tactical_breakdown'),
+    hasCollapse: hasFeature('dashboard.collapse_point'),
+    hasConversion: hasFeature('dashboard.conversion_resilience'),
+    hasTraps: hasFeature('dashboard.traps'),
+    hasGrowth: hasFeature('dashboard.growth'),
+    hasHeatmap: hasFeature('dashboard.heatmap'),
   };
 
   const ws = useWebSocket(['stats.updated', 'job.progress_updated', 'job.status_changed']);

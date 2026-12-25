@@ -1,4 +1,4 @@
-// frontend/src/shared/engine/uci.ts
+import type { BoardArrow } from '../board-visuals';
 
 export interface ParsedInfo {
   depth: number;
@@ -13,12 +13,6 @@ export interface EngineLine {
   scoreCp: number | null;
   mate: number | null;
   pv: string[];
-}
-
-export interface Arrow {
-  from: string;
-  to: string;
-  color: string;
 }
 
 function token(parts: string[], key: string): string | undefined {
@@ -64,6 +58,6 @@ export function foldLines(infos: ParsedInfo[]): EngineLine[] {
   return Array.from(byPv.values()).sort((a, b) => a.multipv - b.multipv);
 }
 
-export function uciToArrow(uci: string, color: string): Arrow {
+export function uciToArrow(uci: string, color: string): BoardArrow {
   return { from: uci.slice(0, 2), to: uci.slice(2, 4), color };
 }

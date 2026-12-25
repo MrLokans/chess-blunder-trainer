@@ -78,11 +78,6 @@ class JobEvent(Event):
 
 
 @dataclass
-class ProgressEvent(Event):
-    """Progress update for a long-running job."""
-
-
-@dataclass
 class StatsEvent(Event):
     @classmethod
     def create_stats_updated(cls, scope: str) -> StatsEvent:

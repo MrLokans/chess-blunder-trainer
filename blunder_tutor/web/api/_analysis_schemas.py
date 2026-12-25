@@ -102,10 +102,6 @@ class SubmitMoveRequest(BaseModel):
     ply: int = Field(description="Ply of the puzzle")
 
 
-class AnalyzeMoveRequest(BaseModel):
-    fen: str = Field(description="FEN string of the position to analyze")
-
-
 class PuzzleResponse(BaseModel):
     game_id: str = Field(description="Unique game identifier")
     ply: int = Field(description="Move number (half-move)")
@@ -178,11 +174,3 @@ class SubmitMoveResponse(BaseModel):
         default=False,
         description="Whether this attempt suspended the SRS card as a leech",
     )
-
-
-class AnalyzeMoveResponse(BaseModel):
-    eval: int = Field(description="Position evaluation in centipawns")
-    eval_display: str = Field(description="Formatted evaluation display")
-    best_move_uci: str | None = Field(description="Best move in UCI notation")
-    best_move_san: str | None = Field(description="Best move in SAN notation")
-    best_line: list[str] = Field(description="Best continuation line (up to 5 moves)")

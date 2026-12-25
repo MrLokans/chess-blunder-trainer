@@ -4,19 +4,14 @@ import {
   buildBlunderHighlight, buildBestMoveHighlight, buildUserMoveHighlight,
   buildTacticalHighlights,
 } from '../highlights';
+import type { BoardArrow } from '../../shared/board-visuals';
 import type { HighlightMap } from '../../shared/highlights';
 import { mergeHighlights } from '../../shared/highlights';
 import { buildThreatHighlights } from '../../shared/threats';
 
-export interface Arrow {
-  from: string;
-  to: string;
-  color: string;
-}
-
 interface BoardStateResult {
   highlights: HighlightMap;
-  arrows: Arrow[];
+  arrows: BoardArrow[];
 }
 
 export function useBoardState(
@@ -37,11 +32,11 @@ export function useBoardState(
     }
 
     if (showThreats && game) {
-      maps.push(buildThreatHighlights(game, true));
+      maps.push(buildThreatHighlights(game));
     }
 
     if (showTactics && bestRevealed) {
-      maps.push(buildTacticalHighlights(puzzle, game, bestRevealed, showTactics));
+      maps.push(buildTacticalHighlights(puzzle, game));
     }
 
     if (userMoveUci) {
@@ -51,9 +46,9 @@ export function useBoardState(
     return mergeHighlights(...maps);
   }, [puzzle, bestRevealed, fen, game, showThreats, showTactics, userMoveUci]);
 
-  const arrows = useMemo((): Arrow[] => {
+  const arrows = useMemo((): BoardArrow[] => {
     if (!showArrows || !puzzle) return [];
-    const result: Arrow[] = [];
+    const result: BoardArrow[] = [];
 
     if (puzzle.blunder_uci && puzzle.blunder_uci.length >= 4) {
       result.push({

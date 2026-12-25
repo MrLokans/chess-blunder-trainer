@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks';
 import { client } from '../shared/api';
-import { useFeature } from '../hooks/useFeature';
+import { hasFeature } from '../shared/features';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { AsyncBoundary } from '../components/feedback/AsyncBoundary';
 import { EmptyState } from '../components/layout/EmptyState';
@@ -15,7 +15,7 @@ const PHASE_KEYS: Record<number, string> = {
 };
 
 export function StarredApp() {
-  const hasGameReview = useFeature('page.game_review');
+  const hasGameReview = hasFeature('page.game_review');
   const state = useAsyncData<StarredItem[]>(
     async () => (await client.starred.list({ limit: 200 })).items,
     [],

@@ -1,8 +1,8 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { ThemeEditor } from '../../src/settings/ThemeEditor';
-import type { ThemeColors, ThemePreset } from '../../src/settings/types';
+import type { ThemeColors, ThemePreset } from '../../src/types/settings';
 
 const MOCK_THEME: ThemeColors = {
   primary: '#4f6d7a', success: '#3d8b6e', error: '#c25450', warning: '#b8860b',
@@ -18,10 +18,6 @@ const PRESETS: ThemePreset[] = [
 ];
 
 describe('ThemeEditor', () => {
-  beforeEach(() => {
-    vi.stubGlobal('adjustColor', undefined);
-  });
-
   test('renders all 16 color inputs', () => {
     render(<ThemeEditor theme={MOCK_THEME} presets={PRESETS} onChange={() => {}} />);
     const colorInputs = screen.getAllByLabelText('color picker');

@@ -61,8 +61,6 @@ jobs:
           load: true
           tags: blunder-tutor:e2e-test
           build-args: |
-            VERSION=${{ github.ref_name }}
-            COMMIT=${{ github.sha }}
             STOCKFISH_VERSION=sf_19
           cache-from: |
             type=gha
@@ -125,8 +123,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VERSION=${{ github.ref_name }}
-            COMMIT=${{ github.sha }}
             STOCKFISH_VERSION=sf_19
           cache-from: |
             type=gha

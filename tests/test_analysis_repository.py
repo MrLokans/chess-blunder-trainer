@@ -86,13 +86,6 @@ class TestStepCompletion:
         await analysis_repo.mark_steps_completed("g1", ["eco"])
         assert await analysis_repo.is_step_completed("g1", "eco")
 
-    async def test_get_completed_steps(self, analysis_repo: AnalysisRepository):
-        await _write_game(analysis_repo)
-        await analysis_repo.mark_steps_completed("g1", ["eco"])
-        await analysis_repo.mark_steps_completed("g1", ["phase"])
-        steps = await analysis_repo.get_completed_steps("g1")
-        assert steps == {"eco", "phase"}
-
 
 class TestPhaseBackfill:
     async def test_get_game_ids_missing_phase(self, analysis_repo: AnalysisRepository):
@@ -163,28 +156,6 @@ class TestFetchMovesForPhaseBackfill:
         assert len(moves) == 2
         assert moves[0].ply == 1
         assert moves[1].ply == 3
-
-
-class TestUpdateMovesTacticsBatch:
-    async def test_batch_update(self, analysis_repo: AnalysisRepository):
-        await _write_game(
-            analysis_repo,
-            moves=[
-                _blunder_move(1),
-                _blunder_move(3),
-            ],
-        )
-        await analysis_repo.update_moves_tactics_batch(
-            [
-                (1, "fork", "g1", 1),
-                (2, "pin", "g1", 3),
-            ]
-        )
-        r1 = await analysis_repo.get_move_analysis("g1", 1)
-        r3 = await analysis_repo.get_move_analysis("g1", 3)
-        assert r1 is not None
-        assert r3 is not None
-        assert (r1.tactical_pattern, r3.tactical_pattern) == (1, 2)
 
 
 class TestFetchBlundersWithTactics:
@@ -258,33 +229,3 @@ class TestFetchBlundersWithTactics:
             game_types=[bullet_type]
         )
         assert len(results) == 0
-
-
-class TestTacticsBackfill:
-    async def test_get_game_ids_missing_tactics(
-        self, analysis_repo: AnalysisRepository
-    ):
-        await _write_game(analysis_repo, game_id="g1", moves=[_blunder_move(1)])
-        await _write_game(
-            analysis_repo,
-            game_id="g2",
-            moves=[_blunder_move(1, tactical_pattern=1)],
-        )
-        ids = await analysis_repo.get_game_ids_missing_tactics()
-        assert "g1" in ids
-        assert "g2" not in ids
-
-    async def test_fetch_blunders_for_tactics_backfill(
-        self, analysis_repo: AnalysisRepository
-    ):
-        await _write_game(
-            analysis_repo,
-            moves=[
-                _blunder_move(1),
-                make_analyzed_move(2),
-                _blunder_move(3, tactical_pattern=1),
-            ],
-        )
-        blunders = await analysis_repo.fetch_blunders_for_tactics_backfill("g1")
-        assert len(blunders) == 1
-        assert blunders[0].ply == 1

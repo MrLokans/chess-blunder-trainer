@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from blunder_tutor.analysis.phase import classify_phase
@@ -39,20 +38,3 @@ class PhaseBackfillService:
             await self.analysis_repo.update_moves_phases_batch(updates)
 
         return len(updates)
-
-    async def backfill_all(
-        self,
-        progress_callback: Callable[[int, int], None] | None = None,
-    ) -> dict[str, int]:
-        game_ids = await self.get_games_needing_backfill()
-        total_games = len(game_ids)
-        total_moves = 0
-
-        for i, game_id in enumerate(game_ids):
-            moves_updated = await self.backfill_game(game_id)
-            total_moves += moves_updated
-
-            if progress_callback:
-                progress_callback(i + 1, total_games)
-
-        return {"games_processed": total_games, "moves_updated": total_moves}

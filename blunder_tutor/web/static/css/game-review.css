@@ -31,7 +31,6 @@
   min-height: 0;
 }
 
-.review-loading,
 .review-error {
   display: flex;
   flex-direction: column;

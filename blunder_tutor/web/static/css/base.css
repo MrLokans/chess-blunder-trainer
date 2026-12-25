@@ -1,15 +1,6 @@
 @import url('tokens.css');
 
 /* ==========================================================================
-   Animations
-   ========================================================================== */
-
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ==========================================================================
    Reset & Base
    ========================================================================== */
 
@@ -126,68 +117,6 @@ nav a.active {
   background: var(--selection-surface);
   border: none;
   box-shadow: inset 0 -2px var(--selection-border);
-}
-
-/* Top-right nav style */
-.nav-top-right {
-  position: static;
-  display: flex;
-  gap: var(--s-sm);
-  border: none;
-  padding: 0;
-  margin: 0;
-}
-
-.nav-top-right a {
-  padding: var(--s-sm) var(--s-md);
-  border: none;
-  background: none;
-}
-
-.nav-top-right a:hover {
-  background: none;
-  border-bottom: 2px solid var(--border-strong);
-}
-
-/* ==========================================================================
-   Cards — Bauhaus: no shadows, structural borders
-   ========================================================================== */
-
-/* DEPRECATED: use the Card component with border="top" (renders
-   .card-surface.card-surface--border-top in components.css) instead.
-   Retained for remaining server-rendered template call-sites; remove
-   once those migrate. */
-.card {
-  background: var(--surface-raised);
-  border: none;
-  border-top: 2px solid var(--border-card);
-  border-radius: 0;
-  padding: var(--s-lg) 0;
-  box-shadow: none;
-  margin-bottom: 0;
-}
-
-.card:last-child {
-  border-bottom: 2px solid var(--border-card);
-}
-
-.card-header {
-  margin-bottom: var(--s-md);
-}
-
-.card-title {
-  font-family: var(--font-ui);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--text);
-  margin: 0 0 var(--s-xs);
-}
-
-.card-description {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  margin: 0;
 }
 
 /* ==========================================================================
@@ -403,14 +332,13 @@ tr:hover td {
 }
 
 /* ==========================================================================
-   Alerts & Messages
+   Alerts
    ========================================================================== */
 
 /* `.alert` is the React/Preact transient-status component (post-action
    toasts, form errors). Inline-block + fit-content so it hugs the
    message instead of stretching the panel; keeps the brutalist
-   left-border accent but at a lighter weight. `.message` (below) is
-   kept on the original chunky path for legacy HTMX templates. */
+   left-border accent but at a lighter weight. */
 .alert {
   display: none;
   width: fit-content;
@@ -423,38 +351,19 @@ tr:hover td {
   font-family: var(--font-sans);
 }
 
-.message {
-  padding: var(--s-md);
-  border-radius: 0;
-  font-size: var(--text-sm);
-  font-family: var(--font-sans);
-  margin-bottom: var(--s-md);
-  display: none;
-  border: 2px solid;
-}
-
-.alert.visible,
-.message.visible {
+.alert.visible {
   display: block;
 }
 
-.alert-success,
-.message.success {
+.alert-success {
   background: var(--success-bg);
   border-color: var(--success-border);
   color: var(--text);
 }
 
-.alert-error,
-.message.error {
+.alert-error {
   background: var(--error-bg);
   border-color: var(--error-border);
-  color: var(--text);
-}
-
-.alert-warning {
-  background: var(--warning-bg);
-  border-color: var(--warning-border);
   color: var(--text);
 }
 
@@ -646,36 +555,9 @@ a:hover {
   text-decoration: none;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-xs);
-  margin-bottom: var(--s-md);
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
-  letter-spacing: var(--ls-normal);
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.back-link:hover {
-  color: var(--accent);
-  border-bottom: none;
-}
-
 /* ==========================================================================
    HTMX Loading States
    ========================================================================== */
-
-.htmx-indicator {
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.htmx-request .htmx-indicator,
-.htmx-request.htmx-indicator {
-  opacity: 1;
-}
 
 .htmx-swapping {
   opacity: 0.5;
@@ -709,22 +591,14 @@ kbd {
    ========================================================================== */
 
 .text-muted { color: var(--text-muted); }
-.text-primary { color: var(--accent); }
 
 .section-description {
   color: var(--text-muted);
   font-size: var(--text-base);
 }
-.text-success { color: var(--success); }
 .text-error { color: var(--error); }
-.text-sm { font-size: var(--text-sm); }
-.text-xs { font-size: var(--text-xs); }
-.font-ui { font-family: var(--font-ui); }
 .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .font-semibold { font-weight: 600; }
-
-.mt-2 { margin-top: var(--s-sm); }
-.mt-4 { margin-top: var(--s-md); }
 .mb-2 { margin-bottom: var(--s-sm); }
 .mb-4 { margin-bottom: var(--s-md); }
 
@@ -736,8 +610,6 @@ kbd {
 .table-placeholder { text-align: left; color: var(--text-muted); }
 .table-scroll { overflow-x: auto; }
 .progress-fill.danger { background: var(--error); }
-
-.mt-0 { margin-top: 0; }
 .mb-0 { margin-bottom: 0; }
 .mt-3 { margin-top: 12px; }
 .mt-8 { margin-top: var(--s-xl); }
@@ -755,38 +627,6 @@ kbd {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-/* ==========================================================================
-   Compact Link Navigation
-   ========================================================================== */
-
-.nav-link-compact {
-  display: flex;
-  gap: var(--s-sm);
-  align-items: center;
-  margin-bottom: 0;
-}
-
-.nav-link-compact-item {
-  color: var(--text-secondary);
-  text-decoration: none;
-  font-family: var(--font-ui);
-  font-size: var(--text-sm);
-  letter-spacing: var(--ls-normal);
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  gap: var(--s-sm);
-  padding: var(--s-sm) var(--s-md);
-  border: none;
-  border-radius: 0;
-  transition: all 0.15s ease;
-}
-
-.nav-link-compact-item:hover {
-  color: var(--text);
-  border-bottom: none;
 }
 
 /* Demo mode banner */
@@ -1090,55 +930,6 @@ body:has(.demo-banner) {
 }
 
 /* ==========================================================================
-   Filter Chips — unified toggle pattern
-   ========================================================================== */
-
-.chip {
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-normal);
-  padding: var(--s-xs) var(--s-md);
-  border: 2px solid var(--border-control);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  border-radius: 0;
-  transition: all 0.15s ease;
-}
-
-.chip:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-
-.chip.active {
-  background: var(--selection-surface);
-  border-color: var(--selection-border);
-  color: var(--selection-text);
-}
-
-/* Chip as label wrapping a hidden input */
-.chip-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-sm);
-  cursor: pointer;
-  user-select: none;
-}
-
-.chip-label:has(input:focus-visible) .chip {
-  box-shadow: var(--focus-ring);
-}
-
-.chip-label:has(input:checked) .chip {
-  background: var(--selection-surface);
-  border-color: var(--selection-border);
-  color: var(--selection-text);
-}
-
-/* ==========================================================================
    Additional Utility Classes
    ========================================================================== */
 
@@ -1163,9 +954,7 @@ body:has(.demo-banner) {
 /* Hidden from sight but kept in the tab order and accessibility tree; styled labels draw the control. */
 .sr-only,
 .filter-checkbox-label input[type="checkbox"],
-.filter-radio-label input[type="radio"],
-.chip-label input[type="checkbox"],
-.chip-label input[type="radio"] {
+.filter-radio-label input[type="radio"] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1178,8 +967,7 @@ body:has(.demo-banner) {
 }
 
 .filter-checkbox-label,
-.filter-radio-label,
-.chip-label {
+.filter-radio-label {
   position: relative;
 }
 
@@ -1187,13 +975,9 @@ body:has(.demo-banner) {
 .filter-radio-label input:focus-visible + .color-option {
   box-shadow: var(--focus-ring);
 }
-.gap-sm { gap: var(--s-sm); }
-.gap-md { gap: var(--s-md); }
 .flex { display: flex; }
-.flex-wrap { flex-wrap: wrap; }
 .items-center { align-items: center; }
 .justify-between { justify-content: space-between; }
-.w-full { width: 100%; }
 
 /* ==========================================================================
    Field Validation Indicators
@@ -1287,8 +1071,7 @@ body:has(.demo-banner) {
   }
 
   .btn,
-  .filter-checkbox-label,
-  .chip-label .chip {
+  .filter-checkbox-label {
     min-height: 44px;
   }
 

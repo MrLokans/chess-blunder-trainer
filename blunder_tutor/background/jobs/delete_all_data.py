@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 from blunder_tutor.background.base import BaseJob
 
@@ -10,8 +10,6 @@ if TYPE_CHECKING:
 
 
 class DeleteAllDataJob(BaseJob):
-    job_identifier: ClassVar[str] = "delete_all_data"
-
     def __init__(
         self,
         job_service: JobService,

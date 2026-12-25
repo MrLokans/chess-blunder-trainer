@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks';
 import { client } from '../shared/api';
-import type { HeatmapData } from './types';
+import type { HeatmapData } from '../types/dashboard';
 
 const DAY_KEYS = [
   'common.day.sun', 'common.day.mon', 'common.day.tue', 'common.day.wed',

@@ -1,24 +1,23 @@
 import { useState, useCallback } from 'preact/hooks';
 import { client } from '../../shared/api';
-import { useFeature } from '../../hooks/useFeature';
+import { hasFeature } from '../../shared/features';
 import { Button } from '../../components/primitives/Button';
 import type { PuzzleData } from '../context';
 
 interface PuzzleToolsProps {
-  puzzle: PuzzleData | null;
+  puzzle: PuzzleData;
   starred: boolean;
   onStarredChange: (starred: boolean) => void;
   onShowShortcuts: () => void;
 }
 
-export function PuzzleTools({ puzzle, starred, onStarredChange, onShowShortcuts }: PuzzleToolsProps): preact.JSX.Element | null {
+export function PuzzleTools({ puzzle, starred, onStarredChange, onShowShortcuts }: PuzzleToolsProps): preact.JSX.Element {
   const [copyLabel, setCopyLabel] = useState<string | null>(null);
-  const hasDebug = useFeature('debug.copy');
-  const hasGameReview = useFeature('page.game_review');
-  const hasStarred = useFeature('starred.puzzles');
+  const hasDebug = hasFeature('debug.copy');
+  const hasGameReview = hasFeature('page.game_review');
+  const hasStarred = hasFeature('starred.puzzles');
 
   const handleStar = useCallback(async () => {
-    if (!puzzle) return;
     try {
       if (starred) {
         await client.starred.unstar(puzzle.game_id, puzzle.ply);
@@ -33,7 +32,6 @@ export function PuzzleTools({ puzzle, starred, onStarredChange, onShowShortcuts 
   }, [puzzle, starred, onStarredChange]);
 
   const handleCopyDebug = useCallback(async () => {
-    if (!puzzle) return;
     try {
       const params = { ply: puzzle.ply };
       const text = await client.debug.gameInfo(puzzle.game_id, params);
@@ -44,8 +42,6 @@ export function PuzzleTools({ puzzle, starred, onStarredChange, onShowShortcuts 
       console.error('Copy debug failed:', e);
     }
   }, [puzzle]);
-
-  if (!puzzle) return null;
 
   const reviewUrl = `/game/${encodeURIComponent(puzzle.game_id)}?ply=${String(puzzle.ply)}`;
 

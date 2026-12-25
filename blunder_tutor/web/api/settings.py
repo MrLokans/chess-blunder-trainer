@@ -35,6 +35,8 @@ _HOURS_PER_DAY = 24
 _DAYS_PER_YEAR = 365
 LOCALE_COOKIE_MAX_AGE_SECONDS = _DAYS_PER_YEAR * _HOURS_PER_DAY * _SECONDS_PER_HOUR
 
+_PIECE_SET_IDS = frozenset(ps["id"] for ps in schemas.PIECE_SETS)
+
 settings_router = APIRouter()
 
 
@@ -133,18 +135,19 @@ async def get_board_settings(settings_repo: SettingsRepoDep) -> dict[str, str | 
     colours = (board_light, board_dark)
     valid_colours = all(colour and schemas.is_hex_color(colour) for colour in colours)
     return {
-        "piece_set": piece_set or schemas.DEFAULT_PIECE_SET,
+        "piece_set": piece_set
+        if piece_set in _PIECE_SET_IDS
+        else schemas.DEFAULT_PIECE_SET,
         "board_light": board_light if valid_colours else None,
         "board_dark": board_dark if valid_colours else None,
     }
 
 
 def _validate_piece_set(value: str) -> None:
-    valid_sets = {ps["id"] for ps in schemas.PIECE_SETS}
-    if value not in valid_sets:
+    if value not in _PIECE_SET_IDS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid piece set. Valid options: {', '.join(valid_sets)}",
+            detail=f"Invalid piece set. Valid options: {', '.join(sorted(_PIECE_SET_IDS))}",
         )
 
 
@@ -209,19 +212,6 @@ async def update_board_settings(
     return {"success": True}
 
 
-@settings_router.post(
-    "/api/settings/board/reset",
-    response_model=SuccessResponse,
-    summary="Reset board settings",
-    description="Reset board styling to defaults.",
-)
-async def reset_board_settings(settings_repo: SettingsRepoDep) -> dict[str, bool]:
-    await settings_repo.write_setting("board_piece_set", None)
-    await settings_repo.write_setting("board_light_color", None)
-    await settings_repo.write_setting("board_dark_color", None)
-    return {"success": True}
-
-
 @settings_router.get(
     "/api/settings/theme",
     response_model=schemas.ThemeColors,
@@ -237,18 +227,6 @@ async def get_theme(settings_repo: SettingsRepoDep) -> dict[str, str]:
         usable = value if value and schemas.is_hex_color(value) else None
         result[key] = usable or schemas.DEFAULT_THEME[key]
     return result
-
-
-@settings_router.post(
-    "/api/settings/theme/reset",
-    response_model=SuccessResponse,
-    summary="Reset theme to defaults",
-    description="Reset all theme colors to their default values.",
-)
-async def reset_theme(settings_repo: SettingsRepoDep) -> dict[str, bool]:
-    for key in schemas.THEME_KEYS:
-        await settings_repo.write_setting(f"theme_{key}", None)
-    return {"success": True}
 
 
 async def _persist_theme(
@@ -290,17 +268,6 @@ async def settings_submit(
     # No scheduler hot-reload: BackgroundScheduler reads settings on each
     # fanout tick, so changes take effect within ``DEFAULT_TICK_SECONDS``.
     return {"success": True}
-
-
-@settings_router.get(
-    "/api/settings/features",
-    response_model=schemas.FeatureFlagsResponse,
-    summary="Get feature visibility flags",
-    description="Retrieve current feature visibility settings.",
-)
-async def get_features(settings_repo: SettingsRepoDep) -> dict[str, Any]:
-    features = await settings_repo.read_feature_flags()
-    return {"features": features}
 
 
 @settings_router.post(

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from blunder_tutor.repositories.base import BaseDbRepository, fetch_single_row
+from blunder_tutor.repositories.base import BaseDbRepository
 from blunder_tutor.utils.time import now_iso
 
 
@@ -23,14 +23,6 @@ class StarredPuzzleRepository(BaseDbRepository):
                 (game_id, ply),
             )
             return cursor.rowcount > 0
-
-    async def is_starred(self, game_id: str, ply: int) -> bool:
-        conn = await self.get_connection()
-        async with conn.execute(
-            "SELECT 1 FROM starred_puzzles WHERE game_id = ? AND ply = ?",
-            (game_id, ply),
-        ) as cursor:
-            return await cursor.fetchone() is not None
 
     async def list_starred(
         self, limit: int = 50, offset: int = 0
@@ -59,10 +51,3 @@ class StarredPuzzleRepository(BaseDbRepository):
         async with conn.execute("SELECT COUNT(*) FROM starred_puzzles") as cursor:
             row = await cursor.fetchone()
             return row[0] if row else 0
-
-    async def delete_all(self) -> int:
-        async with self.write_transaction() as conn:
-            row = await fetch_single_row(conn, "SELECT COUNT(*) FROM starred_puzzles")
-            count = row[0]
-            await conn.execute("DELETE FROM starred_puzzles")
-            return count

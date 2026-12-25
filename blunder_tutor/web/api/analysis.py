@@ -25,7 +25,6 @@ if TYPE_CHECKING:
 from blunder_tutor.web.api import _analysis_schemas as schemas
 from blunder_tutor.web.api.schemas import ErrorResponse
 from blunder_tutor.web.dependencies import (
-    AnalysisServiceDep,
     EngineThrottleDep,
     EventBusDep,
     PuzzleAttemptRepoDep,
@@ -307,32 +306,4 @@ async def submit(
         "is_blunder": graded.is_blunder,
         "blunder_san": puzzle.blunder_san,
         "srs_suspended": srs_suspended,
-    }
-
-
-@analysis_router.post(
-    "/api/analyze",
-    response_model=schemas.AnalyzeMoveResponse,
-    responses={400: {"model": ErrorResponse, "description": "Invalid FEN"}},
-    summary="Analyze position",
-    description="Analyze a specific chess position and return evaluation with best move.",
-)
-async def analyze_move(
-    payload: schemas.AnalyzeMoveRequest,
-    analysis_service: AnalysisServiceDep,
-    _throttle: EngineThrottleDep,
-) -> dict[str, Any]:
-    try:
-        analysis = await analysis_service.analyze_position(payload.fen)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid FEN"
-        ) from None
-
-    return {
-        "eval": analysis.eval_cp,
-        "eval_display": analysis.eval_display,
-        "best_move_uci": analysis.best_move_uci,
-        "best_move_san": analysis.best_move_san,
-        "best_line": analysis.best_line,
     }

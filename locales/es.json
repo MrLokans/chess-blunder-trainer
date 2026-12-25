@@ -139,7 +139,7 @@
   "dashboard.chart.no_hourly_data": "Aún no hay datos de partidas. Importa y analiza algunas partidas para ver los patrones de precisión por hora.",
   "dashboard.chart.no_opening_data": "Aún no hay datos de aperturas. Analiza algunas partidas para ver el desglose por apertura.",
   "dashboard.chart.no_phase_data": "Aún no hay datos de errores. Analiza algunas partidas para ver el desglose por fases.",
-  "dashboard.chart.no_tactical_data": "Aún no hay datos de patrones tácticos. Ejecuta un relleno para analizar los errores existentes en busca de patrones tácticos.",
+  "dashboard.chart.no_tactical_data": "Aún no hay datos de patrones tácticos. Analiza algunas partidas para ver el desglose por patrones.",
   "dashboard.chart.pending": "Pendientes",
   "dashboard.chart.puzzle_activity": "Actividad de puzzles",
   "dashboard.chart.puzzle_activity_desc": "Tu actividad de resolución de puzzles durante el último año.",

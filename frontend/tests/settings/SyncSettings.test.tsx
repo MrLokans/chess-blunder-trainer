@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { SyncSettings } from '../../src/settings/SyncSettings';
-import type { SyncSettings as SyncSettingsData } from '../../src/settings/types';
+import type { SyncSettings as SyncSettingsData } from '../../src/types/settings';
 
 const DEFAULTS: SyncSettingsData = {
   auto_sync: false,

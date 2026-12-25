@@ -10,13 +10,6 @@ export default [
       sourceType: 'module',
       globals: {
         ...globals.browser,
-        Chess: 'readonly',
-        htmx: 'readonly',
-        Chart: 'readonly',
-        t: 'readonly',
-        trackEvent: 'readonly',
-        formatNumber: 'readonly',
-        formatDate: 'readonly',
       },
     },
     rules: {

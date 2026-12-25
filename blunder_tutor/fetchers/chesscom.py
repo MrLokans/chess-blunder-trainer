@@ -151,20 +151,6 @@ def _try_add_game(
     state.seen_ids.add(game_id)
 
 
-async def validate_username(username: str) -> bool:
-    url = CHESSCOM_USER_URL.format(username=username.lower())
-    async with httpx2.AsyncClient(
-        timeout=10,
-        follow_redirects=True,
-        headers={_USER_AGENT_HEADER_KEY: USER_AGENT},
-    ) as client:
-        try:
-            response = await client.get(url)
-            return response.status_code == HTTPStatus.OK
-        except httpx2.HTTPError:
-            return False
-
-
 async def fetch_user_stats(username: str) -> list[ProfileStatSnapshot]:
     url = CHESSCOM_STATS_URL.format(username=username.lower())
     async with httpx2.AsyncClient(

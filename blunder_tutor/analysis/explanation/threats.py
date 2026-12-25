@@ -60,7 +60,6 @@ def _classify_null_move_threat(
     null_board: chess.Board,
     candidate_move: chess.Move,
     piece: chess.Piece,
-    player: chess.Color,
 ) -> _Threat | None:
     board_check = null_board.copy()
     board_check.push(candidate_move)
@@ -89,7 +88,7 @@ def _threats_available(board: chess.Board, player: chess.Color) -> list[_Threat]
         piece = board.piece_at(candidate_move.from_square)
         if not piece or piece.color != player:
             continue
-        threat = _classify_null_move_threat(board, candidate_move, piece, player)
+        threat = _classify_null_move_threat(board, candidate_move, piece)
         if threat is not None:
             threats.append(threat)
     return threats

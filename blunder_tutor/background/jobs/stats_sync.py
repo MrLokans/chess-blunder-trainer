@@ -6,7 +6,7 @@ upserts `profile_stats` and updates `last_validated_at` directly."""
 from __future__ import annotations
 
 import logging
-from typing import Any, ClassVar
+from typing import Any
 
 from blunder_tutor.background.base import BaseJob
 from blunder_tutor.constants import PLATFORM_CHESSCOM, PLATFORM_LICHESS
@@ -42,8 +42,6 @@ def _result(
 
 
 class StatsSyncJob(BaseJob):
-    job_identifier: ClassVar[str] = "stats_sync"
-
     def __init__(self, profile_repo: SqliteProfileRepository) -> None:
         self.profile_repo = profile_repo
 

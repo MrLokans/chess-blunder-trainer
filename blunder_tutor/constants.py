@@ -38,9 +38,6 @@ PHASE_ENDGAME = 2
 PHASE_LABELS = frozendict({0: "opening", 1: "middlegame", 2: "endgame"})
 PHASE_FROM_STRING = frozendict({"opening": 0, "middlegame": 1, "endgame": 2})
 
-COLOR_WHITE = 0
-COLOR_BLACK = 1
-
 COLOR_LABELS = frozendict({0: "white", 1: "black"})
 
 CLASSIFICATION_LABELS = frozendict(
@@ -66,7 +63,6 @@ JOB_TYPE_SYNC = "sync"
 JOB_TYPE_ANALYZE = "analyze"
 JOB_TYPE_BACKFILL_PHASES = "backfill_phases"
 JOB_TYPE_BACKFILL_ECO = "backfill_eco"
-JOB_TYPE_BACKFILL_TACTICS = "backfill_tactics"
 JOB_TYPE_BACKFILL_TRAPS = "backfill_traps"
 JOB_TYPE_DELETE_ALL_DATA = "delete_all_data"
 JOB_TYPE_IMPORT_PGN = "import_pgn"

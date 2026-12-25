@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import chess
@@ -59,23 +58,6 @@ class TrapBackfillService:
             await self._save_match(game_id, match, trap_db)
 
         return len(matches)
-
-    async def backfill_all(
-        self,
-        progress_callback: Callable[[int, int], None] | None = None,
-    ) -> dict[str, int]:
-        game_ids = await self.get_games_needing_backfill()
-        total = len(game_ids)
-        matched = 0
-
-        for i, game_id in enumerate(game_ids):
-            count = await self.backfill_game(game_id)
-            if count > 0:
-                matched += 1
-            if progress_callback:
-                progress_callback(i + 1, total)
-
-        return {"games_processed": total, "games_with_traps": matched}
 
     async def _save_match(self, game_id: str, match, trap_db) -> None:
         trap_def = trap_db.get_trap(match.trap_id)

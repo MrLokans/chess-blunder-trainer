@@ -1,5 +1,5 @@
 import { Button } from '../components/primitives/Button';
-import type { AnalysisStatus } from './types';
+import type { AnalysisStatus } from '../types/dashboard';
 
 export interface LibraryStatusProps {
   totalGames: number;

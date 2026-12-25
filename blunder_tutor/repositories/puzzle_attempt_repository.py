@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from blunder_tutor.repositories.base import BaseDbRepository
-from blunder_tutor.repositories.stats_types import DailyActivityItem, TrainingStats
+from blunder_tutor.repositories.stats_types import DailyActivityItem
 from blunder_tutor.utils.time import now_iso, utcnow
 
 
@@ -52,39 +52,6 @@ class PuzzleAttemptRepository(BaseDbRepository):
             rows = await cursor.fetchall()
 
         return {(row["game_id"], row["ply"]) for row in rows}
-
-    async def get_user_stats(self) -> TrainingStats:
-        conn = await self.get_connection()
-        async with conn.execute(
-            """
-            SELECT
-                COUNT(*) as total_attempts,
-                SUM(CASE WHEN was_correct = 1 THEN 1 ELSE 0 END) as correct_attempts,
-                COUNT(DISTINCT game_id || '-' || ply) as unique_puzzles
-            FROM puzzle_attempts
-            """
-        ) as cursor:
-            row = await cursor.fetchone()
-
-        if not row or row["total_attempts"] == 0:
-            return TrainingStats(
-                total_attempts=0,
-                correct_attempts=0,
-                incorrect_attempts=0,
-                unique_puzzles=0,
-                accuracy=0.0,
-            )
-
-        total = row["total_attempts"]
-        correct = row["correct_attempts"] or 0
-
-        return TrainingStats(
-            total_attempts=total,
-            correct_attempts=correct,
-            incorrect_attempts=total - correct,
-            unique_puzzles=row["unique_puzzles"] or 0,
-            accuracy=round((correct / total * 100), 1),
-        )
 
     async def get_failure_rates_by_pattern(self) -> dict[int | None, float]:
         conn = await self.get_connection()

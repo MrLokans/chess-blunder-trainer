@@ -82,7 +82,7 @@ describe('204 no-content handling', () => {
       json: () => Promise.reject(new SyntaxError('no body')),
     });
     vi.stubGlobal('fetch', fetchMock);
-    await expect(client.auth.logout()).resolves.toBeUndefined();
+    await expect(client.profiles.delete(1, false)).resolves.toBeUndefined();
   });
 });
 
@@ -144,18 +144,6 @@ describe('POST requests', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     }));
-  });
-
-  it('sends correct body for startImport', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true, json: () => Promise.resolve({ job_id: '123' }),
-    }));
-    const result = await client.jobs.startImport('lichess', 'bob', 100);
-    expect(result).toEqual({ job_id: '123' });
-    const calls = (fetch as ReturnType<typeof vi.fn>).mock.calls;
-    const call = calls[0] as [string, { body: string }];
-    const body: unknown = JSON.parse(call[1].body);
-    expect(body).toEqual({ source: 'lichess', username: 'bob', max_games: 100 });
   });
 });
 

@@ -1,20 +1,16 @@
 from __future__ import annotations
 
-import logging
-from typing import Any, ClassVar
+from typing import Any
 
 import chess.engine
 
 from blunder_tutor.analysis.engine_pool import WorkCoordinator
 from blunder_tutor.analysis.logic import GameAnalyzer
 from blunder_tutor.background.base import BaseJob
-from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.analysis import AnalysisRepository, GameMove
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.repositories.game_types import StoredGame
 from blunder_tutor.services.job_service import JobService, ProgressCallback
-
-logger = logging.getLogger(__name__)
 
 _CLASSIFICATION_BLUNDER = 3
 _CLASSIFICATION_MISTAKE = 2
@@ -22,22 +18,18 @@ _CLASSIFICATION_INACCURACY = 1
 
 
 class ImportPgnJob(BaseJob):
-    job_identifier: ClassVar[str] = "import_pgn"
-
     def __init__(
         self,
         job_service: JobService,
         game_repo: GameRepository,
         analysis_repo: AnalysisRepository,
         analyzer: GameAnalyzer,
-        event_bus: EventBus | None = None,
         coordinator: WorkCoordinator | None = None,
     ) -> None:
         self.job_service = job_service
         self.game_repo = game_repo
         self.analysis_repo = analysis_repo
         self.analyzer = analyzer
-        self._event_bus = event_bus
         self._coordinator = coordinator
 
     async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
