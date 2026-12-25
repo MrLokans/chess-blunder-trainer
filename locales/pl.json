@@ -139,7 +139,7 @@
   "dashboard.chart.no_hourly_data": "Brak danych o partiach. Zaimportuj i przeanalizuj partie, aby zobaczyć wzorce dokładności godzinowej.",
   "dashboard.chart.no_opening_data": "Brak danych o otwarciach. Przeanalizuj partie, aby zobaczyć rozkład wg otwarć.",
   "dashboard.chart.no_phase_data": "Brak danych o błędach. Przeanalizuj partie, aby zobaczyć rozkład wg faz.",
-  "dashboard.chart.no_tactical_data": "Brak danych o motywach taktycznych. Uruchom uzupełnianie, aby przeanalizować istniejące błędy pod kątem taktyki.",
+  "dashboard.chart.no_tactical_data": "Brak danych o motywach taktycznych. Przeanalizuj partie, aby zobaczyć rozkład wg motywów.",
   "dashboard.chart.pending": "Oczekujące",
   "dashboard.chart.puzzle_activity": "Aktywność zadań",
   "dashboard.chart.puzzle_activity_desc": "Twoja aktywność rozwiązywania zadań w ciągu ostatniego roku.",

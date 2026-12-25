@@ -34,7 +34,6 @@ def throttled_app(throttled_config: AppConfig):
 
 
 def test_throttle_returns_429_after_limit(throttled_app: TestClient):
-
     for _ in range(3):
         resp = throttled_app.post("/api/submit", json=SUBMIT_PAYLOAD)
         assert resp.status_code != HTTPStatus.TOO_MANY_REQUESTS

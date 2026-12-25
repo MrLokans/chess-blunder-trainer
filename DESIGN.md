@@ -235,7 +235,7 @@ The system is flat: there are no shadow tokens. Depth is expressed by rules (3px
 
 ## Shapes
 
-Every corner is square (radius tokens are all 0). Forms are rectangles bounded by ink strokes of three weights: 3px for structure (section dividers, board frame, modal and drawer edges, reference lines), 2px for controls (buttons, inputs, tabs, filter bar, badges), 1px for quiet subdivision (table rows, chart ticks). The only circles are functional: spinners and colour swatches. The brand mark is a solid red square.
+Every corner is square (border-radius is 0). Forms are rectangles bounded by ink strokes of three weights: 3px for structure (section dividers, board frame, modal and drawer edges, reference lines), 2px for controls (buttons, inputs, tabs, filter bar, badges), 1px for quiet subdivision (table rows, chart ticks). The only circles are functional: spinners and colour swatches. The brand mark is a solid red square.
 
 ## Components
 

@@ -139,7 +139,7 @@
   "dashboard.chart.no_hourly_data": "暂无对局数据。导入并分析一些对局以查看每小时准确率模式。",
   "dashboard.chart.no_opening_data": "暂无开局数据。分析一些对局以查看开局分布。",
   "dashboard.chart.no_phase_data": "暂无失误数据。分析一些对局以查看阶段分布。",
-  "dashboard.chart.no_tactical_data": "暂无战术模式数据。运行回填以分析现有失误的战术模式。",
+  "dashboard.chart.no_tactical_data": "暂无战术模式数据。分析一些对局以查看战术分布。",
   "dashboard.chart.pending": "待处理",
   "dashboard.chart.puzzle_activity": "题目活动",
   "dashboard.chart.puzzle_activity_desc": "过去一年您的题目解答活动。",

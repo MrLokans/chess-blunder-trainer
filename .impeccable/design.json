@@ -361,7 +361,7 @@
       {
         "name": "none",
         "value": "none",
-        "purpose": "shadow-sm, shadow, shadow-md, shadow-lg are deliberately none; the system is flat."
+        "purpose": "There are no shadow tokens; the system is flat."
       },
       {
         "name": "focus-ring",
