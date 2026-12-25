@@ -2,17 +2,14 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Mapping
-from typing import TYPE_CHECKING
 
 import chess
 import chess.pgn
 
 from blunder_tutor.analysis.tactics import classify_blunder_tactics
 
-if TYPE_CHECKING:
-    pass
 
-
+# Only migration 013 imports this module; keep it at this path.
 def build_ply_to_board(
     game: chess.pgn.Game,
 ) -> dict[int, tuple[chess.Board, chess.Move]]:
