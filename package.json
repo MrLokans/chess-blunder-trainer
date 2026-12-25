@@ -16,6 +16,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@preact/preset-vite": "^2.10.6",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/preact": "^3.2.6",
     "@testing-library/user-event": "^14.6.8",
     "@vitest/coverage-v8": "^5.0.5",
@@ -32,8 +33,6 @@
     "vitest": "^5.0.5"
   },
   "dependencies": {
-    "@preact/signals": "^2.11.3",
-    "@testing-library/dom": "^10.4.2",
     "preact": "^11.0.2"
   }
 }
