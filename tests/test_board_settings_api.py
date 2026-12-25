@@ -1,7 +1,12 @@
 import asyncio
 from http import HTTPStatus
+from pathlib import Path
 
+import blunder_tutor.web
+from blunder_tutor.web.api._settings_schemas import PIECE_SETS
 from tests.helpers.settings import write_settings
+
+PIECES_DIR = Path(blunder_tutor.web.__file__).parent / "static" / "pieces"
 
 """Tests for board settings API endpoints."""
 
@@ -14,6 +19,19 @@ def test_get_piece_sets(app):
     assert len(data["piece_sets"]) > 0
     ids = [ps["id"] for ps in data["piece_sets"]]
     assert "gioco" in ids
+
+
+def test_every_selectable_piece_set_is_complete():
+    pieces = {f"{color}{piece}.svg" for color in "wb" for piece in "KQRBNP"}
+    incomplete = {
+        piece_set["id"]: missing
+        for piece_set in PIECE_SETS
+        if (
+            missing := pieces
+            - {path.name for path in (PIECES_DIR / piece_set["id"]).iterdir()}
+        )
+    }
+    assert incomplete == {}
 
 
 def test_get_board_color_presets(app):
