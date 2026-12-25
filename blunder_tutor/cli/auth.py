@@ -44,7 +44,8 @@ async def cmd_list_users(ctx: dict) -> None:
         print("No users")
         return
     for u in users:
-        print(f"{u.id}\t{u.username}\t{u.email or '-'}\t{u.created_at.isoformat()}")
+        email = u.email or "-"
+        print(f"{u.id}\t{u.username}\t{email}\t{u.created_at.isoformat()}")
 
 
 async def cmd_reset_password(ctx: dict, username: str, new_password: str) -> None:

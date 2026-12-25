@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 from fastapi import FastAPI, Request
+from fastapi.params import Depends
 
 from blunder_tutor.auth import UserContext, UserId, Username
 from blunder_tutor.cache.backend import InMemoryCacheBackend
@@ -60,7 +61,9 @@ class TestClearCacheEndpoint:
         # Without set_request_scope the handler's cache scope
         # is never populated — scope resolution (identical in none and
         # credentials) is a property of the router, so lock it here.
-        deps = [d.dependency for d in cache_router.dependencies]
+        deps = [
+            d.dependency for d in cache_router.dependencies if isinstance(d, Depends)
+        ]
         assert set_request_scope in deps
 
     @pytest.mark.parametrize("scope", [_NONE_SCOPE, _CREDENTIALS_SCOPE])

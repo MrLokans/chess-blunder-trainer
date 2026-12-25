@@ -1,3 +1,5 @@
+"""Tests for settings and stats API endpoints."""
+
 import asyncio
 from http import HTTPStatus
 
@@ -5,8 +7,6 @@ import pytest
 
 from blunder_tutor.web.api._settings_schemas import DEFAULT_THEME
 from tests.helpers.settings import read_feature_flags, write_settings
-
-"""Tests for settings and stats API endpoints."""
 
 
 def test_get_settings_returns_defaults(app):

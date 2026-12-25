@@ -8,7 +8,7 @@ without conditional `if telemetry_enabled` guards because of this guarantee.
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 
@@ -58,6 +58,20 @@ class TestStartSpanWhenInactive:
 
 class TestFacadeWhenActive:
     """Once `set_active(True)` flips the state, the facade forwards to sentry_sdk."""
+
+    def test_span_forwards_op_and_attributes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(sentry_init, "active", True)
+        with patch.object(tracing_facade.sentry_sdk, "start_span") as sentry_start:
+            with start_span("x", op="y") as span:
+                span.set_tag("k", "v")
+                span.set_data("d", 1)
+            sentry_start.assert_called_once_with(
+                name="x", attributes={"sentry.op": "y"}
+            )
+            inner = sentry_start.return_value.__enter__.return_value
+            assert inner.set_attribute.call_args_list == [call("k", "v"), call("d", 1)]
 
     def test_count_forwards_to_sentry(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(sentry_init, "active", True)

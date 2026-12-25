@@ -131,7 +131,7 @@ A missed check-in means the scheduler is wedged — auto-sync has stopped for ev
 
 ### Data handling
 
-The SDK runs an `EventScrubber` with the project denylist (sessions, invite codes, CSRF tokens, plus Sentry's defaults for passwords / tokens / cookies / Authorization headers). The bar is "do not ship known secrets," not full GDPR-grade redaction. Operators with strict requirements should review the data themselves before pointing a production DSN at this.
+Before sending, `observability/scrubbing.py` redacts denylisted keys at any depth in events and spans (sessions, invite codes, CSRF tokens, passwords, tokens, cookies, Authorization headers) and limits what the SDK collects. SQL parameters are never collected, and application logs are not shipped as Sentry logs; `ERROR` logs still create events. The bar is "do not ship known secrets," not full GDPR-grade redaction. Operators with strict requirements should review the data themselves before pointing a production DSN at this.
 
 See [`docs/architecture/decisions/003-opt-in-sentry-observability.md`](architecture/decisions/003-opt-in-sentry-observability.md) for the design rationale and [`docs/conventions/observability.md`](conventions/observability.md) for the metrics-tag cardinality rules followed by call sites.
 
