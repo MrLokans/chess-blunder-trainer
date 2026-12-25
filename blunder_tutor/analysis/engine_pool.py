@@ -119,7 +119,12 @@ class EnginePool:
         self._workers = [
             asyncio.create_task(self._worker(engine)) for engine in self._engines
         ]
-        logger.info("Engine pool started with %d workers", self._size)
+        logger.info(
+            "Engine pool started with %d workers (hash=%dMB, threads=%d)",
+            self._size,
+            self._hash_mb,
+            self._threads_per_engine,
+        )
 
     def submit(
         self,

@@ -37,8 +37,20 @@ See [`docs/AUTH.md`](AUTH.md) for the multi-user setup walkthrough and CLI admin
 |---|---|---|
 | `DB_PATH` | `data/main.sqlite3` | SQLite database path in `none` mode. Ignored in `credentials` mode (per-user DBs are materialized under `users_dir/<user_id>/main.sqlite3`). |
 | `BLUNDER_TUTOR_DB_PATH` | unset | Alias for `DB_PATH` honored by the `blunder-tutor-db` migration CLI. |
-| `STOCKFISH_BINARY` | auto-detect | Path to the Stockfish binary. If unset, the app probes `/usr/games/stockfish`, `/usr/local/bin/stockfish`, `/usr/bin/stockfish` in order and fails if none exists. |
 | `ALLOWED_HOSTS` | unset | Comma-separated `Host` header allowlist passed to `TrustedHostMiddleware` (`*` accepts any Host). When unset with `AUTH_MODE=none` (and no demo mode), only `localhost` and IP addresses are accepted, which blocks DNS-rebinding attacks from websites you visit; LAN access by IP keeps working. **Set this to serve the no-login app under a hostname** (e.g. `chess.home.lan`), otherwise requests get `400 Invalid host header`. Once set, only the listed names plus `localhost`/`127.0.0.1` (always kept, so the image's healthcheck passes) are accepted; other IP addresses are not. When unset in credentials or demo mode, any Host is accepted. **Multi-tenant or shared-vhost deploys MUST set this** (e.g. `example.com,www.example.com`) to prevent Host-header spoofing from defeating the CSRF Origin check. |
+
+---
+
+## Engine
+
+Stockfish process pool settings. All processes in the pool are spawned eagerly at startup and stay resident for the process lifetime, so lowering `ENGINE_POOL_SIZE` and `ENGINE_HASH_MB` directly reduces idle RAM (e.g. `ENGINE_POOL_SIZE=1` and `ENGINE_HASH_MB=32` for a low-memory demo host).
+
+| Var | Default | Purpose |
+|---|---|---|
+| `STOCKFISH_BINARY` | auto-detect | Path to the Stockfish binary. If unset, the app probes `/usr/games/stockfish`, `/usr/local/bin/stockfish`, `/usr/bin/stockfish` in order and fails if none exists. |
+| `ENGINE_POOL_SIZE` | `min(4, cpu_count)` | Number of resident Stockfish worker processes in the engine pool. Must be a positive integer (`>= 1`). |
+| `ENGINE_HASH_MB` | `128` | Stockfish UCI `Hash` table size in MiB per worker process. Must be a positive integer (`>= 1`). |
+| `ENGINE_THREADS` | `max(1, cpu_count // pool_size)` | Stockfish UCI `Threads` per worker process. Must be a positive integer (`>= 1`). |
 
 ---
 

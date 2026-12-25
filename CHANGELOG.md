@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Configurable Stockfish engine pool**: New optional `ENGINE_POOL_SIZE`, `ENGINE_HASH_MB`, and `ENGINE_THREADS` environment variables control worker count, UCI `Hash` size (MiB), and UCI `Threads` per worker (defaults unchanged when unset). Lowering `ENGINE_POOL_SIZE` and `ENGINE_HASH_MB` significantly reduces idle memory on smaller hosts.
+
 ### Removed
 
 - **Unused API endpoints** (breaking for scripts that call the API directly; the app never used them): `POST /api/import/start` (add a profile and use `POST /api/profiles/{id}/sync`), `POST /api/analyze`, `GET /api/stats/blunders`, `GET /api/stats/training`, `GET /api/stats/progress`, `POST /api/settings/theme/reset`, `POST /api/settings/board/reset`, `GET /api/settings/features`, `/api/backfill-tactics/*`, `GET /api/backfill-phases/pending`, `GET /api/backfill-eco/pending` and `GET /api/starred/{game_id}/{ply}`. The `/api/stats/blunders/by-*` endpoints stay.
