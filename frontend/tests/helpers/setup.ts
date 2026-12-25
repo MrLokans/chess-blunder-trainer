@@ -14,6 +14,7 @@ vi.stubGlobal('Chart', undefined);
 
 // jsdom has no layout, so nothing ever resizes.
 vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} });
+Element.prototype.scrollIntoView = vi.fn();
 
 // Mock i18n globals. The `t` stub mirrors production's two-argument
 // shape — a callsite that forgets to pass `params` for a key with
