@@ -29,22 +29,29 @@ RUN set -eu; \
     rm -f /tmp/stockfish.tar.gz
 
 # Stage 2: Build frontend assets
-FROM node:26-slim AS frontend-builder
+# Output is architecture-independent static assets; build once natively on
+# BUILDPLATFORM so multi-arch builds never run npm/Vite under QEMU.
+FROM --platform=$BUILDPLATFORM node:26-slim AS frontend-builder
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
 
 COPY frontend/ ./frontend/
 # Vite config references vendored chessground via alias
 COPY blunder_tutor/web/static/vendor/ ./blunder_tutor/web/static/vendor/
 RUN npm run build
 
-# Stage 3: Export dependencies to requirements.txt (separate stage for better caching)
-FROM python:3.15-slim AS deps-exporter
+# Stage 3: Export dependencies to requirements.txt (platform-independent text)
+# Pin uv version so weekly upstream releases don't bust deps-exporter and
+# python-builder caches.
+FROM --platform=$BUILDPLATFORM ghcr.io/astral-sh/uv:0.14.0 AS uv-host
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+FROM --platform=$BUILDPLATFORM python:3.15-slim AS deps-exporter
+
+COPY --from=uv-host /uv /usr/local/bin/uv
 
 WORKDIR /app
 
@@ -54,15 +61,14 @@ COPY uv.lock pyproject.toml ./
 # Export dependencies to requirements.txt (no source code needed)
 RUN uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt
 
-# Stage 3: Build Python dependencies
+# Stage 4: Build Python virtual environment
+# All runtime dependencies ship manylinux wheels for amd64/arm64 (python-chess
+# is pure Python), so no C/C++ compiler toolchain is needed.
 FROM python:3.15-slim AS python-builder
 
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends \
-    build-essential
+ENV UV_LINK_MODE=copy
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
 WORKDIR /app
 
@@ -84,7 +90,7 @@ COPY templates ./templates
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --no-deps .
 
-# Stage 4: Final runtime image
+# Stage 5: Final runtime image
 FROM python:3.15-slim
 
 # Install runtime dependencies (official Stockfish statically links libstdc++)
