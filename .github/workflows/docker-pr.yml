@@ -24,6 +24,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Set image name to lowercase
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/blunder-tutor" >> $GITHUB_OUTPUT
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -34,7 +38,9 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: blunder-tutor:pr
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=registry,ref=${{ steps.image.outputs.name }}:buildcache
           cache-to: type=gha,mode=max
 
       - name: Check the container starts healthy
@@ -45,4 +51,4 @@ jobs:
             sleep 2
           done
           curl -sf http://localhost:8000/health || (docker logs pr-app && exit 1)
-          docker exec pr-app sh -c 'echo quit | stockfish | head -1'
+          docker exec pr-app sh -c 'printf "uci\nquit\n" | stockfish | tee /dev/stderr | grep -q "^uciok$"'

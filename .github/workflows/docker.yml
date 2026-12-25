@@ -50,7 +50,6 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=sha
-            type=raw,value=latest
 
       # Build for amd64 only and load into local Docker for e2e testing
       - name: Build image for testing
@@ -60,8 +59,6 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: blunder-tutor:e2e-test
-          build-args: |
-            STOCKFISH_VERSION=sf_19
           cache-from: |
             type=gha
             type=registry,ref=${{ steps.image.outputs.name }}:buildcache
@@ -95,9 +92,25 @@ jobs:
           cache: "npm"
           cache-dependency-path: e2e/package-lock.json
 
-      - name: Install Playwright
+      - name: Install E2E dependencies
         working-directory: e2e
-        run: npm ci && npx playwright install --with-deps chromium
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: e2e
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Run E2E tests
         working-directory: e2e
@@ -122,13 +135,10 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            STOCKFISH_VERSION=sf_19
           cache-from: |
             type=gha
             type=registry,ref=${{ steps.image.outputs.name }}:buildcache
           cache-to: |
-            type=gha,mode=max
             type=registry,ref=${{ steps.image.outputs.name }}:buildcache,mode=max
 
   release:
