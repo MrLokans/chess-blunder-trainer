@@ -1,83 +1,19 @@
 import type { HighlightMap } from './highlights';
 
-interface ChessPiece {
-  type: string;
-  color: 'w' | 'b';
-}
-
-interface Attacker {
-  square: string;
-  piece: ChessPiece;
-}
-
 const FILES = 'abcdefgh';
 
-function getAttackers(gameObj: ChessInstance, square: string, byColor: 'w' | 'b'): Attacker[] {
-  const attackers: Attacker[] = [];
-  const testGame = new Chess(gameObj.fen());
-
-  for (let f = 0; f < 8; f++) {
-    for (let r = 1; r <= 8; r++) {
-      const sq = (FILES[f] ?? '') + String(r);
-      const piece = testGame.get(sq);
-      if (piece && piece.color === byColor) {
-        const moves = testGame.moves({ square: sq, verbose: true });
-        for (const move of moves) {
-          if (move.to === square) {
-            attackers.push({ square: sq, piece });
-            break;
-          }
-        }
-      }
-    }
-  }
-  return attackers;
-}
-
-function getDefenders(gameObj: ChessInstance, square: string, piece: ChessPiece): Attacker[] {
-  const testGame = new Chess(gameObj.fen());
-  const defenderColor = piece.color;
-
-  testGame.remove(square);
-
-  const defenders: Attacker[] = [];
-  for (let f = 0; f < 8; f++) {
-    for (let r = 1; r <= 8; r++) {
-      const sq = (FILES[f] ?? '') + String(r);
-      const p = testGame.get(sq);
-      if (p && p.color === defenderColor) {
-        const moves = testGame.moves({ square: sq, verbose: true });
-        for (const move of moves) {
-          if (move.to === square) {
-            defenders.push({ square: sq, piece: p });
-            break;
-          }
-        }
-      }
-    }
-  }
-  return defenders;
-}
-
+// chess.js only generates moves for the side to move, so defence is checked by playing the capture and looking for a recapture.
 function findHangingPieces(gameObj: ChessInstance): string[] {
-  const hanging: string[] = [];
-
-  for (let f = 0; f < 8; f++) {
-    for (let r = 1; r <= 8; r++) {
-      const sq = (FILES[f] ?? '') + String(r);
-      const piece = gameObj.get(sq);
-      if (piece && piece.type !== 'k') {
-        const attackers = getAttackers(gameObj, sq, piece.color === 'w' ? 'b' : 'w');
-        if (attackers.length > 0) {
-          const defenders = getDefenders(gameObj, sq, piece);
-          if (defenders.length === 0) {
-            hanging.push(sq);
-          }
-        }
-      }
+  const hanging = new Set<string>();
+  for (const capture of gameObj.moves({ verbose: true })) {
+    if (!gameObj.get(capture.to)) continue;
+    const testGame = new Chess(gameObj.fen());
+    testGame.move(capture);
+    if (!testGame.moves({ verbose: true }).some(reply => reply.to === capture.to)) {
+      hanging.add(capture.to);
     }
   }
-  return hanging;
+  return [...hanging];
 }
 
 function findKingInCheck(gameObj: ChessInstance): string | null {

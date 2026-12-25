@@ -28,7 +28,8 @@ describe('buildThreatHighlights', () => {
   });
 
   it('does not flag defended pieces as hanging', () => {
-    const game = new Chess('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2');
+    // The g4 bishop attacks the f3 knight, which the e2 and g2 pawns defend.
+    const game = new Chess('rn1qkbnr/ppp1pppp/8/3p4/6b1/5N2/PPPPPPPP/RNBQKB1R b KQkq - 0 1');
     const result = buildThreatHighlights(game, true);
     expect(result.has('f3')).toBe(false);
   });
@@ -46,5 +47,4 @@ describe('buildThreatHighlights', () => {
     expect(result.has('h8')).toBe(true);
     expect(result.get('h8')).toBe('highlight-checking');
   });
-
 });
