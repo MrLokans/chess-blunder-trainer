@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
 
 from blunder_tutor.cache.backend import (
     CacheBackend,
@@ -15,6 +16,7 @@ from blunder_tutor.cache.backend import (
 from blunder_tutor.cache.decorator import cached
 from blunder_tutor.cache.runtime import CacheRuntime, set_cache_runtime
 from blunder_tutor.cache.scope import set_cache_scope
+from tests.helpers.engine import fastapi_app
 
 
 def _make_app(backend: CacheBackend, ttl: int = 300) -> FastAPI:
@@ -327,3 +329,20 @@ class TestCachedDecorator:
         result = await null_endpoint(request=request)
         assert result is None
         assert call_count == 1
+
+
+class TestConfiguredTtlReachesRoutes:
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/api/stats",
+            "/api/stats/activity-heatmap",
+            "/api/stats/growth",
+            "/api/traps/catalog",
+        ],
+    )
+    def test_route_uses_the_default_ttl(self, app: TestClient, path: str):
+        backend = _RecordingBackend()
+        set_cache_runtime(fastapi_app(app), CacheRuntime(backend, 123))
+        app.get(path)
+        assert backend.last_set_ttl == 123
