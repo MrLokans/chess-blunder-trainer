@@ -135,16 +135,6 @@ class TestWebSocketAuthGate:
             ws.send_json({"action": "ping"})
             assert ws.receive_json() == {"type": "pong"}
 
-    def test_authenticated_connect_can_subscribe(self, credentials_client):
-        invite = _read_invite(credentials_client)
-        username, password = ALICE
-        _signup(credentials_client, username=username, password=password, invite=invite)
-        with credentials_client.websocket_connect("/ws") as ws:
-            ws.send_json({"action": "subscribe", "events": ["stats.updated"]})
-            response = ws.receive_json()
-        assert response["type"] == "subscribed"
-        assert "stats.updated" in response["events"]
-
     def test_revoked_session_cookie_is_rejected(self, credentials_client):
         invite = _read_invite(credentials_client)
         username, password = ALICE

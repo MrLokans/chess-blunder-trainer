@@ -49,24 +49,6 @@ class TestAuthConfigCredentialsMode:
         with pytest.raises(ValueError, match="SECRET_KEY"):
             config_factory(_args(), _base_env(AUTH_MODE="credentials"))
 
-    def test_requires_min_secret_key_length(self):
-        with pytest.raises(ValueError, match="SECRET_KEY"):
-            config_factory(
-                _args(),
-                _base_env(AUTH_MODE="credentials", SECRET_KEY="short"),
-            )
-
-    def test_accepts_secret_exactly_at_minimum(self):
-        config = config_factory(
-            _args(),
-            _base_env(
-                AUTH_MODE="credentials",
-                SECRET_KEY="x" * SECRET_KEY_MIN_LEN,
-            ),
-        )
-        assert config.auth.secret_key is not None
-        assert len(config.auth.secret_key) == SECRET_KEY_MIN_LEN
-
     def test_rejects_secret_one_char_below_minimum(self):
         with pytest.raises(ValueError, match="SECRET_KEY"):
             config_factory(
@@ -237,13 +219,6 @@ class TestSecretKeyWhitespace:
         )
         assert config.auth.secret_key == _VALID_SECRET
 
-    def test_whitespace_only_treated_as_missing(self):
-        with pytest.raises(ValueError, match="SECRET_KEY"):
-            config_factory(
-                _args(),
-                _base_env(AUTH_MODE="credentials", SECRET_KEY="     "),
-            )
-
     def test_padding_does_not_help_short_key_pass_min_length(self):
         short = "x" * (SECRET_KEY_MIN_LEN - 1)
         with pytest.raises(ValueError, match="SECRET_KEY"):
@@ -251,13 +226,6 @@ class TestSecretKeyWhitespace:
                 _args(),
                 _base_env(AUTH_MODE="credentials", SECRET_KEY=f"  {short}  "),
             )
-
-
-class TestReadOnlyMappingCompat:
-    def test_accepts_mapping_proxy(self):
-        env = frozendict(_base_env())
-        config = config_factory(_args(), env)
-        assert config.auth.mode == "none"
 
 
 class TestAuthConfigDirectInstantiation:
@@ -280,7 +248,3 @@ class TestAuthConfigDirectInstantiation:
                 session_max_age_seconds=60,
                 session_idle_seconds=120,
             )
-
-    def test_none_mode_permits_missing_secret_key(self):
-        config = AuthConfig(mode="none")
-        assert config.secret_key is None

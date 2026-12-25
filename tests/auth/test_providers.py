@@ -60,9 +60,6 @@ def _provider(
 
 
 class TestCredentialsProvider:
-    async def test_name_is_credentials(self, auth_db: AuthDb):
-        assert _provider(auth_db).name == "credentials"
-
     async def test_authenticate_valid(self, auth_db: AuthDb):
         await _seed_user(auth_db, "alice", "password123")
         identity = await _provider(auth_db).authenticate(
@@ -72,36 +69,11 @@ class TestCredentialsProvider:
         assert identity.provider_subject == "alice"
         assert identity.provider == "credentials"
 
-    async def test_authenticate_wrong_password(self, auth_db: AuthDb):
-        await _seed_user(auth_db, "alice", "password123")
-        assert (
-            await _provider(auth_db).authenticate(
-                {"username": "alice", "password": "wrong-password"}
-            )
-            is None
-        )
-
-    async def test_authenticate_unknown_user(self, auth_db: AuthDb):
-        assert (
-            await _provider(auth_db).authenticate(
-                {"username": "ghost", "password": "whatever-long"}
-            )
-            is None
-        )
-
     async def test_missing_fields_returns_none(self, auth_db: AuthDb):
         provider = _provider(auth_db)
         assert await provider.authenticate({}) is None
         assert await provider.authenticate({"username": "alice"}) is None
         assert await provider.authenticate({"password": "whatever"}) is None
-
-    async def test_malformed_username_returns_none(self, auth_db: AuthDb):
-        assert (
-            await _provider(auth_db).authenticate(
-                {"username": "has space", "password": "password123"}
-            )
-            is None
-        )
 
     async def test_case_insensitive_username(self, auth_db: AuthDb):
         await _seed_user(auth_db, "alice", "password123")

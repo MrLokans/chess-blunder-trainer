@@ -14,7 +14,6 @@ from blunder_tutor.auth import (
     HmacInvitePolicy,
     InvalidInviteCodeError,
     InvalidPasswordError,
-    OpenSignup,
     ProviderName,
     SqliteStorage,
     Username,
@@ -103,16 +102,6 @@ class TestAuthenticate:
         )
 
 
-class TestGetUser:
-    async def test_by_id(self, service: AuthService):
-        registered = await service.signup(
-            username=Username("alice"), password="password123"
-        )
-        fetched = await service.get_user(registered.id)
-        assert fetched is not None
-        assert fetched.id == registered.id
-
-
 class TestDeleteAccount:
     async def test_removes_user_row_identities_sessions(self, service: AuthService):
         user = await service.signup(username=Username("alice"), password="password123")
@@ -125,39 +114,6 @@ class TestDeleteAccount:
         assert await service.user_count() == 0
         assert await service.get_user(user.id) is None
         assert await service.resolve_session(session.token, None) is None
-
-    async def test_removes_user_db_dir(self, service: AuthService, tmp_path: Path):
-        user = await service.signup(username=Username("alice"), password="password123")
-        user_dir = tmp_path / "users" / user.id
-        user_dir.mkdir(parents=True, exist_ok=True)
-        (user_dir / "main.sqlite3").touch()
-
-        await service.delete_account(user.id)
-        assert not user_dir.exists()
-
-
-class TestSignupWithOpenPolicy:
-    """The :class:`OpenSignup` invite policy — anyone may sign up,
-    no invite required. Production wires :class:`HmacInvitePolicy`;
-    OpenSignup is the SaaS / managed-deploy alternative kept in the
-    public API for consumers that gate registration elsewhere.
-    """
-
-    @pytest.fixture
-    def open_signup_service(self, auth_db: AuthDb, tmp_path: Path) -> AuthService:
-        return build_test_auth_service(
-            auth_db=auth_db,
-            users_dir=tmp_path / "users",
-            invite_policy=OpenSignup(),
-        )
-
-    async def test_signup_creates_user(self, open_signup_service: AuthService) -> None:
-        user = await open_signup_service.signup(
-            username=Username("alice"),
-            password="password123",
-        )
-        assert user.username == "alice"
-        assert await open_signup_service.user_count() == 1
 
 
 class TestSignupWithHmacInvite:

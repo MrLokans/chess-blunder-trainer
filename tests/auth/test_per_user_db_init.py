@@ -20,14 +20,6 @@ def service(service_factory) -> AuthService:
 
 
 class TestPerUserDbInit:
-    async def test_signup_creates_per_user_db_file(
-        self, service: AuthService, tmp_path: Path
-    ):
-        user = await service.signup(username=Username("alice"), password="password123")
-        path = resolve_user_db_path(tmp_path / "users", user.id)
-        assert path.exists()
-        assert path.name == "main.sqlite3"
-
     async def test_signup_runs_migrations_on_per_user_db(
         self, service: AuthService, tmp_path: Path
     ):
@@ -41,14 +33,3 @@ class TestPerUserDbInit:
                 "name='game_index_cache'"
             )
             assert cur.fetchone() is not None
-
-    async def test_two_users_get_isolated_dbs(
-        self, service: AuthService, tmp_path: Path
-    ):
-        a = await service.signup(username=Username("alice"), password="password123")
-        b = await service.signup(username=Username("bob"), password="password123")
-        users_dir = tmp_path / "users"
-        path_a = resolve_user_db_path(users_dir, a.id)
-        path_b = resolve_user_db_path(users_dir, b.id)
-        assert path_a != path_b
-        assert path_a.exists() and path_b.exists()

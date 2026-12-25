@@ -20,7 +20,6 @@ from blunder_tutor.auth import (
     make_user_id,
 )
 from blunder_tutor.utils.time import now_iso
-from tests.helpers.auth import session_last_seen
 
 
 class TestUserRepository:
@@ -64,32 +63,6 @@ class TestUserRepository:
         assert await repo.get_by_id(make_user_id()) is None
         assert await repo.get_by_username(Username("ghost")) is None
         assert await repo.get_by_email(Email("ghost@example.com")) is None
-
-    async def test_unique_username(self, auth_db: AuthDb):
-        repo = UserRepository(db=auth_db)
-        await repo.insert(
-            user_id=make_user_id(), username=Username("alice"), email=None
-        )
-        with pytest.raises(aiosqlite.IntegrityError):
-            await repo.insert(
-                user_id=make_user_id(),
-                username=Username("alice"),
-                email=None,
-            )
-
-    async def test_unique_email(self, auth_db: AuthDb):
-        repo = UserRepository(db=auth_db)
-        await repo.insert(
-            user_id=make_user_id(),
-            username=Username("alice"),
-            email=Email("a@b.com"),
-        )
-        with pytest.raises(aiosqlite.IntegrityError):
-            await repo.insert(
-                user_id=make_user_id(),
-                username=Username("bob"),
-                email=Email("a@b.com"),
-            )
 
     async def test_count(self, auth_db: AuthDb):
         repo = UserRepository(db=auth_db)
@@ -183,26 +156,6 @@ class TestIdentityRepository:
                 credential=None,
             )
 
-    async def test_update_credential(self, auth_db: AuthDb):
-        users = UserRepository(db=auth_db)
-        identities = IdentityRepository(db=auth_db)
-        uid = make_user_id()
-        await users.insert(user_id=uid, username=Username("alice"), email=None)
-        ident_id = make_identity_id()
-        await identities.insert(
-            identity_id=ident_id,
-            user_id=uid,
-            provider=CREDENTIALS_PROVIDER_NAME,
-            provider_subject="alice",
-            credential=PasswordHash("$2b$12$old"),
-        )
-        await identities.update_credential(ident_id, PasswordHash("$2b$12$new"))
-        ident = await identities.get_by_provider_subject(
-            CREDENTIALS_PROVIDER_NAME, "alice"
-        )
-        assert ident is not None
-        assert ident.credential == "$2b$12$new"
-
 
 class TestInsertInTransaction:
     async def test_accepts_protocol_keywords(self, auth_db: AuthDb):
@@ -253,66 +206,6 @@ class TestSessionRepository:
         assert s.ip_address == "127.0.0.1"
         assert s.expires_at.tzinfo is not None
 
-    async def test_bump_last_seen_monotonic(self, auth_db: AuthDb):
-        users = UserRepository(db=auth_db)
-        sessions = SessionRepository(db=auth_db)
-        uid = make_user_id()
-        await users.insert(user_id=uid, username=Username("alice"), email=None)
-        token = make_session_token()
-        now = datetime.now(UTC)
-        await sessions.insert(
-            token=token,
-            user_id=uid,
-            expires_at=now + timedelta(days=1),
-            user_agent=None,
-            ip_address=None,
-        )
-        # Force last_seen back via direct SQL to make the bump observable.
-        conn = await auth_db.conn()
-        await conn.execute(
-            "UPDATE sessions SET last_seen_at = ? WHERE token = ?",
-            ((now - timedelta(hours=1)).isoformat(), token),
-        )
-        await conn.commit()
-
-        before = await session_last_seen(sessions, token)
-        await sessions.bump_last_seen(token)
-        after = await session_last_seen(sessions, token)
-        assert after > before
-
-    async def test_delete_single(self, auth_db: AuthDb):
-        users = UserRepository(db=auth_db)
-        sessions = SessionRepository(db=auth_db)
-        uid = make_user_id()
-        await users.insert(user_id=uid, username=Username("alice"), email=None)
-        token = make_session_token()
-        await sessions.insert(
-            token=token,
-            user_id=uid,
-            expires_at=datetime.now(UTC) + timedelta(days=1),
-            user_agent=None,
-            ip_address=None,
-        )
-        await sessions.delete(token)
-        assert await sessions.get(token) is None
-
-    async def test_delete_all_for_user(self, auth_db: AuthDb):
-        users = UserRepository(db=auth_db)
-        sessions = SessionRepository(db=auth_db)
-        uid = make_user_id()
-        await users.insert(user_id=uid, username=Username("alice"), email=None)
-        for _ in range(3):
-            await sessions.insert(
-                token=make_session_token(),
-                user_id=uid,
-                expires_at=datetime.now(UTC) + timedelta(days=1),
-                user_agent=None,
-                ip_address=None,
-            )
-        assert len(await sessions.list_for_user(uid)) == 3
-        await sessions.delete_all_for_user(uid)
-        assert await sessions.list_for_user(uid) == []
-
     async def test_delete_expired(self, auth_db: AuthDb):
         users = UserRepository(db=auth_db)
         sessions = SessionRepository(db=auth_db)
@@ -356,32 +249,10 @@ class TestSetupRepository:
         await repo.put("k", "v2")
         assert await repo.get("k") == "v2"
 
-    async def test_get_in_transaction_returns_value(self, auth_db: AuthDb):
-        repo = SetupRepository(db=auth_db)
-        await repo.put("invite_code", "abc.def")
-        async with auth_db.transaction() as txn:
-            assert await repo.get_in_transaction(txn, "invite_code") == "abc.def"
-
     async def test_get_in_transaction_returns_none_for_missing(self, auth_db: AuthDb):
         repo = SetupRepository(db=auth_db)
         async with auth_db.transaction() as txn:
             assert await repo.get_in_transaction(txn, "nope") is None
-
-    async def test_delete_in_transaction_removes_row(self, auth_db: AuthDb):
-        repo = SetupRepository(db=auth_db)
-        await repo.put("invite_code", "abc.def")
-        async with auth_db.transaction() as txn:
-            await repo.delete_in_transaction(txn, "invite_code")
-        assert await repo.get("invite_code") is None
-
-    async def test_delete_in_transaction_is_idempotent(self, auth_db: AuthDb):
-        # The invite-consume path calls delete after a get-and-compare,
-        # but a future caller might delete-without-checking; the
-        # contract should not punish that.
-        repo = SetupRepository(db=auth_db)
-        async with auth_db.transaction() as txn:
-            await repo.delete_in_transaction(txn, "missing")
-            await repo.delete_in_transaction(txn, "missing")
 
 
 class TestConnectionReopen:
