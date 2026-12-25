@@ -111,10 +111,13 @@ class TestGetAnalysisProgress:
         await job_repo.update_job_status(job_id, "completed")
         job_id2 = await job_repo.create_job("analysis", username="testuser")
         await job_repo.update_job_status(job_id2, "failed", error_message="timeout")
+        job_id3 = await job_repo.create_job("analysis", username="testuser")
+        await job_repo.update_job_status(job_id3, "running")
         result = await stats_repo.get_analysis_progress()
-        assert result.total_jobs == 2
+        assert result.total_jobs == 3
         assert result.completed_jobs == 1
         assert result.failed_jobs == 1
+        assert result.in_progress_jobs == 1
 
 
 class TestGetBlundersByColor:

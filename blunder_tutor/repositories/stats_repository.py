@@ -236,7 +236,7 @@ class StatsRepository(BaseDbRepository):
                 COUNT(*) as total,
                 SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
                 SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,
-                SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress
+                SUM(CASE WHEN status = 'running' THEN 1 ELSE 0 END) as in_progress
             FROM background_jobs
             """,
             [],
