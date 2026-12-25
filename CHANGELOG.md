@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.10.1]
+
+### Changed
+
+- **Faster Docker images with universal Stockfish 19 binaries**: The Docker image now ships the official SHA-256-verified Stockfish 19 universal binaries (`x86-64` and `arm64`) with runtime CPU dispatch (AVX-512/AVX2/BMI2/SSE4.1 on `amd64`, `armv8-dotprod`/NEON on `arm64`) instead of fixed-ISA source builds. The runtime image drops `apt-get` (`libstdc++6` and `wget`) in favor of a stdlib Python healthcheck, reducing image size and cutting multi-arch CI build times dramatically.
+
+---
+
 ## [3.10.0]
 
 ### Added
