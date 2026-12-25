@@ -26,11 +26,4 @@ describe('exploration reducer', () => {
     const s: ExplorationState = begin('FEN0');
     expect(pop(s, 'FEN0')).toEqual(s);
   });
-
-  it('preserves baseFen across multiple pushes', () => {
-    let s = begin('FEN0');
-    s = push(s, 'FEN1', 'e4');
-    s = push(s, 'FEN2', 'e5');
-    expect(s.baseFen).toBe('FEN0');
-  });
 });

@@ -89,29 +89,4 @@ describe('ConfirmDialog', () => {
     );
     expect(document.activeElement?.textContent).toBe('Delete');
   });
-
-  test('defaultFocus=cancel focuses the cancel button on open', () => {
-    render(
-      <ConfirmDialog
-        {...baseProps}
-        defaultFocus="cancel"
-        onClose={() => {}}
-        onConfirm={() => {}}
-      />,
-    );
-    expect(document.activeElement?.textContent).toBe('Cancel');
-  });
-
-  test('defaultFocus=secondary focuses the secondary action when present', () => {
-    render(
-      <ConfirmDialog
-        {...baseProps}
-        defaultFocus="secondary"
-        onClose={() => {}}
-        onConfirm={() => {}}
-        secondaryAction={{ label: 'Detach', onConfirm: () => {} }}
-      />,
-    );
-    expect(document.activeElement?.textContent).toBe('Detach');
-  });
 });

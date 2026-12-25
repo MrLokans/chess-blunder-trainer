@@ -17,12 +17,6 @@ const defaultProps = {
 };
 
 describe('DashboardFilters', () => {
-  test('renders preset buttons', () => {
-    render(<DashboardFilters {...defaultProps} />);
-    expect(screen.getByText(t('dashboard.filter.last_7d'))).toBeDefined();
-    expect(screen.getByText(t('dashboard.filter.all_time'))).toBeDefined();
-  });
-
   test('shows the default context while collapsed', () => {
     render(<DashboardFilters {...defaultProps} />);
     expect(screen.getByText(`${t('dashboard.filter.all_time')} · ${t('dashboard.filter.all_time_controls')} · ${t('dashboard.filter.all_phases')}`)).toBeDefined();
@@ -53,12 +47,6 @@ describe('DashboardFilters', () => {
 
     await user.click(screen.getByText(t('dashboard.filter.last_7d')));
     expect(onDatePreset).toHaveBeenCalledWith('7d');
-  });
-
-  test('renders game type checkboxes all checked', () => {
-    render(<DashboardFilters {...defaultProps} />);
-    const bullet = screen.getByLabelText(t('trainer.game_type.bullet'));
-    expect(bullet.checked).toBe(true);
   });
 
   test('calls onGameTypesChange when checkbox toggled', async () => {

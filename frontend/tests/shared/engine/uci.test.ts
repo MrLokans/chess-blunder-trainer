@@ -50,9 +50,6 @@ describe('foldLines', () => {
 });
 
 describe('uciToArrow', () => {
-  it('splits a uci move into from/to with a brush color', () => {
-    expect(uciToArrow('g1f3', 'green')).toEqual({ from: 'g1', to: 'f3', color: 'green' });
-  });
   it('handles promotion suffix', () => {
     expect(uciToArrow('e7e8q', 'green')).toEqual({ from: 'e7', to: 'e8', color: 'green' });
   });

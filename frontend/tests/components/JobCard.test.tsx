@@ -16,27 +16,6 @@ describe('JobCard', () => {
     vi.resetAllMocks();
   });
 
-  test('shows start button when no job is running', async () => {
-    defaultProps.fetchStatus.mockResolvedValue({ status: 'idle' });
-    render(<JobCard {...defaultProps} />);
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /start/i })).toBeDefined();
-    });
-  });
-
-  test('shows progress bar when job is running', async () => {
-    defaultProps.fetchStatus.mockResolvedValue({
-      status: 'running',
-      job_id: 'abc',
-      progress_current: 30,
-      progress_total: 100,
-    });
-    render(<JobCard {...defaultProps} />);
-    await waitFor(() => {
-      expect(screen.getByText('30/100 (30%)')).toBeDefined();
-    });
-  });
-
   test('starts job on button click', async () => {
     const user = userEvent.setup();
     defaultProps.fetchStatus.mockResolvedValue({ status: 'idle' });

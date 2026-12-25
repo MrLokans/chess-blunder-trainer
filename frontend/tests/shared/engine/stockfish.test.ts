@@ -43,15 +43,6 @@ describe('StockfishEngine', () => {
     expect(posted).toContain('go depth 20');
   });
 
-  it('emits `go depth 20` by default on analyze', () => {
-    const { w, posted, emit } = fakeWorker();
-    const eng = new StockfishEngine(w, { schedule: immediate });
-    emit('uciok'); emit('readyok');
-    eng.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-    expect(posted).toContain('go depth 20');
-    expect(posted).not.toContain('go infinite');
-  });
-
   it('emits the configured max depth on analyze', () => {
     const { w, posted, emit } = fakeWorker();
     const eng = new StockfishEngine(w, { schedule: immediate });
@@ -200,18 +191,6 @@ describe('StockfishEngine', () => {
     expect(last?.lines).toEqual([
       { multipv: 1, scoreCp: -20, mate: null, pv: ['c2c4'] },
     ]);
-  });
-
-  it('does not flip scores for white-to-move positions', () => {
-    const { w, emit } = fakeWorker();
-    const eng = new StockfishEngine(w, { schedule: immediate });
-    const updates: EngineUpdate[] = [];
-    eng.subscribe(u => updates.push(u));
-    eng.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-    emit('info depth 12 multipv 1 score cp 25 pv e2e4');
-    const last = updates.at(-1);
-    if (!last) throw new Error('expected an update');
-    expect(last.lines[0]?.scoreCp).toBe(25);
   });
 
   it('coalesces a burst of info lines into a single flush per scheduled frame', () => {

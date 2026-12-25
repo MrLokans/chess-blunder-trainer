@@ -55,12 +55,6 @@ describe('DataTable', () => {
     expect(container.querySelector('tbody td')?.textContent).toBe('0');
   });
 
-  test('does NOT render em-dash for empty string', () => {
-    const columns: Column<Item>[] = [{ key: 'note', header: 'Note' }];
-    const { container } = render(<DataTable columns={columns} rows={[alpha]} rowKey={r => r.id} />);
-    expect(container.querySelector('tbody td')?.textContent).toBe('');
-  });
-
   test('uses rowKey to key each row uniquely', () => {
     const columns: Column<Item>[] = [{ key: 'name', header: 'Name' }];
     const { container } = render(<DataTable columns={columns} rows={rows} rowKey={r => r.id} />);

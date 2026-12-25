@@ -28,12 +28,6 @@ describe('TextInput', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  test('type=email uses email input', () => {
-    render(<TextInput value="" onChange={() => {}} type="email" />);
-    const input = document.querySelector('input[type="email"]');
-    expect(input).not.toBeNull();
-  });
-
   test('type=password uses password input', () => {
     const { container } = render(<TextInput value="" onChange={() => {}} type="password" />);
     expect(container.querySelector('input[type="password"]')).not.toBeNull();

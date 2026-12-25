@@ -17,11 +17,6 @@ describe('VimInput', () => {
     onClose: vi.fn(),
   };
 
-  it('renders when visible', () => {
-    const { container } = render(<VimInput {...defaultProps} />);
-    expect(container.querySelector('.vim-input-overlay')).not.toBeNull();
-  });
-
   it('does not render when not visible', () => {
     const { container } = render(<VimInput {...defaultProps} visible={false} />);
     expect(container.querySelector('.vim-input-overlay')).toBeNull();

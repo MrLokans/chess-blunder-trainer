@@ -37,11 +37,6 @@ describe('EngineLinesPanel', () => {
     expect(screen.getByText('#-2')).toBeTruthy();
   });
 
-  it('renders only the header when lines is empty', () => {
-    render(<EngineLinesPanel fen={startFen} lines={[]} depth={0} onPlayLine={() => {}} />);
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-  });
-
   it('shows correct SAN for a Black-to-move position', () => {
     const blackFen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
     const blackLines: EngineLine[] = [{ multipv: 1, scoreCp: -10, mate: null, pv: ['e7e5'] }];

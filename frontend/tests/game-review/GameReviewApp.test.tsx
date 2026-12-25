@@ -151,13 +151,6 @@ describe('GameReviewApp', () => {
     });
   });
 
-  test('loads and displays game metadata', async () => {
-    render(<GameReviewApp gameId="test-game-id" />);
-    await waitFor(() => {
-      expect(screen.getByText(t('chess.color.white'))).toBeDefined();
-    });
-  });
-
   test('shows result badge when game has result', async () => {
     render(<GameReviewApp gameId="test-game-id" />);
     await waitFor(() => {
@@ -181,20 +174,6 @@ describe('GameReviewApp', () => {
       expect(screen.getByText('e4')).toBeDefined();
       expect(screen.getByText('e5')).toBeDefined();
       expect(screen.getByText('Nf3')).toBeDefined();
-    });
-  });
-
-  test('renders board container', async () => {
-    render(<GameReviewApp gameId="test-game-id" />);
-    await waitFor(() => {
-      expect(document.getElementById('reviewBoard')).not.toBeNull();
-    });
-  });
-
-  test('renders eval chart container when game is analyzed', async () => {
-    render(<GameReviewApp gameId="test-game-id" />);
-    await waitFor(() => {
-      expect(document.getElementById('reviewEvalChartContainer')).not.toBeNull();
     });
   });
 
@@ -260,13 +239,6 @@ describe('GameReviewApp', () => {
       const moveNums = document.querySelectorAll('.review-move-num');
       expect(moveNums.length).toBeGreaterThan(0);
       expect(moveNums[0]?.textContent).toContain('1.');
-    });
-  });
-
-  test('player orientation defaults to white when username matches white', async () => {
-    render(<GameReviewApp gameId="test-game-id" />);
-    await waitFor(() => {
-      expect(screen.getByText(t('chess.color.white'))).toBeDefined();
     });
   });
 

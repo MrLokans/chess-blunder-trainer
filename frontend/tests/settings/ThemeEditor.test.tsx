@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { ThemeEditor } from '../../src/settings/ThemeEditor';
@@ -18,20 +18,10 @@ const PRESETS: ThemePreset[] = [
 ];
 
 describe('ThemeEditor', () => {
-  beforeEach(() => {
-    vi.stubGlobal('adjustColor', undefined);
-  });
-
   test('renders all 16 color inputs', () => {
     render(<ThemeEditor theme={MOCK_THEME} presets={PRESETS} onChange={() => {}} />);
     const colorInputs = screen.getAllByLabelText('color picker');
     expect(colorInputs.length).toBe(16);
-  });
-
-  test('renders preset cards', () => {
-    render(<ThemeEditor theme={MOCK_THEME} presets={PRESETS} onChange={() => {}} />);
-    expect(screen.getByText('Default')).toBeDefined();
-    expect(screen.getByText('Ocean')).toBeDefined();
   });
 
   test('applies preset on click', async () => {

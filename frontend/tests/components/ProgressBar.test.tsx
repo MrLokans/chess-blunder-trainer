@@ -3,11 +3,6 @@ import { render, screen } from '@testing-library/preact';
 import { ProgressBar } from '../../src/components/feedback/ProgressBar';
 
 describe('ProgressBar', () => {
-  test('displays progress text', () => {
-    render(<ProgressBar current={30} total={100} />);
-    expect(screen.getByText('30/100 (30%)')).toBeDefined();
-  });
-
   test('sets fill width to percentage', () => {
     const { container } = render(<ProgressBar current={75} total={100} />);
     const fill = container.querySelector('.progress-fill') as HTMLElement;

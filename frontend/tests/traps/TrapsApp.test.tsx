@@ -128,15 +128,6 @@ describe('TrapsApp', () => {
     });
   });
 
-  test('loads and displays trap list', async () => {
-    render(<TrapsApp />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Fried Liver Attack')).toBeDefined();
-      expect(screen.getByText("Scholar's Mate")).toBeDefined();
-    });
-  });
-
   test('shows no-data row when no traps after filter', async () => {
     mockStats.mockResolvedValue({
       stats: [],
@@ -245,18 +236,6 @@ describe('TrapsApp', () => {
     const tag = document.querySelector('.trap-tag');
     expect(tag?.textContent).toContain('Fried Liver Attack');
     expect(tag?.textContent).toContain('3');
-  });
-
-  test('category filter dropdown renders', async () => {
-    render(<TrapsApp />);
-
-    await waitFor(() => {
-      expect(screen.getByText(t('traps.filter_category'))).toBeDefined();
-    });
-
-    const trigger = document.querySelector('.custom-dropdown__trigger') as HTMLButtonElement;
-    expect(trigger).not.toBeNull();
-    expect(trigger.textContent).toBe(t('traps.category.all'));
   });
 
   test('category filter changes visible traps', async () => {

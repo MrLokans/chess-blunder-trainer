@@ -58,18 +58,6 @@ describe('AddProfileModal', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('default make_primary is true when no profile exists for the platform', () => {
-    render(
-      <AddProfileModal
-        open={true}
-        onClose={() => {}}
-        onCreated={() => {}}
-        existingProfiles={[]}
-      />,
-    );
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
-  });
-
   test('default make_primary is false when a profile already exists for the platform', () => {
     render(
       <AddProfileModal

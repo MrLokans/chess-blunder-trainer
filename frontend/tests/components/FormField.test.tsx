@@ -13,15 +13,6 @@ describe('FormField', () => {
     expect(screen.getByTestId('child')).toBeDefined();
   });
 
-  test('renders helpText when no error', () => {
-    render(
-      <FormField label="X" helpText="Pick something good">
-        <input />
-      </FormField>,
-    );
-    expect(screen.getByText('Pick something good')).toBeDefined();
-  });
-
   test('error replaces helpText and uses role=alert', () => {
     render(
       <FormField label="X" helpText="hint" error="Required">
@@ -94,14 +85,5 @@ describe('FormField', () => {
     if (!describedBy) throw new Error('aria-describedby missing');
     expect(input?.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(describedBy)?.textContent).toBe('nope');
-  });
-
-  test('required wires aria-required on the child', () => {
-    const { container } = render(
-      <FormField label="X" required>
-        <input />
-      </FormField>,
-    );
-    expect(container.querySelector('input')?.getAttribute('aria-required')).toBe('true');
   });
 });

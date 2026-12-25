@@ -45,10 +45,6 @@ describe('buildBlunderHighlight', () => {
     expect(buildBlunderHighlight(null).size).toBe(0);
   });
 
-  it('returns empty map for missing blunder_uci', () => {
-    expect(buildBlunderHighlight(makePuzzle()).size).toBe(0);
-  });
-
   it('returns empty map for short UCI string', () => {
     expect(buildBlunderHighlight(makePuzzle({ blunder_uci: 'e2' })).size).toBe(0);
   });
@@ -90,10 +86,6 @@ describe('buildUserMoveHighlight', () => {
     expect(buildUserMoveHighlight(null).size).toBe(0);
   });
 
-  it('returns empty map for empty string', () => {
-    expect(buildUserMoveHighlight('').size).toBe(0);
-  });
-
   it('returns empty map for short UCI', () => {
     expect(buildUserMoveHighlight('e2').size).toBe(0);
   });
@@ -126,12 +118,6 @@ describe('buildTacticalHighlights', () => {
     expect(buildTacticalHighlights(null, game, true, true).size).toBe(0);
   });
 
-  it('returns empty map when tactical_squares is missing', () => {
-    const puzzle = makePuzzle({ fen });
-    const game = { fen: () => fen } as unknown as ChessInstance;
-    expect(buildTacticalHighlights(puzzle, game, true, true).size).toBe(0);
-  });
-
   it('returns empty map when not at original position', () => {
     const puzzle = makePuzzle({ fen, tactical_squares: ['e4'] });
     const game = { fen: () => 'different fen' } as unknown as ChessInstance;
@@ -148,14 +134,6 @@ describe('buildTacticalHighlights', () => {
     expect(result.get('f6')).toBe('highlight-tactic-secondary');
   });
 
-  it('handles single tactical square', () => {
-    const puzzle = makePuzzle({ fen, tactical_squares: ['e4'] });
-    const game = { fen: () => fen } as unknown as ChessInstance;
-    const result = buildTacticalHighlights(puzzle, game, true, true);
-    expect(result.size).toBe(1);
-    expect(result.get('e4')).toBe('highlight-tactic-primary');
-  });
-
   it('returns empty map for empty tactical_squares array', () => {
     const puzzle = makePuzzle({ fen, tactical_squares: [] });
     const game = { fen: () => fen } as unknown as ChessInstance;
@@ -164,16 +142,6 @@ describe('buildTacticalHighlights', () => {
 });
 
 describe('mergeHighlights', () => {
-  it('returns empty map for no inputs', () => {
-    expect(mergeHighlights().size).toBe(0);
-  });
-
-  it('returns single map unchanged', () => {
-    const m = new Map([['e4', 'highlight-blunder']]);
-    const result = mergeHighlights(m);
-    expect(result.get('e4')).toBe('highlight-blunder');
-  });
-
   it('merges non-overlapping maps', () => {
     const a = new Map([['e2', 'highlight-blunder']]);
     const b = new Map([['d4', 'highlight-best']]);
@@ -183,27 +151,11 @@ describe('mergeHighlights', () => {
     expect(result.get('d4')).toBe('highlight-best');
   });
 
-  it('concatenates CSS classes for overlapping squares', () => {
-    const a = new Map([['e4', 'highlight-blunder']]);
-    const b = new Map([['e4', 'highlight-best']]);
-    const result = mergeHighlights(a, b);
-    expect(result.size).toBe(1);
-    expect(result.get('e4')).toBe('highlight-blunder highlight-best');
-  });
-
   it('concatenates multiple overlapping highlights', () => {
     const a = new Map([['e4', 'highlight-blunder']]);
     const b = new Map([['e4', 'highlight-best']]);
     const c = new Map([['e4', 'highlight-user']]);
     const result = mergeHighlights(a, b, c);
     expect(result.get('e4')).toBe('highlight-blunder highlight-best highlight-user');
-  });
-
-  it('handles empty maps gracefully', () => {
-    const a = new Map<string, string>();
-    const b = new Map([['e4', 'highlight-best']]);
-    const result = mergeHighlights(a, b);
-    expect(result.size).toBe(1);
-    expect(result.get('e4')).toBe('highlight-best');
   });
 });

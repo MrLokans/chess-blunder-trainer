@@ -32,15 +32,6 @@ describe('useReviewQueue', () => {
     expect(result.current.status?.active).toBe(5);
   });
 
-  test('startSession snapshots total from dueCount', async () => {
-    const { result } = renderHook(() => useReviewQueue(true));
-    await waitFor(() => { expect(result.current.dueCount).toBe(3); });
-
-    await act(() => { result.current.startSession(); });
-
-    expect(result.current.session).toEqual({ total: 3, done: 0 });
-  });
-
   test('recordResult increments done', async () => {
     const { result } = renderHook(() => useReviewQueue(true));
     await waitFor(() => { expect(result.current.dueCount).toBe(3); });

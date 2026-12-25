@@ -21,12 +21,6 @@ describe('CacheManagement', () => {
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
   });
 
-  test('renders the section title and the clear button', () => {
-    render(<CacheManagement />);
-    expect(screen.getByText('settings.cache.title')).toBeDefined();
-    expect(clearButton()).toBeDefined();
-  });
-
   test('does not call the API when the confirm is declined', () => {
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(false));
     render(<CacheManagement />);

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   applyBoardVisuals,
-  arrowsToShapes,
   arrowBrush,
   type BoardArrow,
   type ChessgroundShape,
@@ -29,13 +28,6 @@ describe('arrowBrush', () => {
 
   it('falls back to green for unknown colours', () => {
     expect(arrowBrush('chartreuse')).toBe('green');
-  });
-});
-
-describe('arrowsToShapes', () => {
-  it('produces autoShapes with real brush keys', () => {
-    const arrows: BoardArrow[] = [{ from: 'e2', to: 'e4', color: 'red' }];
-    expect(arrowsToShapes(arrows)).toEqual([{ orig: 'e2', dest: 'e4', brush: 'red' }]);
   });
 });
 

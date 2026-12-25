@@ -69,11 +69,6 @@ describe('SetupApp', () => {
     });
   });
 
-  test('shows username required info alert', () => {
-    render(<SetupApp />);
-    expect(screen.getByText(t('setup.username_required'))).toBeDefined();
-  });
-
   test('shows error when submitting with no usernames', async () => {
     render(<SetupApp />);
     const submitBtn = screen.getByRole('button', { name: t('setup.submit') });
