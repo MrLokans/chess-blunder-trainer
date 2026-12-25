@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from collections.abc import AsyncGenerator, Generator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -241,16 +242,22 @@ class _StubTrainer:
 
 @pytest.fixture
 def submit_app(app: TestClient) -> Generator[TestClient]:
-    app_res = app_resources(fastapi_app(app))
+    with stub_puzzles(app):
+        yield app
+
+
+@contextmanager
+def stub_puzzles(client: TestClient) -> Generator[None]:
+    app_res = app_resources(fastapi_app(client))
     service = PuzzleService(
         trainer=_StubTrainer(),
         analysis_service=AnalysisService(
             app_res.work_coordinator, engine_limit(app_res.config)
         ),
     )
-    fastapi_app(app).dependency_overrides[get_puzzle_service] = lambda: service
-    yield app
-    fastapi_app(app).dependency_overrides.pop(get_puzzle_service, None)
+    fastapi_app(client).dependency_overrides[get_puzzle_service] = lambda: service
+    yield
+    fastapi_app(client).dependency_overrides.pop(get_puzzle_service, None)
 
 
 def pytest_configure(config):

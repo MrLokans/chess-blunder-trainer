@@ -4,7 +4,7 @@ from http import HTTPStatus
 import pytest
 
 from blunder_tutor.web.api._settings_schemas import DEFAULT_THEME
-from tests.helpers.settings import write_settings
+from tests.helpers.settings import read_feature_flags, write_settings
 
 """Tests for settings and stats API endpoints."""
 
@@ -45,15 +45,6 @@ def test_post_settings_persists_and_get_retrieves(app):
     assert data["spaced_repetition_days"] == 14
 
 
-def test_get_features_returns_all_defaults_true(app):
-    response = app.get("/api/settings/features")
-    assert response.status_code == HTTPStatus.OK
-    data = response.json()
-    assert "features" in data
-    assert data["features"]["page.dashboard"] is True
-    assert data["features"]["trainer.tactics"] is True
-
-
 class TestThemeSettings:
     def test_omits_legacy_dark_preset(self, app):
         response = app.get("/api/settings/theme/presets")
@@ -85,21 +76,20 @@ class TestThemeSettings:
         assert response.json()["primary"] == DEFAULT_THEME["primary"]
 
 
-def test_post_features_persists(app):
+def test_post_features_persists(app, db_path):
     response = app.post(
         "/api/settings/features",
         json={"features": {"page.dashboard": False, "trainer.threats": False}},
     )
     assert response.status_code == HTTPStatus.OK
 
-    response = app.get("/api/settings/features")
-    data = response.json()
-    assert data["features"]["page.dashboard"] is False
-    assert data["features"]["trainer.threats"] is False
-    assert data["features"]["page.management"] is True
+    features = asyncio.run(read_feature_flags(db_path))
+    assert features["page.dashboard"] is False
+    assert features["trainer.threats"] is False
+    assert features["page.management"] is True
 
 
-def test_post_features_toggle_back(app):
+def test_post_features_toggle_back(app, db_path):
     app.post(
         "/api/settings/features",
         json={"features": {"dashboard.heatmap": False}},
@@ -108,8 +98,8 @@ def test_post_features_toggle_back(app):
         "/api/settings/features",
         json={"features": {"dashboard.heatmap": True}},
     )
-    response = app.get("/api/settings/features")
-    assert response.json()["features"]["dashboard.heatmap"] is True
+    features = asyncio.run(read_feature_flags(db_path))
+    assert features["dashboard.heatmap"] is True
 
 
 class TestSetupComplete:

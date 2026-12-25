@@ -18,15 +18,6 @@ class StarRequest(BaseModel):
     note: str | None = Field(default=None, max_length=STAR_NOTE_MAX_LEN)
 
 
-class StarredResponse(BaseModel):
-    starred: bool
-
-
-class StarredListResponse(BaseModel):
-    items: list[dict[str, Any]]
-    total: int
-
-
 @starred_router.put("/api/starred/{game_id}/{ply}")
 async def star_puzzle(
     game_id: str,
@@ -51,16 +42,6 @@ async def unstar_puzzle(
             status_code=status.HTTP_404_NOT_FOUND, detail="Puzzle not starred"
         )
     return {"starred": False}
-
-
-@starred_router.get("/api/starred/{game_id}/{ply}")
-async def check_starred(
-    game_id: str,
-    ply: int,
-    repo: StarredPuzzleRepoDep,
-) -> dict[str, bool]:
-    is_starred = await repo.is_starred(game_id, ply)
-    return {"starred": is_starred}
 
 
 @starred_router.get("/api/starred")

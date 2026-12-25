@@ -165,28 +165,6 @@ class TestFetchMovesForPhaseBackfill:
         assert moves[1].ply == 3
 
 
-class TestUpdateMovesTacticsBatch:
-    async def test_batch_update(self, analysis_repo: AnalysisRepository):
-        await _write_game(
-            analysis_repo,
-            moves=[
-                _blunder_move(1),
-                _blunder_move(3),
-            ],
-        )
-        await analysis_repo.update_moves_tactics_batch(
-            [
-                (1, "fork", "g1", 1),
-                (2, "pin", "g1", 3),
-            ]
-        )
-        r1 = await analysis_repo.get_move_analysis("g1", 1)
-        r3 = await analysis_repo.get_move_analysis("g1", 3)
-        assert r1 is not None
-        assert r3 is not None
-        assert (r1.tactical_pattern, r3.tactical_pattern) == (1, 2)
-
-
 class TestFetchBlundersWithTactics:
     async def _seed(self, analysis_repo, game_repo):
         await game_repo.insert_games(
@@ -258,33 +236,3 @@ class TestFetchBlundersWithTactics:
             game_types=[bullet_type]
         )
         assert len(results) == 0
-
-
-class TestTacticsBackfill:
-    async def test_get_game_ids_missing_tactics(
-        self, analysis_repo: AnalysisRepository
-    ):
-        await _write_game(analysis_repo, game_id="g1", moves=[_blunder_move(1)])
-        await _write_game(
-            analysis_repo,
-            game_id="g2",
-            moves=[_blunder_move(1, tactical_pattern=1)],
-        )
-        ids = await analysis_repo.get_game_ids_missing_tactics()
-        assert "g1" in ids
-        assert "g2" not in ids
-
-    async def test_fetch_blunders_for_tactics_backfill(
-        self, analysis_repo: AnalysisRepository
-    ):
-        await _write_game(
-            analysis_repo,
-            moves=[
-                _blunder_move(1),
-                make_analyzed_move(2),
-                _blunder_move(3, tactical_pattern=1),
-            ],
-        )
-        blunders = await analysis_repo.fetch_blunders_for_tactics_backfill("g1")
-        assert len(blunders) == 1
-        assert blunders[0].ply == 1

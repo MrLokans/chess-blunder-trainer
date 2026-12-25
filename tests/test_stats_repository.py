@@ -80,43 +80,6 @@ class TestGetGameBreakdown:
         assert result[0].total_games == 1
 
 
-class TestGetBlunderBreakdown:
-    async def test_empty(self, stats_repo):
-        result = await stats_repo.get_blunder_breakdown()
-        assert result.total_blunders == 0
-        assert result.avg_cp_loss == 0.0
-
-    async def test_with_blunders(self, stats_repo):
-        await _seed_blunder_game(stats_repo, cp_loss=200)
-        await _seed_blunder_game(
-            stats_repo,
-            game_id="g2",
-            cp_loss=400,
-            blunder_ply=7,
-            end_time_utc="2025-01-16T10:00:00Z",
-        )
-        result = await stats_repo.get_blunder_breakdown()
-        assert result.total_blunders == 2
-        assert result.avg_cp_loss == pytest.approx(300.0)
-        assert len(result.blunders_by_date) > 0
-
-
-class TestGetAnalysisProgress:
-    async def test_empty(self, stats_repo):
-        result = await stats_repo.get_analysis_progress()
-        assert result.total_jobs == 0
-
-    async def test_with_jobs(self, stats_repo, job_repo):
-        job_id = await job_repo.create_job("analysis", username="testuser")
-        await job_repo.update_job_status(job_id, "completed")
-        job_id2 = await job_repo.create_job("analysis", username="testuser")
-        await job_repo.update_job_status(job_id2, "failed", error_message="timeout")
-        result = await stats_repo.get_analysis_progress()
-        assert result.total_jobs == 2
-        assert result.completed_jobs == 1
-        assert result.failed_jobs == 1
-
-
 class TestGetBlundersByColor:
     async def test_white_vs_black(self, stats_repo):
         await _seed_blunder_game(

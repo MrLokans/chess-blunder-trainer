@@ -5,7 +5,11 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from blunder_tutor.auth import UserId
 from blunder_tutor.background.base import BaseJob
-from blunder_tutor.constants import PLATFORM_CHESSCOM, PLATFORM_LICHESS
+from blunder_tutor.constants import (
+    JOB_STATUS_FAILED,
+    PLATFORM_CHESSCOM,
+    PLATFORM_LICHESS,
+)
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
 from blunder_tutor.fetchers import chesscom, lichess
@@ -21,7 +25,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _DEFAULT_MAX_GAMES = 1000
-_VALID_SOURCES: frozenset[str] = frozenset((PLATFORM_LICHESS, PLATFORM_CHESSCOM))
 
 # Hoisted to keep annotation depth under WPS234.
 FetchResult = tuple[list[GameMetadata], Any]
@@ -70,15 +73,12 @@ class ImportGamesJob(BaseJob):
 
     async def execute(self, job_id: str, **kwargs: Any) -> dict[str, Any] | None:
         profile_id = kwargs.get("profile_id")
-        if profile_id is not None:
-            return await self._execute_for_profile(job_id, int(profile_id))
-        # Legacy path, still used by /api/import/start; drop with TREK-113. `info` not
-        # `warning` because it's the expected state during the transition.
-        logger.info(
-            f"import {job_id}: legacy payload without profile_id — "
-            f"rows inserted with profile_id=NULL"
-        )
-        return await self._execute_legacy(job_id, kwargs)
+        if profile_id is None:
+            await self.job_service.update_job_status(
+                job_id, JOB_STATUS_FAILED, "import requires profile_id"
+            )
+            raise ValueError(f"import {job_id} dispatched without profile_id")
+        return await self._execute_for_profile(job_id, int(profile_id))
 
     async def _execute_for_profile(
         self, job_id: str, profile_id: int
@@ -94,13 +94,7 @@ class ImportGamesJob(BaseJob):
         result = await self.job_service.run_with_lifecycle(
             job_id,
             max_games,
-            lambda progress: self._import(
-                profile.platform,
-                profile.username,
-                max_games,
-                progress,
-                profile_id=profile.id,
-            ),
+            lambda progress: self._import(profile, max_games, progress),
         )
         if result is not None:
             await self._trigger_auto_analysis(
@@ -108,51 +102,24 @@ class ImportGamesJob(BaseJob):
             )
         return result
 
-    # Legacy username-pair entry point (via /api/import/start). Delete this, the
-    # `override` branch in `_resolve_max_games` and `_required_source_and_username` with
-    # TREK-113. Rows get profile_id=NULL; the cleanup migration backfills them.
-    async def _execute_legacy(
-        self, job_id: str, kwargs: dict[str, Any]
-    ) -> dict[str, int] | None:
-        source, username = _required_source_and_username(kwargs)
-        max_games = await self._resolve_max_games(kwargs.get("max_games"))
-
-        result = await self.job_service.run_with_lifecycle(
-            job_id,
-            max_games,
-            lambda progress: self._import(source, username, max_games, progress),
-        )
-        if result is not None:
-            await self._trigger_auto_analysis(source, username, result["stored"])
-        return result
-
-    async def _resolve_max_games(self, override: int | None) -> int:
-        if override is not None:
-            return override
-        max_games_str = await self.settings_repo.read_setting("sync_max_games")
-        return int(max_games_str) if max_games_str else _DEFAULT_MAX_GAMES
-
     async def _resolve_max_games_for_profile(self, profile: Profile) -> int:
         per_profile = profile.preferences.sync_max_games
         if per_profile is not None:
             return per_profile
-        return await self._resolve_max_games(None)
+        max_games_str = await self.settings_repo.read_setting("sync_max_games")
+        return int(max_games_str) if max_games_str else _DEFAULT_MAX_GAMES
 
-    async def _import(  # noqa: WPS211 — explicit parameters keep the call-site readable.
-        self,
-        source: str,
-        username: str,
-        max_games: int,
-        progress: ProgressCallback,
-        *,
-        profile_id: int | None = None,
+    async def _import(
+        self, profile: Profile, max_games: int, progress: ProgressCallback
     ) -> dict[str, int]:
         async def fetcher_progress(current: int, _total: int) -> None:  # noqa: WPS430 — fetcher API expects (current, total); we forward current to our progress(int) shape.
             await progress(current)
 
-        games, _ = await _fetch_games(source, username, max_games, fetcher_progress)
+        games, _ = await _fetch_games(
+            profile.platform, profile.username, max_games, fetcher_progress
+        )
 
-        inserted = await self.game_repo.insert_games(games, profile_id=profile_id)
+        inserted = await self.game_repo.insert_games(games, profile_id=profile.id)
         await progress(len(games))
         return _import_result(stored=inserted, skipped=len(games) - inserted)
 
@@ -187,15 +154,3 @@ class ImportGamesJob(BaseJob):
             username=username,
         )
         await self.event_bus.publish(event)
-
-
-def _required_source_and_username(kwargs: dict[str, Any]) -> tuple[str, str]:
-    source = kwargs.get("source")
-    if not source:
-        raise ValueError("source is required")
-    username = kwargs.get("username")
-    if not username:
-        raise ValueError("username is required")
-    if source not in _VALID_SOURCES:
-        raise ValueError(f"Unknown source: {source}")
-    return source, username

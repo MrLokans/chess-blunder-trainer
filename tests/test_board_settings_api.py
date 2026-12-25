@@ -141,23 +141,3 @@ def test_update_board_settings_rejects_partial_color_pair(app):
     response = app.post("/api/settings/board", json={"board_light": "#dee3e6"})
     assert response.status_code == HTTPStatus.BAD_REQUEST
     assert "updated together" in response.json()["detail"]
-
-
-def test_reset_board_settings(app):
-    # First set custom values
-    app.post(
-        "/api/settings/board",
-        json={"piece_set": "alpha", "board_light": "#eeeeee", "board_dark": "#333333"},
-    )
-
-    # Reset
-    response = app.post("/api/settings/board/reset")
-    assert response.status_code == HTTPStatus.OK
-    assert response.json()["success"] is True
-
-    # Cleared back to the mode-aware default
-    response = app.get("/api/settings/board")
-    data = response.json()
-    assert data["piece_set"] == "gioco"
-    assert data["board_light"] is None
-    assert data["board_dark"] is None

@@ -24,14 +24,6 @@ class StarredPuzzleRepository(BaseDbRepository):
             )
             return cursor.rowcount > 0
 
-    async def is_starred(self, game_id: str, ply: int) -> bool:
-        conn = await self.get_connection()
-        async with conn.execute(
-            "SELECT 1 FROM starred_puzzles WHERE game_id = ? AND ply = ?",
-            (game_id, ply),
-        ) as cursor:
-            return await cursor.fetchone() is not None
-
     async def list_starred(
         self, limit: int = 50, offset: int = 0
     ) -> list[dict[str, object]]:

@@ -131,10 +131,6 @@ class BoardColorPresetsResponse(BaseModel):
     presets: list[BoardColorPreset] = Field(description="Available board color presets")
 
 
-class FeatureFlagsResponse(BaseModel):
-    features: dict[str, bool] = Field(description="Feature visibility flags")
-
-
 class FeatureFlagsRequest(BaseModel):
     features: dict[str, bool] = Field(description="Feature flags to update")
 

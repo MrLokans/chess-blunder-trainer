@@ -11,15 +11,16 @@ from tests.helpers.engine import make_test_client
 
 
 class TestStarredPuzzleRepository:
-    async def test_star_and_is_starred(self, starred_repo: StarredPuzzleRepository):
-        assert not await starred_repo.is_starred("game1", 10)
+    async def test_star(self, starred_repo: StarredPuzzleRepository):
+        assert await starred_repo.count_starred() == 0
         await starred_repo.star("game1", 10)
-        assert await starred_repo.is_starred("game1", 10)
+        items = await starred_repo.list_starred()
+        assert [(item["game_id"], item["ply"]) for item in items] == [("game1", 10)]
 
     async def test_unstar(self, starred_repo: StarredPuzzleRepository):
         await starred_repo.star("game1", 10)
         assert await starred_repo.unstar("game1", 10)
-        assert not await starred_repo.is_starred("game1", 10)
+        assert await starred_repo.count_starred() == 0
 
     async def test_unstar_nonexistent_returns_false(
         self, starred_repo: StarredPuzzleRepository
@@ -79,17 +80,6 @@ class TestStarredAPI:
         assert resp.status_code == HTTPStatus.OK
         assert resp.json()["starred"] is True
 
-    def test_check_starred(self, app):
-        app.put("/api/starred/game1/10", json={})
-        resp = app.get("/api/starred/game1/10")
-        assert resp.status_code == HTTPStatus.OK
-        assert resp.json()["starred"] is True
-
-    def test_check_not_starred(self, app):
-        resp = app.get("/api/starred/game1/10")
-        assert resp.status_code == HTTPStatus.OK
-        assert resp.json()["starred"] is False
-
     def test_unstar_puzzle(self, app):
         app.put("/api/starred/game1/10", json={})
         resp = app.delete("/api/starred/game1/10")
@@ -143,10 +133,6 @@ class TestStarredDemoMode:
 
     def test_demo_allows_list(self, demo_app):
         resp = demo_app.get("/api/starred")
-        assert resp.status_code == HTTPStatus.OK
-
-    def test_demo_allows_check(self, demo_app):
-        resp = demo_app.get("/api/starred/game1/10")
         assert resp.status_code == HTTPStatus.OK
 
 

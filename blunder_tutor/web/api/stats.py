@@ -187,47 +187,6 @@ async def get_game_breakdown(
 
 
 @stats_router.get(
-    "/api/stats/blunders",
-    response_model=stats_types.BlunderBreakdown,
-    summary="Get blunder breakdown",
-    description="Returns blunder statistics with optional filtering by date range.",
-)
-@cached(tag="stats", version=1, key_params=["filters"])
-async def get_blunder_breakdown(
-    request: Request,
-    stats_repo: StatsRepoDep,
-    filters: StatsFilterDep,
-) -> stats_types.BlunderBreakdown:
-    return await stats_repo.get_blunder_breakdown(filters=filters)
-
-
-@stats_router.get(
-    "/api/stats/progress",
-    response_model=stats_types.AnalysisProgress,
-    summary="Get analysis progress",
-    description="Returns metrics about analysis job progress including completed, failed, and in-progress jobs.",
-)
-async def get_analysis_progress(
-    stats_repo: StatsRepoDep,
-) -> stats_types.AnalysisProgress:
-    return await stats_repo.get_analysis_progress()
-
-
-@stats_router.get(
-    "/api/stats/training",
-    response_model=stats_types.TrainingStats,
-    summary="Get training statistics",
-    description="Returns puzzle training statistics including attempts and accuracy.",
-)
-@cached(tag="training", version=1, key_params=[])
-async def get_training_stats(
-    request: Request,
-    attempt_repo: PuzzleAttemptRepoDep,
-) -> stats_types.TrainingStats:
-    return await attempt_repo.get_user_stats()
-
-
-@stats_router.get(
     "/api/stats/activity-heatmap",
     response_model=stats_types.ActivityHeatmapResponse,
     summary="Get puzzle activity heatmap data",

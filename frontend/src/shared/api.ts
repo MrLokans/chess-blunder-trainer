@@ -39,7 +39,6 @@ import type {
   PieceSet,
   BoardColorPreset,
   BoardSettings,
-  FeatureGroup,
 } from '../types/settings';
 
 export class ApiError extends Error {
@@ -183,8 +182,6 @@ export const client = {
   },
 
   jobs: {
-    startImport: (source: string, username: string, maxGames: number) =>
-      post<JobStarted>('/api/import/start', { source, username, max_games: maxGames }),
     list: (params?: QueryParams) => request(withQuery('/api/jobs', params)),
     getImportStatus: (jobId: string) => request<JobStatusResponse>(`/api/import/status/${jobId}`),
   },
@@ -192,10 +189,8 @@ export const client = {
   importPgn: (pgn: string) => post<ImportStartResponse>('/api/import/pgn', { pgn }),
 
   backfill: {
-    phasesPending: () => request('/api/backfill-phases/pending'),
     phasesStatus: () => request<JobStatus>('/api/backfill-phases/status'),
     startPhases: () => post<JobStarted>('/api/backfill-phases/start', {}),
-    ecoPending: () => request('/api/backfill-eco/pending'),
     ecoStatus: () => request<JobStatus>('/api/backfill-eco/status'),
     startEco: () => post<JobStarted>('/api/backfill-eco/start', {}),
     startEcoForce: () => post<JobStarted>('/api/backfill-eco/start?force=true', {}),
@@ -222,7 +217,6 @@ export const client = {
     getPieceSets: () => request<{ piece_sets: PieceSet[] }>('/api/settings/board/piece-sets'),
     getBoardColorPresets: () => request<{ presets: BoardColorPreset[] }>('/api/settings/board/color-presets'),
     setLocale: (locale: string) => post('/api/settings/locale', { locale }),
-    getFeatures: () => request<{ groups: FeatureGroup[] }>('/api/settings/features'),
     saveFeatures: (features: Record<string, boolean>) => post('/api/settings/features', { features }),
   },
 
@@ -249,8 +243,6 @@ export const client = {
       put(`/api/starred/${encodeURIComponent(gameId)}/${String(ply)}`, note ? { note } : {}),
     unstar: (gameId: string, ply: number) =>
       del(`/api/starred/${encodeURIComponent(gameId)}/${String(ply)}`),
-    isStarred: (gameId: string, ply: number) =>
-      request(`/api/starred/${encodeURIComponent(gameId)}/${String(ply)}`),
     list: (params?: QueryParams) => request<{ items: StarredItem[] }>(withQuery('/api/starred', params)),
   },
 
@@ -271,8 +263,6 @@ export const client = {
     login: (username: string, password: string) =>
       post<MeResponse>('/api/auth/login', { username, password }),
     signup: (data: SignupPayload) => post<MeResponse>('/api/auth/signup', data),
-    logout: (): Promise<void> => post('/api/auth/logout', {}),
-    me: () => request<MeResponse>('/api/auth/me'),
   },
 
   profiles: {
