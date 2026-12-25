@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { TrapsApp } from '../../src/traps/TrapsApp';
+import SequencePlayer from '../../src/shared/sequence-player';
 
 vi.mock('../../src/shared/api', async (importActual) => {
   const actual = await importActual<typeof import('../../src/shared/api')>();
@@ -258,6 +259,17 @@ describe('TrapsApp', () => {
     });
   });
 
+  test('says there is no data for a category without traps', async () => {
+    const user = userEvent.setup();
+    render(<TrapsApp />);
+    await screen.findByText('Fried Liver Attack');
+
+    await user.click(document.querySelector('.custom-dropdown__trigger') as HTMLButtonElement);
+    await user.click(screen.getByRole('option', { name: t('traps.category.gambit_trap') }));
+
+    expect((await screen.findByText(t('traps.no_data'))).className).toBe('no-data');
+  });
+
   test('shows error on load failure', async () => {
     mockStats.mockRejectedValue(new Error('Network error'));
     mockCatalog.mockRejectedValue(new Error('Network error'));
@@ -270,34 +282,21 @@ describe('TrapsApp', () => {
     });
   });
 
-  test('board container renders in detail panel', async () => {
+  test('each tab plays its own line from the side that fell for the trap', async () => {
     const user = userEvent.setup();
     render(<TrapsApp />);
-
+    await user.click(await screen.findByText('Fried Liver Attack'));
     await waitFor(() => {
-      expect(screen.getByText('Fried Liver Attack')).toBeDefined();
+      expect(SequencePlayer).toHaveBeenLastCalledWith(
+        expect.any(HTMLElement), ['e4', 'e5', 'Nf3', 'Nc6'], { orientation: 'black' },
+      );
     });
 
-    await user.click(screen.getAllByText('Fried Liver Attack')[0]);
-
+    await user.click(screen.getByText(t('traps.tab.refutation_line')));
     await waitFor(() => {
-      expect(document.querySelector('.trap-board-container')).not.toBeNull();
-    });
-  });
-
-  test('tab switching renders both tab buttons', async () => {
-    const user = userEvent.setup();
-    render(<TrapsApp />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Fried Liver Attack')).toBeDefined();
-    });
-
-    await user.click(screen.getAllByText('Fried Liver Attack')[0]);
-
-    await waitFor(() => {
-      expect(screen.getByText(t('traps.tab.trap_line'))).toBeDefined();
-      expect(screen.getByText(t('traps.tab.refutation_line'))).toBeDefined();
+      expect(SequencePlayer).toHaveBeenLastCalledWith(
+        expect.any(HTMLElement), ['d5', 'exd5'], { orientation: 'black' },
+      );
     });
   });
 });

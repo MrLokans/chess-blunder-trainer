@@ -86,6 +86,22 @@ describe('ProfilesApp', () => {
     });
   });
 
+  test('switching profiles shows the preferences of the one selected', async () => {
+    window.history.replaceState({}, '', '/profiles?profile_id=1&tab=preferences');
+    fetchSpy.mockResolvedValueOnce(mockListResponse([
+      makeProfile({ id: 1, username: 'first', preferences: { auto_sync_enabled: true, sync_max_games: 200 } }),
+      makeProfile({ id: 2, username: 'second', preferences: { auto_sync_enabled: false, sync_max_games: 50 } }),
+    ]));
+    const user = userEvent.setup();
+    render(<ProfilesApp />);
+    expect((await screen.findByRole('spinbutton') as HTMLInputElement).value).toBe('200');
+
+    await user.click(screen.getByText('second'));
+
+    expect((await screen.findByRole('spinbutton') as HTMLInputElement).value).toBe('50');
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+  });
+
   test('?profile_id= URL param selects that profile', async () => {
     const profiles = [
       makeProfile({ id: 1, username: 'first' }),

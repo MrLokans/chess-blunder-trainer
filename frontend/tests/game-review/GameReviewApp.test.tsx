@@ -151,11 +151,17 @@ describe('GameReviewApp', () => {
     });
   });
 
-  test('shows result badge when game has result', async () => {
+  test.each([
+    ['1-0', 'alice', 'win'],
+    ['1-0', 'bob', 'loss'],
+    ['0-1', 'alice', 'loss'],
+    ['0-1', 'bob', 'win'],
+    ['1/2-1/2', 'alice', 'draw'],
+  ])('a %s game is shown to %s as a %s', async (result, username, outcome) => {
+    mockGetReview.mockResolvedValue({ ...REVIEW_DATA, game: { ...REVIEW_DATA.game, result, username } });
     render(<GameReviewApp gameId="test-game-id" />);
     await waitFor(() => {
-      const badge = document.getElementById('reviewResultBadge');
-      expect(badge).not.toBeNull();
+      expect(document.getElementById('reviewResultBadge')?.textContent).toBe(t(`game_review.result.${outcome}`));
     });
   });
 
@@ -205,16 +211,17 @@ describe('GameReviewApp', () => {
     });
   });
 
-  test('renders navigation buttons', async () => {
+  test('navigation buttons move through the game', async () => {
+    const user = userEvent.setup();
     render(<GameReviewApp gameId="test-game-id" />);
-    await waitFor(() => {
-      expect(document.getElementById('reviewFirst')).not.toBeNull();
-      expect(document.getElementById('reviewPrev')).not.toBeNull();
-      expect(document.getElementById('reviewPlayPause')).not.toBeNull();
-      expect(document.getElementById('reviewNext')).not.toBeNull();
-      expect(document.getElementById('reviewLast')).not.toBeNull();
-      expect(document.getElementById('reviewFlip')).not.toBeNull();
-    });
+    await user.click(await screen.findByRole('button', { name: t('game_review.controls.next') }));
+    expect(mockSequence.stepForward).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: t('game_review.controls.last') }));
+    expect(mockSequence.goToEnd).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: t('game_review.controls.play') }));
+    expect(mockPlayback.toggle).toHaveBeenCalledTimes(1);
   });
 
   test('flip board button changes orientation label', async () => {

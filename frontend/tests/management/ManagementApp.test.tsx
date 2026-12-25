@@ -211,16 +211,20 @@ describe('ManagementApp', () => {
       expect(window.confirm).toHaveBeenCalledTimes(2);
       expect(window.confirm).toHaveBeenCalledWith(t('management.danger.confirm1'));
       expect(window.confirm).toHaveBeenCalledWith(t('management.danger.confirm2'));
+      expect(client.data.deleteAll).toHaveBeenCalledTimes(1);
     });
 
-    test('does not proceed when user cancels first confirmation', async () => {
-      vi.stubGlobal('confirm', vi.fn().mockReturnValue(false));
+    test.each([
+      ['first', [false], 1],
+      ['second', [true, false], 2],
+    ])('deletes nothing when the %s confirmation is cancelled', async (_which, answers, asked) => {
+      const confirm = vi.fn();
+      for (const answer of answers) confirm.mockReturnValueOnce(answer);
+      vi.stubGlobal('confirm', confirm);
       render(<ManagementApp demoMode={false} />);
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: t('management.danger.button') })).toBeDefined();
-      });
-      fireEvent.click(screen.getByRole('button', { name: t('management.danger.button') }));
-      expect(window.confirm).toHaveBeenCalledTimes(1);
+      fireEvent.click(await screen.findByRole('button', { name: t('management.danger.button') }));
+      expect(confirm).toHaveBeenCalledTimes(asked);
+      expect(client.data.deleteAll).not.toHaveBeenCalled();
     });
   });
 });

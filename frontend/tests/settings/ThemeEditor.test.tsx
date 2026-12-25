@@ -43,7 +43,7 @@ describe('ThemeEditor', () => {
     await user.clear(primaryHex);
     await user.type(primaryHex, '#FF0000');
 
-    expect(onChange).toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith({ ...MOCK_THEME, primary: '#FF0000' });
   });
 
   test('resets to default preset on reset button click', async () => {

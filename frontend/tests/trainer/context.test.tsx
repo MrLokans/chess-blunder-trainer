@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { trainerReducer, initialState } from '../../src/trainer/context';
+import { trainerReducer, initialState, type TrainerAction, type TrainerState } from '../../src/trainer/context';
 
 const PUZZLE = {
   game_id: 'abc', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
@@ -18,15 +18,44 @@ const WITH_PRE_MOVE = {
   pre_move_fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1',
 };
 
+const DIRTY = {
+  ...initialState,
+  puzzle: WITH_PRE_MOVE, submitted: true, bestRevealed: true, moveHistory: ['e4'],
+  linePositions: [{ fen: 'some-fen', moveHistory: ['e4'] }], lineViewIndex: 0,
+  animating: true, preMoveAnimating: true, loading: true, feedbackType: 'correct' as const,
+  resultVisible: true, error: 'failed', emptyState: 'analyzing' as const,
+};
+
+const CLEARED = {
+  submitted: false, bestRevealed: false, moveHistory: [], linePositions: [], lineViewIndex: -1,
+  animating: false, preMoveAnimating: false, feedbackType: null, resultVisible: false,
+  error: null, emptyState: null,
+};
+
+const FEN = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+
+const SETTERS: Array<[TrainerAction, Partial<TrainerState>]> = [
+  [{ type: 'SET_SUBMITTED' }, { submitted: true }],
+  [{ type: 'REVEAL_BEST' }, { bestRevealed: true }],
+  [{ type: 'SET_LOADING', loading: true }, { loading: true }],
+  [{ type: 'SET_FEEDBACK', feedbackType: 'correct' }, { feedbackType: 'correct' }],
+  [{ type: 'SET_ORIENTATION', orientation: 'black' }, { orientation: 'black' }],
+  [{ type: 'SET_FEN', fen: FEN }, { fen: FEN }],
+  [{ type: 'SET_ANIMATING', animating: true }, { animating: true }],
+  [{ type: 'SET_EMPTY_STATE', emptyState: 'analyzing' }, { emptyState: 'analyzing' }],
+  [{ type: 'SET_ERROR', error: 'failed' }, { error: 'failed' }],
+  [{ type: 'SET_BOARD_FLIPPED', flipped: true }, { boardFlipped: true }],
+  [{ type: 'SET_STARRED', starred: true }, { currentStarred: true }],
+];
+
 describe('trainerReducer', () => {
-  it('sets puzzle data', () => {
-    const state = trainerReducer(initialState, { type: 'SET_PUZZLE', puzzle: PUZZLE, animatePreMove: true });
-    expect(state.puzzle).toBe(PUZZLE);
-    expect(state.submitted).toBe(false);
-    expect(state.bestRevealed).toBe(false);
-    expect(state.moveHistory).toEqual([]);
-    expect(state.loading).toBe(false);
-    expect(state.preMoveAnimating).toBe(false);
+  it.each(SETTERS)('%o changes only its own field', (action, change) => {
+    expect(trainerReducer(initialState, action)).toEqual({ ...initialState, ...change });
+  });
+
+  it('sets puzzle data and clears what the last puzzle left', () => {
+    const state = trainerReducer(DIRTY, { type: 'SET_PUZZLE', puzzle: PUZZLE, animatePreMove: true });
+    expect(state).toEqual({ ...DIRTY, ...CLEARED, puzzle: PUZZLE, loading: false });
   });
 
   it('locks only the board from the first render while a pre-move will animate', () => {
@@ -39,16 +68,6 @@ describe('trainerReducer', () => {
   it('does not lock when pre-move animation is disabled', () => {
     const state = trainerReducer(initialState, { type: 'SET_PUZZLE', puzzle: WITH_PRE_MOVE, animatePreMove: false });
     expect(state.preMoveAnimating).toBe(false);
-  });
-
-  it('marks submitted', () => {
-    const state = trainerReducer(initialState, { type: 'SET_SUBMITTED' });
-    expect(state.submitted).toBe(true);
-  });
-
-  it('reveals best move', () => {
-    const state = trainerReducer(initialState, { type: 'REVEAL_BEST' });
-    expect(state.bestRevealed).toBe(true);
   });
 
   it('pushes move to history', () => {
@@ -66,40 +85,8 @@ describe('trainerReducer', () => {
     expect(s1.moveHistory).toEqual(['e4']);
   });
 
-  it('sets loading state', () => {
-    const state = trainerReducer(initialState, { type: 'SET_LOADING', loading: true });
-    expect(state.loading).toBe(true);
-  });
-
-  it('sets feedback type', () => {
-    const state = trainerReducer(initialState, { type: 'SET_FEEDBACK', feedbackType: 'correct' });
-    expect(state.feedbackType).toBe('correct');
-  });
-
   it('resets for new puzzle', () => {
-    const dirty = {
-      ...initialState,
-      submitted: true, bestRevealed: true, moveHistory: ['e4'],
-      feedbackType: 'correct' as const, resultVisible: true,
-    };
-    const state = trainerReducer(dirty, { type: 'RESET_FOR_NEW_PUZZLE' });
-    expect(state.submitted).toBe(false);
-    expect(state.bestRevealed).toBe(false);
-    expect(state.moveHistory).toEqual([]);
-    expect(state.feedbackType).toBeNull();
-    expect(state.resultVisible).toBe(false);
-    expect(state.puzzle).toBeNull();
-  });
-
-  it('sets orientation', () => {
-    const state = trainerReducer(initialState, { type: 'SET_ORIENTATION', orientation: 'black' });
-    expect(state.orientation).toBe('black');
-  });
-
-  it('sets fen', () => {
-    const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    const state = trainerReducer(initialState, { type: 'SET_FEN', fen });
-    expect(state.fen).toBe(fen);
+    expect(trainerReducer(DIRTY, { type: 'RESET_FOR_NEW_PUZZLE' })).toEqual({ ...DIRTY, ...CLEARED, puzzle: null });
   });
 
   it('toggles result visibility', () => {
@@ -120,35 +107,10 @@ describe('trainerReducer', () => {
     expect(s3.lineViewIndex).toBe(-1);
   });
 
-  it('sets animating flag', () => {
-    const state = trainerReducer(initialState, { type: 'SET_ANIMATING', animating: true });
-    expect(state.animating).toBe(true);
-  });
-
-  it('sets empty state', () => {
-    const state = trainerReducer(initialState, { type: 'SET_EMPTY_STATE', emptyState: 'analyzing' });
-    expect(state.emptyState).toBe('analyzing');
-  });
-
-  it('sets error', () => {
-    const state = trainerReducer(initialState, { type: 'SET_ERROR', error: 'failed' });
-    expect(state.error).toBe('failed');
-  });
-
   it('toggles shortcuts visibility', () => {
     const s1 = trainerReducer(initialState, { type: 'TOGGLE_SHORTCUTS' });
     expect(s1.shortcutsVisible).toBe(true);
     const s2 = trainerReducer(s1, { type: 'TOGGLE_SHORTCUTS' });
     expect(s2.shortcutsVisible).toBe(false);
-  });
-
-  it('sets board flipped', () => {
-    const state = trainerReducer(initialState, { type: 'SET_BOARD_FLIPPED', flipped: true });
-    expect(state.boardFlipped).toBe(true);
-  });
-
-  it('sets starred', () => {
-    const state = trainerReducer(initialState, { type: 'SET_STARRED', starred: true });
-    expect(state.currentStarred).toBe(true);
   });
 });

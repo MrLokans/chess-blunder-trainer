@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { adjustColor } from '../src/global/theme-loader';
 
 describe('adjustColor', () => {
-  it('returns a 7-char hex string', () => {
-    const result = adjustColor('#4f6d7a', 50);
-    expect(result).toMatch(/^#[0-9a-f]{6}$/);
+  it('sets the lightness', () => {
+    expect(adjustColor('#4f6d7a', 50)).toBe('#648a9b');
   });
 
   it('lightness=0 returns black', () => {
@@ -13,7 +12,7 @@ describe('adjustColor', () => {
   });
 
   it('treats negative lightness as a relative adjustment', () => {
-    expect(adjustColor('#1a3a8f', -15)).not.toBe('#000000');
+    expect(adjustColor('#1a3a8f', -15)).toBe('#0e204e');
   });
 
   it('lightness=100 returns white', () => {
@@ -22,12 +21,7 @@ describe('adjustColor', () => {
   });
 
   it('preserves hue when adjusting lightness', () => {
-    const light = adjustColor('#0000ff', 70);
-    const r = parseInt(light.slice(1, 3), 16);
-    const g = parseInt(light.slice(3, 5), 16);
-    const b = parseInt(light.slice(5, 7), 16);
-    expect(b).toBeGreaterThan(r);
-    expect(b).toBeGreaterThan(g);
+    expect(adjustColor('#0000ff', 70)).toBe('#6666ff');
   });
 
   it('saturation=0 produces grayscale', () => {

@@ -55,13 +55,18 @@ describe('DataTable', () => {
     expect(container.querySelector('tbody td')?.textContent).toBe('0');
   });
 
-  test('uses rowKey to key each row uniquely', () => {
+  test('keeps each row element with its row when the order changes', () => {
     const columns: Column<Item>[] = [{ key: 'name', header: 'Name' }];
-    const { container } = render(<DataTable columns={columns} rows={rows} rowKey={r => r.id} />);
-    const bodyRows = container.querySelectorAll('tbody tr');
-    expect(bodyRows.length).toBe(2);
-    expect(bodyRows[0]?.textContent).toBe('Alpha');
-    expect(bodyRows[1]?.textContent).toBe('Beta');
+    const table = (items: Item[]) => <DataTable columns={columns} rows={items} rowKey={r => r.id} />;
+    const { container, rerender } = render(table(rows));
+    const [alphaRow, betaRow] = container.querySelectorAll('tbody tr');
+    expect([alphaRow?.textContent, betaRow?.textContent]).toEqual(['Alpha', 'Beta']);
+
+    rerender(table([beta, alpha]));
+
+    const [first, second] = container.querySelectorAll('tbody tr');
+    expect(first).toBe(betaRow);
+    expect(second).toBe(alphaRow);
   });
 
   test('passes className through to the table element', () => {

@@ -99,7 +99,6 @@ describe('CollapsePointBreakdown', () => {
       />
     );
     expect(container.querySelectorAll('.ranked-bars tbody tr')).toHaveLength(3);
-    expect(container.querySelector('.collapse-big-number')).toBeDefined();
   });
 
   test('uses the median as the typical headline and labels the average', () => {
@@ -166,7 +165,7 @@ describe('EcoBreakdown', () => {
         }}
       />
     );
-    expect(container.querySelector('.eco-table')).toBeDefined();
+    expect(screen.getByText('Polish Opening')).toBeDefined();
     expect(container.querySelector('.eco-group-header')).toBeNull();
   });
 

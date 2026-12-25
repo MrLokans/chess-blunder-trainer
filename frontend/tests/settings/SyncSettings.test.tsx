@@ -39,6 +39,6 @@ describe('SyncSettings', () => {
 
   test('always shows spaced repetition (not tied to feature flag)', () => {
     render(<SyncSettings settings={DEFAULTS} syncVisible={false} analyzeVisible={false} onChange={() => {}} />);
-    expect(screen.getByLabelText('settings.spaced_repetition.label')).toBeDefined();
+    expect(screen.getByLabelText('settings.spaced_repetition.label').closest('.hidden')).toBeNull();
   });
 });

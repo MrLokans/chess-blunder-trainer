@@ -152,51 +152,23 @@ describe('AddProfileModal', () => {
     });
   });
 
-  test('not_found result disables submit and surfaces error', async () => {
-    fetchSpy.mockResolvedValueOnce(validateResponse({ exists: false }));
+  test.each([
+    ['not_found', { exists: false }],
+    ['already_tracked', { exists: true, already_tracked: true, profile_id: 9 }],
+    ['rate_limited', { exists: false, rate_limited: true }],
+  ])('%s result explains itself and disables submit', async (reason, response) => {
+    fetchSpy.mockResolvedValueOnce(validateResponse(response));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(
       <AddProfileModal open={true} onClose={() => {}} onCreated={() => {}} existingProfiles={[]} />,
     );
-    await user.type(screen.getByRole('textbox'), 'nobody');
+    await user.type(screen.getByRole('textbox'), 'someone');
     vi.advanceTimersByTime(500);
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toContain('profiles.add_modal.validation.not_found');
+      expect(screen.getByRole('alert').textContent).toContain(`profiles.add_modal.validation.${reason}`);
     });
     expect(screen.getByRole('button', { name: 'profiles.add_modal.submit' })
       .hasAttribute('disabled')).toBe(true);
-  });
-
-  test('already_tracked result disables submit', async () => {
-    fetchSpy.mockResolvedValueOnce(
-      validateResponse({ exists: true, already_tracked: true, profile_id: 9 }),
-    );
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(
-      <AddProfileModal open={true} onClose={() => {}} onCreated={() => {}} existingProfiles={[]} />,
-    );
-    await user.type(screen.getByRole('textbox'), 'taken');
-    vi.advanceTimersByTime(500);
-    await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toContain('profiles.add_modal.validation.already_tracked');
-    });
-    expect(screen.getByRole('button', { name: 'profiles.add_modal.submit' })
-      .hasAttribute('disabled')).toBe(true);
-  });
-
-  test('rate_limited shows soft warning', async () => {
-    fetchSpy.mockResolvedValueOnce(
-      validateResponse({ exists: false, rate_limited: true }),
-    );
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(
-      <AddProfileModal open={true} onClose={() => {}} onCreated={() => {}} existingProfiles={[]} />,
-    );
-    await user.type(screen.getByRole('textbox'), 'maybe');
-    vi.advanceTimersByTime(500);
-    await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toContain('profiles.add_modal.validation.rate_limited');
-    });
   });
 
   test('successful submit POSTs to /api/profiles, calls onCreated and onClose', async () => {
