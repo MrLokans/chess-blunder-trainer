@@ -38,7 +38,7 @@ When adding or modifying features, check each of these dimensions:
 
 ### Auth Mode
 - `AUTH_MODE=none` (default) uses a single legacy DB at `config.data.db_path`. `AUTH_MODE=credentials` materializes a per-user DB at `users_dir/<user_id>/main.sqlite3` on signup.
-- Route handlers must resolve the DB path via the `get_db_path` / `DbPathDep` dependency (see `blunder_tutor/web/dependencies.py`). Never import `config.data.db_path` in a handler — that's the none-mode legacy path and opening it under credentials mode silently bypasses isolation.
+- Route handlers must resolve the DB path via the `get_db_path` dependency (see `blunder_tutor/web/dependencies.py`). Never import `config.data.db_path` in a handler — that's the none-mode legacy path and opening it under credentials mode silently bypasses isolation.
 - The job executor and scheduler run in both auth modes. They live in the `Background` record that `_run_startup` returns to `lifespan`, not on `app.state`. The executor routes events by `user_id` via `db_path_resolver`; the scheduler ticks every 5 min and dispatches sync jobs per-user. Settings live in each user's DB and are resolved per-request.
 - `JobExecutionRequestEvent.create_execution_request(...)` requires `user_id=ctx.user_id` (from `UserContextDep` in handlers, or from `DependencyContext` inside background runners). Events without `user_id` cannot be routed.
 - Middleware path exemptions (login, signup, auth API) live in `blunder_tutor/web/paths.py` (`AUTH_UI_PATHS`, `AUTH_API_PREFIX`). Add new auth-adjacent paths there, not in a middleware-local constant — three copies will drift.

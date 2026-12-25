@@ -6,20 +6,6 @@ from blunder_tutor.utils.time import now_iso
 
 
 class SettingsRepository(BaseDbRepository):
-    async def ensure_settings_table(self) -> None:
-        async with self.write_transaction() as conn:
-            await conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS app_settings (
-                    key TEXT PRIMARY KEY,
-                    value TEXT,
-                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                );
-                INSERT OR IGNORE INTO app_settings (key, value) VALUES
-                    ('setup_completed', 'false');
-                """
-            )
-
     async def read_setting(self, key: str) -> str | None:
         conn = await self.get_connection()
         async with conn.execute(

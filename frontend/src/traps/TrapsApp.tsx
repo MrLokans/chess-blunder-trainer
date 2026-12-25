@@ -34,7 +34,6 @@ interface BoardPlayerProps {
 
 function BoardPlayer({ trap, activeTab }: BoardPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<SequencePlayer | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -44,18 +43,8 @@ function BoardPlayer({ trap, activeTab }: BoardPlayerProps) {
     const orientation = trap.victim_side === 'black' ? 'black' : 'white';
     const moves = activeTab === 'trap' ? trapMoves : refutationMoves;
 
-    if (playerRef.current) {
-      playerRef.current.setMoves(moves, { orientation });
-    } else {
-      playerRef.current = new SequencePlayer(containerRef.current, moves, { orientation });
-    }
-
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.destroy();
-        playerRef.current = null;
-      }
-    };
+    const player = new SequencePlayer(containerRef.current, moves, { orientation });
+    return () => { player.destroy(); };
   }, [activeTab, trap]);
 
   return <div ref={containerRef} class="trap-board-container" />;

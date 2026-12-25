@@ -133,7 +133,6 @@ contributions.
 | shapes     | Lichess contributors        | GPL-3.0                  |
 | staunty    | Lichess contributors        | GPL-3.0                  |
 | tatiana    | Lichess contributors        | GPL-3.0                  |
-| wikipedia  | Cburnett / Wikimedia        | BSD-3-Clause             |
 
 
 ---
@@ -172,7 +171,6 @@ Installed at runtime via `uv`/pip. Not vendored in this repository.
 | pytest                    | MIT        | [https://github.com/pytest-dev/pytest](https://github.com/pytest-dev/pytest)                                 |
 | pytest-asyncio            | Apache-2.0 | [https://github.com/pytest-dev/pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio)                 |
 | pytest-cov                | MIT        | [https://github.com/pytest-dev/pytest-cov](https://github.com/pytest-dev/pytest-cov)                         |
-| pytest-profiling          | MIT        | [https://github.com/man-group/pytest-plugins](https://github.com/man-group/pytest-plugins)                   |
 | pytest-randomly           | MIT        | [https://github.com/pytest-dev/pytest-randomly](https://github.com/pytest-dev/pytest-randomly)               |
 | pytest-xdist              | MIT        | [https://github.com/pytest-dev/pytest-xdist](https://github.com/pytest-dev/pytest-xdist)                     |
 | Ruff                      | MIT        | [https://github.com/astral-sh/ruff](https://github.com/astral-sh/ruff)                                       |

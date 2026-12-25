@@ -38,19 +38,11 @@ _HTTP_POST = "POST"
 MUTATION_METHODS = frozenset((_HTTP_POST, "PUT", "PATCH", "DELETE"))
 
 
-# Empty by design; the hook lets a future public webhook in without gutting CSRF.
-CSRF_EXEMPT_PREFIXES: tuple[str, ...] = ()
-
-
 class CsrfOriginMiddleware(BaseHTTPMiddleware):
     """A belt over SameSite=Lax for the browsers it misses."""
 
     async def dispatch(self, request: Request, call_next):
         if request.method not in MUTATION_METHODS:
-            return await call_next(request)
-
-        path = request.url.path
-        if any(path.startswith(p) for p in CSRF_EXEMPT_PREFIXES):
             return await call_next(request)
 
         if not _origin_matches_host(request):
@@ -107,7 +99,6 @@ _HTTP_DELETE = "DELETE"
 # limits; accepted.
 DEMO_ALLOWED_MUTATIONS: tuple[tuple[str, re.Pattern], ...] = (
     (_HTTP_POST, re.compile(r"^/api/submit$")),
-    (_HTTP_POST, re.compile(r"^/api/analyze$")),
     (_HTTP_POST, re.compile(r"^/api/settings/locale$")),
     # Allowed in demo: SetupCheckMiddleware short-circuits on `demo_mode`, so the
     # persisted flag is never read.

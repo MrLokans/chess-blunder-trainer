@@ -203,7 +203,7 @@ export function useAnalysisMode(params: UseAnalysisModeParams): UseAnalysisModeR
       arrows.push({ from: arrow.from, to: arrow.to, color: 'green' });
     }
     const highlights: HighlightMap = showThreats
-      ? buildThreatHighlights(new Chess(fen), true)
+      ? buildThreatHighlights(new Chess(fen))
       : new Map<string, string>();
     return { highlights, arrows };
   }, [analysisMode, bestMove, showArrows, showThreats, fen]);

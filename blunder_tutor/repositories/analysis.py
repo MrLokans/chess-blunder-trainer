@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from datetime import UTC, datetime
 
 import aiosqlite
@@ -82,12 +82,6 @@ class GameMove:
 class PhaseBackfillMove:
     ply: int
     move_number: int
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class TacticsBackfillBlunder:
-    ply: int
-    best_move_uci: str | None
 
 
 class AnalysisRepository(BaseDbRepository):
@@ -304,46 +298,6 @@ class AnalysisRepository(BaseDbRepository):
             row = await cursor.fetchone()
         return row is not None
 
-    async def get_game_ids_missing_tactics(self) -> list[str]:
-        conn = await self.get_connection()
-        async with conn.execute(
-            """
-            SELECT DISTINCT game_id FROM analysis_moves
-            WHERE classification = 3 AND tactical_pattern IS NULL
-            """
-        ) as cursor:
-            rows = await cursor.fetchall()
-        return [row["game_id"] for row in rows]
-
-    async def fetch_blunders_for_tactics_backfill(
-        self, game_id: str
-    ) -> list[TacticsBackfillBlunder]:
-        conn = await self.get_connection()
-        async with conn.execute(
-            """
-            SELECT ply, best_move_uci
-            FROM analysis_moves
-            WHERE game_id = ? AND classification = 3 AND tactical_pattern IS NULL
-            ORDER BY ply
-            """,
-            (game_id,),
-        ) as cursor:
-            rows = await cursor.fetchall()
-        return [_row_to_tactics_backfill_blunder(row) for row in rows]
-
-    async def update_moves_tactics_batch(
-        self, updates: Sequence[tuple[int, str, str, int]]
-    ) -> None:
-        async with self.write_transaction() as conn:
-            await conn.executemany(
-                """
-                UPDATE analysis_moves
-                SET tactical_pattern = ?, tactical_reason = ?
-                WHERE game_id = ? AND ply = ?
-                """,
-                updates,
-            )
-
     async def fetch_blunders_with_tactics(
         self,
         game_phases: list[int] | None = None,
@@ -394,10 +348,6 @@ class AnalysisRepository(BaseDbRepository):
 
 def _row_to_phase_backfill_move(row: aiosqlite.Row) -> PhaseBackfillMove:
     return PhaseBackfillMove(ply=row["ply"], move_number=row["move_number"])
-
-
-def _row_to_tactics_backfill_blunder(row: aiosqlite.Row) -> TacticsBackfillBlunder:
-    return TacticsBackfillBlunder(ply=row["ply"], best_move_uci=row["best_move_uci"])
 
 
 def _row_to_game_move(row: aiosqlite.Row) -> GameMove:

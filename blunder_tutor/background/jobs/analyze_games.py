@@ -4,7 +4,7 @@ import asyncio
 import contextlib
 import logging
 from functools import partial
-from typing import Any, ClassVar
+from typing import Any
 
 import chess.engine
 
@@ -38,8 +38,6 @@ class _AnalyzeContext:
 
 
 class AnalyzeGamesJob(BaseJob):
-    job_identifier: ClassVar[str] = "analyze"
-
     def __init__(
         self,
         job_service: JobService,

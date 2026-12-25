@@ -8,7 +8,7 @@ import httpx2
 from fastapi import FastAPI
 
 from blunder_tutor.auth import AuthDb, SqliteStorage, initialize_auth_schema
-from blunder_tutor.web.app import scan_orphans
+from blunder_tutor.web.app_lifecycle import scan_orphans
 from tests.helpers.auth import auth_resources
 
 

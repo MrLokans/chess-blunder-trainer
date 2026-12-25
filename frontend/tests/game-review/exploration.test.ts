@@ -4,7 +4,7 @@ import { begin, push, pop, type ExplorationState } from '../../src/game-review/e
 describe('exploration reducer', () => {
   it('begins from a base fen', () => {
     const s = begin('FEN0');
-    expect(s).toEqual({ active: true, baseFen: 'FEN0', fen: 'FEN0', sans: [] });
+    expect(s).toEqual({ active: true, fen: 'FEN0', sans: [] });
   });
 
   it('pushes explored moves', () => {
@@ -19,7 +19,7 @@ describe('exploration reducer', () => {
     let s = begin('FEN0');
     s = push(s, 'FEN1', 'e4');
     s = pop(s, 'FEN0');
-    expect(s).toEqual({ active: true, baseFen: 'FEN0', fen: 'FEN0', sans: [] });
+    expect(s).toEqual({ active: true, fen: 'FEN0', sans: [] });
   });
 
   it('pop on an empty line is a no-op', () => {

@@ -22,7 +22,7 @@ const DIRTY = {
   ...initialState,
   puzzle: WITH_PRE_MOVE, submitted: true, bestRevealed: true, moveHistory: ['e4'],
   linePositions: [{ fen: 'some-fen', moveHistory: ['e4'] }], lineViewIndex: 0,
-  animating: true, preMoveAnimating: true, loading: true, feedbackType: 'correct' as const,
+  animating: true, preMoveAnimating: true, feedbackType: 'correct' as const,
   resultVisible: true, error: 'failed', emptyState: 'analyzing' as const,
 };
 
@@ -37,7 +37,6 @@ const FEN = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const SETTERS: Array<[TrainerAction, Partial<TrainerState>]> = [
   [{ type: 'SET_SUBMITTED' }, { submitted: true }],
   [{ type: 'REVEAL_BEST' }, { bestRevealed: true }],
-  [{ type: 'SET_LOADING', loading: true }, { loading: true }],
   [{ type: 'SET_FEEDBACK', feedbackType: 'correct' }, { feedbackType: 'correct' }],
   [{ type: 'SET_ORIENTATION', orientation: 'black' }, { orientation: 'black' }],
   [{ type: 'SET_FEN', fen: FEN }, { fen: FEN }],
@@ -55,7 +54,7 @@ describe('trainerReducer', () => {
 
   it('sets puzzle data and clears what the last puzzle left', () => {
     const state = trainerReducer(DIRTY, { type: 'SET_PUZZLE', puzzle: PUZZLE, animatePreMove: true });
-    expect(state).toEqual({ ...DIRTY, ...CLEARED, puzzle: PUZZLE, loading: false });
+    expect(state).toEqual({ ...DIRTY, ...CLEARED, puzzle: PUZZLE });
   });
 
   it('locks only the board from the first render while a pre-move will animate', () => {

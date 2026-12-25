@@ -1,5 +1,5 @@
 import type { FiltersAPI } from '../hooks/useFilters';
-import { useFeature } from '../../hooks/useFeature';
+import { hasFeature } from '../../shared/features';
 import { GAME_TYPES, GAME_PHASES, DIFFICULTIES, TACTICAL_PATTERNS } from '../../shared/constants';
 import { Button } from '../../components/primitives/Button';
 
@@ -66,9 +66,9 @@ export function FilterSummary({ filters, onChange }: { filters: FiltersAPI; onCh
 
 export function FiltersPanel({ filters }: FiltersPanelProps): preact.JSX.Element {
   const { state } = filters;
-  const hasPhaseFilter = useFeature('trainer.filter.phase');
-  const hasDifficultyFilter = useFeature('trainer.filter.difficulty');
-  const hasTacticalFilter = useFeature('trainer.filter.tactical');
+  const hasPhaseFilter = hasFeature('trainer.filter.phase');
+  const hasDifficultyFilter = hasFeature('trainer.filter.difficulty');
+  const hasTacticalFilter = hasFeature('trainer.filter.tactical');
 
   return (
     <div class="filters-content">

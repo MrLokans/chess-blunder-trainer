@@ -9,9 +9,6 @@ interface ChessgroundApi extends ChessgroundVisualApi {
 
 export type MoveHandler = (orig: string, dest: string, promotion: string) => void;
 
-// Re-exported for callers that build move destinations off the analysis board.
-export { buildDests };
-
 export class AnalysisBoard {
   private _el: HTMLElement;
   private _cg: ChessgroundApi | null = null;

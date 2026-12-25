@@ -10,7 +10,3 @@ export const TACTICAL_PATTERNS = [
   { value: 'skewer', key: 'trainer.filters.tactical_skewer', statsName: 'Skewer' },
   { value: 'discovered_attack', key: 'trainer.filters.tactical_discovery', statsName: 'Discovered Attack' },
 ] as const;
-
-export type GameType = typeof GAME_TYPES[number];
-export type GamePhase = typeof GAME_PHASES[number];
-export type Difficulty = typeof DIFFICULTIES[number];

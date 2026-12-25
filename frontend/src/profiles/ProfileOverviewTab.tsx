@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'preact/hooks';
-import { client, ApiError } from '../shared/api';
+import { client } from '../shared/api';
 import type { Profile } from '../types/profiles';
 import { PLATFORM_LABEL } from '../types/profiles';
 import { Button } from '../components/primitives/Button';
@@ -44,7 +44,7 @@ export function ProfileOverviewTab({
       await client.profiles.sync(profile.id);
       onSyncToast({ type: 'success', text: t('profiles.overview.sync_started') });
     } catch (err) {
-      const msg = err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+      const msg = err instanceof Error ? err.message : t('common.error');
       onSyncToast({ type: 'error', text: t('profiles.overview.sync_failed', { error: msg }) });
     } finally {
       setSyncing(false);
@@ -64,7 +64,7 @@ export function ProfileOverviewTab({
       });
       setRefreshStatus({ type: 'success', text: t('profiles.overview.refresh_succeeded') });
     } catch (err) {
-      const msg = err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+      const msg = err instanceof Error ? err.message : t('common.error');
       setRefreshStatus({ type: 'error', text: t('profiles.overview.refresh_failed', { error: msg }) });
     } finally {
       setRefreshing(false);
@@ -78,7 +78,7 @@ export function ProfileOverviewTab({
       const next = await client.profiles.update(profile.id, { is_primary: true });
       onProfileChange(next);
     } catch (err) {
-      const msg = err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+      const msg = err instanceof Error ? err.message : t('common.error');
       setPrimaryStatus({ type: 'error', text: t('profiles.overview.primary_failed', { error: msg }) });
     } finally {
       setPromoting(false);

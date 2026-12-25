@@ -12,10 +12,10 @@ export interface ExternalJobStatus {
   error_message?: string;
   current?: number;
   total?: number;
-  percent?: number;
 }
 
 export interface JobCardProps {
+  /** Must be a stable reference: a new function refetches the status. */
   fetchStatus: () => Promise<JobStatus>;
   startJob: () => Promise<{ job_id: string }>;
   stopJob?: (jobId: string) => Promise<unknown>;
@@ -57,8 +57,6 @@ export function JobCard({
         setJobId(status.job_id);
         setCurrent(status.progress_current ?? 0);
         setTotal(status.progress_total ?? 0);
-      } else {
-        setJobId(null);
       }
     } catch (err) {
       console.error('Failed to load job status:', err);
@@ -72,7 +70,14 @@ export function JobCard({
   }, [loadStatus]);
 
   useEffect(() => {
-    if (!externalStatus || externalStatus.job_id !== jobId) return;
+    if (!externalStatus) return;
+    if (externalStatus.job_id !== jobId) {
+      // Jobs also start without this card, e.g. one analysis per synced profile, and another
+      // may still run when this one ends. Progress events (with counts) are skipped, so a
+      // running job does not trigger a fetch each time.
+      if (!jobId && externalStatus.current == null) void loadStatus();
+      return;
+    }
 
     if (externalStatus.status === 'completed') {
       setJobId(null);
@@ -85,7 +90,7 @@ export function JobCard({
       setCurrent(externalStatus.current);
       setTotal(externalStatus.total);
     }
-  }, [externalStatus, jobId, completedMessage, failedPrefix, onComplete]);
+  }, [externalStatus, jobId, completedMessage, failedPrefix, onComplete, loadStatus]);
 
   const handleStart = useCallback(async () => {
     try {

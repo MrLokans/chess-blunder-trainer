@@ -2,7 +2,7 @@ import { describe, test, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/preact';
 import { CoachingAction, libraryTotals, selectNextAction } from '../../src/dashboard/CoachingAction';
 import type { NextActionInput, NextActionKind } from '../../src/dashboard/CoachingAction';
-import type { GameBreakdownItem, PhaseData, TacticalData } from '../../src/dashboard/types';
+import type { GameBreakdownItem, PhaseData, TacticalData } from '../../src/types/dashboard';
 
 function tactical(entries: Array<[string, number]>): TacticalData {
   const total = entries.reduce((sum, [, count]) => sum + count, 0);

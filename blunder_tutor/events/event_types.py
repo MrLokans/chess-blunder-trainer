@@ -14,11 +14,8 @@ class EventType(StrEnum):
     """Values are metric tags, so never build them dynamically; see
     docs/conventions/observability.md."""
 
-    JOB_CREATED = "job.created"
     JOB_STATUS_CHANGED = "job.status_changed"
     JOB_PROGRESS_UPDATED = "job.progress_updated"
-    JOB_COMPLETED = "job.completed"
-    JOB_FAILED = "job.failed"
     JOB_EXECUTION_REQUESTED = "job.execution_requested"
     STATS_UPDATED = "stats.updated"
     TRAPS_UPDATED = "traps.updated"
@@ -78,11 +75,6 @@ class JobEvent(Event):
             },
             timestamp=now_iso(),
         )
-
-
-@dataclass
-class ProgressEvent(Event):
-    """Progress update for a long-running job."""
 
 
 @dataclass

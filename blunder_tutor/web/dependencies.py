@@ -11,13 +11,10 @@ from blunder_tutor.cache.scope import set_cache_scope, user_scope
 from blunder_tutor.events.event_bus import EventBus
 from blunder_tutor.repositories.analysis import AnalysisRepository
 from blunder_tutor.repositories.base import BaseDbRepository
-from blunder_tutor.repositories.data_management import DataManagementRepository
 from blunder_tutor.repositories.game_repository import GameRepository
 from blunder_tutor.repositories.job_repository import JobRepository
-from blunder_tutor.repositories.profile import (
-    SqliteProfileRepository,
-    get_demo_profile_repository,
-)
+from blunder_tutor.repositories.profile import SqliteProfileRepository
+from blunder_tutor.repositories.profile_demo import get_demo_profile_repository
 from blunder_tutor.repositories.profile_types import ProfileRepository
 from blunder_tutor.repositories.puzzle_attempt_repository import (
     PuzzleAttemptRepository,
@@ -79,7 +76,6 @@ get_analysis_repository = _repo_dep(AnalysisRepository)
 get_trap_repository = _repo_dep(TrapRepository)
 get_starred_puzzle_repository = _repo_dep(StarredPuzzleRepository)
 get_srs_repository = _repo_dep(SrsRepository)
-get_data_management_repository = _repo_dep(DataManagementRepository)
 
 
 async def get_profile_repository(  # noqa: WPS463 — FastAPI DI factory, not a getter; yields the repo into the request scope.
@@ -110,9 +106,7 @@ def get_work_coordinator(request: Request) -> WorkCoordinator:
 
 
 def engine_limit(config: AppConfig) -> chess.engine.Limit:
-    if config.engine.time_limit is not None:
-        return chess.engine.Limit(time=config.engine.time_limit)
-    return chess.engine.Limit(depth=config.engine.depth)
+    return chess.engine.Limit(time=config.engine.time_limit)
 
 
 def get_engine_limit(request: Request) -> chess.engine.Limit:
@@ -177,10 +171,6 @@ JobRepoDep = Annotated[JobRepository, Depends(get_job_repository)]
 JobServiceDep = Annotated[JobService, Depends(get_job_service)]
 GameRepoDep = Annotated[GameRepository, Depends(get_game_repository)]
 AnalysisRepoDep = Annotated[AnalysisRepository, Depends(get_analysis_repository)]
-WorkCoordinatorDep = Annotated[WorkCoordinator, Depends(get_work_coordinator)]
-LimitDep = Annotated[chess.engine.Limit, Depends(get_engine_limit)]
-AnalysisServiceDep = Annotated[AnalysisService, Depends(get_analysis_service)]
-TrainerDep = Annotated[Trainer, Depends(get_trainer)]
 PuzzleServiceDep = Annotated[PuzzleService, Depends(get_puzzle_service)]
 RatingHistoryServiceDep = Annotated[
     RatingHistoryService, Depends(get_rating_history_service)
@@ -189,11 +179,7 @@ TrapRepoDep = Annotated[TrapRepository, Depends(get_trap_repository)]
 StarredPuzzleRepoDep = Annotated[
     StarredPuzzleRepository, Depends(get_starred_puzzle_repository)
 ]
-SrsRepoDep = Annotated[SrsRepository, Depends(get_srs_repository)]
 SrsServiceDep = Annotated[SrsService, Depends(get_srs_service)]
-DataManagementRepoDep = Annotated[
-    DataManagementRepository, Depends(get_data_management_repository)
-]
 ProfileRepoDep = Annotated[ProfileRepository, Depends(get_profile_repository)]
 
 
@@ -203,4 +189,3 @@ async def check_engine_throttle(request: Request, response: Response) -> None:
 
 
 EngineThrottleDep = Annotated[None, Depends(check_engine_throttle)]
-DbPathDep = Annotated[Path, Depends(get_db_path)]

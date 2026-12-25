@@ -1,11 +1,9 @@
 /* Self-hosted fonts (replaces cross-origin Google Fonts so the review
    route can be cross-origin isolated for multi-threaded WASM). */
-@font-face { font-family: 'Jost'; font-style: normal; font-weight: 300; font-display: swap; src: url('/static/fonts/jost-300.woff2') format('woff2'); }
 @font-face { font-family: 'Jost'; font-style: normal; font-weight: 400; font-display: swap; src: url('/static/fonts/jost-400.woff2') format('woff2'); }
 @font-face { font-family: 'Jost'; font-style: normal; font-weight: 500; font-display: swap; src: url('/static/fonts/jost-500.woff2') format('woff2'); }
 @font-face { font-family: 'Jost'; font-style: normal; font-weight: 600; font-display: swap; src: url('/static/fonts/jost-600.woff2') format('woff2'); }
 @font-face { font-family: 'Jost'; font-style: normal; font-weight: 700; font-display: swap; src: url('/static/fonts/jost-700.woff2') format('woff2'); }
-@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 300; font-display: swap; src: url('/static/fonts/dm-sans-300.woff2') format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/static/fonts/dm-sans-400.woff2') format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('/static/fonts/dm-sans-500.woff2') format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('/static/fonts/dm-sans-700.woff2') format('woff2'); }
@@ -61,7 +59,6 @@
   --border-swatch: light-dark(rgba(0, 0, 0, 0.1), rgba(245, 242, 235, 0.25));
   --control-accent: light-dark(var(--black), var(--accent));
   --accent: light-dark(var(--user-accent, var(--blue)), #8AA1E0);
-  --accent-hover: light-dark(var(--user-accent-hover, #223FA8), #A1B4ED);
   --success: light-dark(var(--user-success, var(--correct)), #4FB05F);
   --success-hover: light-dark(var(--user-success-hover, #176B2B), #65C874);
   --warning: light-dark(var(--user-warning, var(--yellow)), #F2C12E);
@@ -81,7 +78,6 @@
   --focus-ring-color: light-dark(var(--user-focus-ring, var(--blue)), #8AA1E0);
   --focus-ring-error: 0 0 0 2px var(--surface), 0 0 0 4px var(--error-border);
   --modal-backdrop: light-dark(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7));
-  --elevation-shadow: 0 4px 20px light-dark(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.5));
   --eval-white-advantage-fill: light-dark(rgba(255, 255, 255, 0.55), rgba(245, 242, 235, 0.30));
   --eval-black-fill: light-dark(var(--black), #3A362B);
   --eval-black-advantage-fill: light-dark(rgba(26, 26, 26, 0.10), #3A362B);
@@ -100,13 +96,11 @@
   /* Hover/state shades — derived from primary triad */
   --yellow-hover: #E0B020;
   --red-hover: #B81E1E;
-  --danger-hover: var(--error-hover);
 
   /* Phase Colors */
   --color-phase-opening: light-dark(var(--user-phase-opening, var(--blue)), #8AA1E0);
   --color-phase-middlegame: light-dark(var(--user-phase-middlegame, var(--yellow)), #F2C12E);
   --color-phase-endgame: light-dark(var(--user-phase-endgame, var(--dark-gray)), #B8B4AB);
-  --color-phase-unknown: var(--mid-gray);
 
   /* Dashboard accessibility colors */
   --color-dashboard-positive: light-dark(#176B2B, #6DD97D);
@@ -118,16 +112,9 @@
   --color-diff-easy: light-dark(var(--blue), #8AA1E0);
   --color-diff-medium: light-dark(#8A4F00, #EFB457);
   --color-diff-hard: light-dark(#B42318, #EF6E6E);
-  --color-diff-unscored: light-dark(#4B5563, #959BAA);
 
   /* Focus ring */
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus-ring-color);
-
-  /* No shadows in Bauhaus */
-  --shadow-sm: none;
-  --shadow: none;
-  --shadow-md: none;
-  --shadow-lg: none;
 
   /* Spacing Scale (power-of-two, 4px base) */
   --s-xs: 4px;
@@ -139,9 +126,6 @@
 
   /* No border-radius — sharp corners everywhere */
   --radius-sm: 0;
-  --radius: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
 
   /* Typography */
   --font-ui: 'Jost', sans-serif;
@@ -161,9 +145,7 @@
   --text-3xl: 1.75rem;    /* 28px — hero text */
 
   /* Transitions */
-  --transition-fast: 0.1s ease;
   --transition: 0.15s ease;
-  --transition-slow: 0.25s ease;
 
   /* Board colors — the dark default is dimmed so the board stops being a
      lightbox on a near-black page (7.23:1 / 3.27:1 vs --surface, square

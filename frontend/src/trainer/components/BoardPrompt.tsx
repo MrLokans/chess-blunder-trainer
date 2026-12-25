@@ -2,11 +2,10 @@ interface BoardPromptProps {
   submitted: boolean;
   bestRevealed: boolean;
   submitting: boolean;
-  hasPuzzle: boolean;
 }
 
-export function BoardPrompt({ submitted, bestRevealed, submitting, hasPuzzle }: BoardPromptProps): preact.JSX.Element | null {
-  if (!hasPuzzle || bestRevealed) return null;
+export function BoardPrompt({ submitted, bestRevealed, submitting }: BoardPromptProps): preact.JSX.Element | null {
+  if (bestRevealed) return null;
 
   if (submitting) {
     return (

@@ -153,8 +153,11 @@ def analyze_pv(
     )
 
 
-def format_line(moves: list[str], max_moves: int = 5) -> str:
-    return " ".join(moves[:max_moves])
+_LINE_DISPLAY_MOVES = 5
+
+
+def format_line(moves: list[str]) -> str:
+    return " ".join(moves[:_LINE_DISPLAY_MOVES])
 
 
 def line_boards(board: chess.Board, moves_san: list[str]) -> list[chess.Board]:

@@ -6,12 +6,10 @@ export class ProfilesPage extends BasePage {
   readonly addButton: Locator;
   readonly emptyStateCta: Locator;
   readonly modal: Locator;
-  readonly platformDropdown: Locator;
   readonly usernameInput: Locator;
   readonly modalSubmit: Locator;
   readonly modalCancel: Locator;
   readonly sidebar: Locator;
-  readonly tablistOverview: Locator;
   readonly tablistPreferences: Locator;
   readonly preferencesSaveButton: Locator;
   readonly preferencesDeleteButton: Locator;
@@ -19,8 +17,6 @@ export class ProfilesPage extends BasePage {
   readonly maxGamesInput: Locator;
   readonly confirmDialog: Locator;
   readonly confirmDetach: Locator;
-  readonly confirmDeleteGames: Locator;
-  readonly confirmCancel: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -31,11 +27,9 @@ export class ProfilesPage extends BasePage {
     this.addButton = page.getByTestId('profile-add').or(page.getByTestId('profile-add-first'));
     this.emptyStateCta = page.getByTestId('profile-add-first');
     this.modal = page.getByRole('dialog');
-    this.platformDropdown = this.modal.getByRole('button', { expanded: false }).first();
     this.usernameInput = this.modal.getByRole('textbox');
     this.modalSubmit = page.getByTestId('add-profile-submit');
     this.modalCancel = page.getByTestId('add-profile-cancel');
-    this.tablistOverview = page.getByTestId('tab-overview');
     this.tablistPreferences = page.getByTestId('tab-preferences');
     this.preferencesSaveButton = page.getByTestId('profile-preferences-save');
     this.preferencesDeleteButton = page.getByTestId('profile-delete');
@@ -43,8 +37,6 @@ export class ProfilesPage extends BasePage {
     this.maxGamesInput = page.getByRole('spinbutton');
     this.confirmDialog = page.getByRole('dialog');
     this.confirmDetach = page.getByTestId('confirm-dialog-confirm');
-    this.confirmDeleteGames = page.getByTestId('confirm-dialog-secondary');
-    this.confirmCancel = page.getByTestId('confirm-dialog-cancel');
   }
 
   async goto(): Promise<void> {

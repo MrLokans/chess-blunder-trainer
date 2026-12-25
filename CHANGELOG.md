@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- **Unused API endpoints** (breaking for scripts that call the API directly; the app never used them): `POST /api/import/start` (add a profile and use `POST /api/profiles/{id}/sync`), `POST /api/analyze`, `GET /api/stats/blunders`, `GET /api/stats/training`, `GET /api/stats/progress`, `POST /api/settings/theme/reset`, `POST /api/settings/board/reset`, `GET /api/settings/features`, `/api/backfill-tactics/*`, `GET /api/backfill-phases/pending`, `GET /api/backfill-eco/pending` and `GET /api/starred/{game_id}/{ply}`. The `/api/stats/blunders/by-*` endpoints stay.
+- **`train-ui` options** `--source`, `--depth` and `--time`, which were accepted but ignored.
+
+### Fixed
+
+- **Missing chess pieces**: If your saved piece set was removed in an earlier release (`wikipedia`), the board now falls back to the default set.
+
+---
+
 ## [3.9.0]
 
 ### Added

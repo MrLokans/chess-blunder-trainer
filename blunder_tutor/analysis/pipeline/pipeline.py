@@ -12,8 +12,6 @@ if TYPE_CHECKING:
 class PipelinePreset(Enum):
     FULL = ["eco", "stockfish", "move_quality", "phase", "traps", "write"]
     BACKFILL_ECO = ["eco"]
-    BACKFILL_PHASE = ["phase"]
-    BACKFILL_TRAPS = ["traps"]
 
 
 @dataclass

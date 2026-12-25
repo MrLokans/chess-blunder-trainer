@@ -26,25 +26,11 @@ export function buildUserMoveHighlight(uci: string | null): HighlightMap {
   return new Map([[from, 'highlight-user'], [to, 'highlight-user']]);
 }
 
-export function buildTacticalHighlights(
-  puzzle: PuzzleData | null,
-  game: GameLike | null,
-  bestRevealed: boolean,
-  showTactics: boolean,
-): HighlightMap {
-  const squares = puzzle?.tactical_squares;
-  if (!showTactics || !bestRevealed || !puzzle || !squares || squares.length === 0) return new Map();
-
-  const atOriginalPosition = game !== null && game.fen() === puzzle.fen;
-  if (!atOriginalPosition) return new Map();
+export function buildTacticalHighlights(puzzle: PuzzleData | null, game: GameLike | null): HighlightMap {
   const highlights: HighlightMap = new Map();
-  if (squares.length > 0) {
-    const primary = squares[0];
-    if (primary) highlights.set(primary, 'highlight-tactic-primary');
-    for (let i = 1; i < squares.length; i++) {
-      const sq = squares[i];
-      if (sq) highlights.set(sq, 'highlight-tactic-secondary');
-    }
-  }
+  if (!puzzle || !game || game.fen() !== puzzle.fen) return highlights;
+  puzzle.tactical_squares?.forEach((square, i) => {
+    highlights.set(square, i === 0 ? 'highlight-tactic-primary' : 'highlight-tactic-secondary');
+  });
   return highlights;
 }

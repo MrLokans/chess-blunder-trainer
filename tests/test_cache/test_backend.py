@@ -25,14 +25,6 @@ class TestInMemoryCacheBackend:
         await cache.set("key1", "new")
         assert await cache.get("key1") == "new"
 
-    async def test_delete_removes_entry(self, cache: InMemoryCacheBackend):
-        await cache.set("key1", "value")
-        await cache.delete("key1")
-        assert await cache.get("key1") is None
-
-    async def test_delete_nonexistent_key_is_noop(self, cache: InMemoryCacheBackend):
-        await cache.delete("nonexistent")
-
     async def test_ttl_expiry(
         self, cache: InMemoryCacheBackend, monkeypatch: pytest.MonkeyPatch
     ):
@@ -79,20 +71,6 @@ class TestInMemoryCacheBackend:
         await cache.set("key1", "v1", tags={"stats:user1", "dashboard:user1"})
         await cache.invalidate_tag("stats:user1")
         assert await cache.get("key1") is None
-
-    async def test_clear_removes_everything(self, cache: InMemoryCacheBackend):
-        await cache.set("key1", "v1", tags={"stats:user1"})
-        await cache.set("key2", "v2", tags={"traps:user1"})
-        await cache.clear()
-        assert await cache.get("key1") is None
-        assert await cache.get("key2") is None
-
-    async def test_clear_resets_tag_index(self, cache: InMemoryCacheBackend):
-        await cache.set("key1", "v1", tags={"stats:user1"})
-        await cache.clear()
-        await cache.set("key1", "v2", tags={"traps:user1"})
-        await cache.invalidate_tag("stats:user1")
-        assert await cache.get("key1") == "v2"
 
 
 class TestNullCacheBackend:

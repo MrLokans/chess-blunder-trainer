@@ -3,11 +3,10 @@ from __future__ import annotations
 import asyncio
 from typing import Protocol
 
+from blunder_tutor.auth.core.errors import AuthError, CorruptCredentialError
 from blunder_tutor.auth.core.protocols import IdentityRepo, PasswordHasher
 from blunder_tutor.auth.core.types import (
     CREDENTIALS_PROVIDER_NAME,
-    AuthError,
-    CorruptCredentialError,
     Identity,
     PasswordHash,
     ProviderName,

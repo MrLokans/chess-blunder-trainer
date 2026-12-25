@@ -13,10 +13,6 @@ from blunder_tutor.web.dependencies import (
     set_request_scope,
 )
 
-# 5 min like the stats/traps caches; event-driven invalidation is primary, the TTL only
-# caps staleness after a missed event.
-_ELO_RATING_CACHE_TTL_SECONDS = 300
-
 rating_history_router = APIRouter(dependencies=[Depends(set_request_scope)])
 
 
@@ -32,7 +28,6 @@ rating_history_router = APIRouter(dependencies=[Depends(set_request_scope)])
 )
 @cached(
     tag="elo_rating",
-    ttl=_ELO_RATING_CACHE_TTL_SECONDS,
     version=1,
     key_params=["profile_id", "mode"],
 )

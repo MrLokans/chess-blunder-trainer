@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { Tabs } from '../components/layout/Tabs';
 import { Sparkline } from '../components/data/Sparkline';
 import { InfoModal } from './InfoModal';
-import type { GrowthData, GrowthWindow } from './types';
+import type { GrowthData, GrowthWindow } from '../types/dashboard';
 
 type MetricKey = keyof Pick<GrowthWindow, 'avg_blunders_per_game' | 'clean_game_rate' | 'catastrophic_rate' | 'avg_blunder_severity' | 'avg_cpl'>;
 

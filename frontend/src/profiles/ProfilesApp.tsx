@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'preact/hooks';
-import { client, ApiError } from '../shared/api';
+import { client } from '../shared/api';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { AsyncBoundary } from '../components/feedback/AsyncBoundary';
 import type { Profile } from '../types/profiles';
@@ -26,7 +26,6 @@ interface UrlParams {
 }
 
 function readUrlParams(): UrlParams {
-  if (typeof window === 'undefined') return { profileId: null, tab: null };
   const params = new URLSearchParams(window.location.search);
   const idStr = params.get('profile_id');
   const tabStr = params.get('tab');
@@ -53,7 +52,7 @@ export function ProfilesApp({ demoMode = false }: ProfilesAppProps) {
         return (await client.profiles.list()).profiles;
       } catch (err) {
         const msg =
-          err instanceof ApiError || err instanceof Error ? err.message : t('common.error');
+          err instanceof Error ? err.message : t('common.error');
         throw new Error(t('profiles.load_failed', { error: msg }));
       }
     },
@@ -99,7 +98,7 @@ function ProfilesView({ initialProfiles, demoMode }: ProfilesViewProps) {
 
     // If the URL named a profile that doesn't exist (deleted, wrong link),
     // strip the bad param so a refresh doesn't keep showing it.
-    if (profileId !== null && !requestedExists && typeof window !== 'undefined') {
+    if (profileId !== null && !requestedExists) {
       const url = new URL(window.location.href);
       url.searchParams.delete('profile_id');
       window.history.replaceState({}, '', url.toString());

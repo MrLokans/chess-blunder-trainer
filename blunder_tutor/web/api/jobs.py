@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import HTTPException, Path, Query, Request, status
 from fastapi.responses import HTMLResponse
@@ -16,15 +16,11 @@ from blunder_tutor.constants import (
     JOB_TYPE_ANALYZE,
     JOB_TYPE_BACKFILL_ECO,
     JOB_TYPE_BACKFILL_PHASES,
-    JOB_TYPE_BACKFILL_TACTICS,
     JOB_TYPE_BACKFILL_TRAPS,
-    JOB_TYPE_IMPORT,
 )
 from blunder_tutor.events.event_types import JobExecutionRequestEvent
 from blunder_tutor.repositories.job_types import Job, JobSummary
 from blunder_tutor.utils.time import parse_dt
-from blunder_tutor.web.api._profile_schemas import USERNAME_MAX_LEN
-from blunder_tutor.web.api._settings_schemas import MAX_GAMES_CEILING
 from blunder_tutor.web.api.schemas import ErrorResponse
 from blunder_tutor.web.dependencies import (
     AnalysisRepoDep,
@@ -57,23 +53,6 @@ def _jobs_table(request: Request, jobs: list[JobSummary]) -> HTMLResponse:
     )
 
 
-class StartImportRequest(BaseModel):
-    # The pattern keeps the username safe to interpolate into platform API URLs.
-    username: str = Field(
-        min_length=1,
-        max_length=USERNAME_MAX_LEN,
-        pattern=r"^[A-Za-z0-9_-]+$",
-        description="Username to import games for",
-    )
-    source: Literal["lichess", "chesscom"] = Field(description="Platform source")
-    max_games: int = Field(
-        default=100,
-        ge=1,
-        le=MAX_GAMES_CEILING,
-        description="Maximum number of games to import",
-    )
-
-
 class JobResponse(BaseModel):
     job_id: str = Field(description="Unique job identifier")
 
@@ -91,38 +70,6 @@ class JobStatusResponse(BaseModel):
 
 
 jobs_router = APIRouter()
-
-
-@jobs_router.post(
-    "/api/import/start",
-    response_model=JobResponse,
-    summary="Start game import",
-    description="Start a background job to import games from a chess platform.",
-)
-async def start_import_job(
-    payload: StartImportRequest,
-    job_service: JobServiceDep,
-    event_bus: EventBusDep,
-    user_ctx: UserContextDep,
-) -> dict[str, str]:
-    job_id = await job_service.create_job(
-        job_type=JOB_TYPE_IMPORT,
-        username=payload.username,
-        source=payload.source,
-        max_games=payload.max_games,
-    )
-
-    event = JobExecutionRequestEvent.create_execution_request(
-        job_id=job_id,
-        job_type=JOB_TYPE_IMPORT,
-        user_id=user_ctx.user_id,
-        source=payload.source,
-        username=payload.username,
-        max_games=payload.max_games,
-    )
-    await event_bus.publish(event)
-
-    return {"job_id": job_id}  # noqa: WPS226 — response field name; the API contract for every start-job endpoint.
 
 
 @jobs_router.get(
@@ -374,16 +321,6 @@ async def get_backfill_phases_status(
     return recent_jobs[0]
 
 
-@jobs_router.get(
-    "/api/backfill-phases/pending",
-    summary="Get pending backfill count",
-    description="Get the number of games that need phase backfill.",
-)
-async def get_backfill_phases_pending(analysis_repo: AnalysisRepoDep) -> dict[str, int]:
-    games_needing_backfill = await analysis_repo.get_game_ids_missing_phase()
-    return {"pending_count": len(games_needing_backfill)}
-
-
 @jobs_router.post(
     "/api/backfill-eco/start",
     response_model=JobResponse,
@@ -444,88 +381,6 @@ async def get_backfill_eco_status(
         return {"status": JOB_STATUS_NO_JOBS}
 
     return recent_jobs[0]
-
-
-@jobs_router.get(
-    "/api/backfill-eco/pending",
-    summary="Get pending ECO backfill count",
-    description="Get the number of games that need ECO backfill.",
-)
-async def get_backfill_eco_pending(analysis_repo: AnalysisRepoDep) -> dict[str, int]:
-    games_needing_backfill = await analysis_repo.get_game_ids_missing_eco()
-    return {"pending_count": len(games_needing_backfill)}
-
-
-@jobs_router.post(
-    "/api/backfill-tactics/start",
-    response_model=JobResponse,
-    summary="Start tactics backfill",
-    description="Start a background job to classify tactical patterns for existing blunders.",
-)
-async def start_backfill_tactics_job(
-    job_service: JobServiceDep,
-    analysis_repo: AnalysisRepoDep,
-    event_bus: EventBusDep,
-    user_ctx: UserContextDep,
-) -> dict[str, str]:
-    games_needing_backfill = await analysis_repo.get_game_ids_missing_tactics()
-
-    if not games_needing_backfill:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No games need tactics backfill",
-        )
-
-    job_id = await job_service.create_job(
-        job_type=JOB_TYPE_BACKFILL_TACTICS,
-        max_games=len(games_needing_backfill),
-    )
-
-    event = JobExecutionRequestEvent.create_execution_request(
-        job_id=job_id,
-        job_type=JOB_TYPE_BACKFILL_TACTICS,
-        user_id=user_ctx.user_id,
-    )
-    await event_bus.publish(event)
-
-    return {"job_id": job_id}
-
-
-@jobs_router.get(
-    "/api/backfill-tactics/status",
-    summary="Get backfill tactics status",
-    description="Get the status of the most recent or currently running tactics backfill job.",
-)
-async def get_backfill_tactics_status(
-    job_service: JobServiceDep,
-) -> JobSummary | dict[str, str]:
-    running_jobs = await job_service.list_jobs(
-        job_type=JOB_TYPE_BACKFILL_TACTICS, status=JOB_STATUS_RUNNING, limit=1
-    )
-
-    if running_jobs:
-        return running_jobs[0]
-
-    recent_jobs = await job_service.list_jobs(
-        job_type=JOB_TYPE_BACKFILL_TACTICS, limit=1
-    )
-
-    if not recent_jobs:
-        return {"status": JOB_STATUS_NO_JOBS}
-
-    return recent_jobs[0]
-
-
-@jobs_router.get(
-    "/api/backfill-tactics/pending",
-    summary="Get pending tactics backfill count",
-    description="Get the number of games with blunders that need tactical pattern classification.",
-)
-async def get_backfill_tactics_pending(
-    analysis_repo: AnalysisRepoDep,
-) -> dict[str, int]:
-    games_needing_backfill = await analysis_repo.get_game_ids_missing_tactics()
-    return {"pending_count": len(games_needing_backfill)}
 
 
 @jobs_router.post(

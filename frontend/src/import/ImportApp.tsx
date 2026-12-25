@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button } from '../components/primitives/Button';
 import { PageHeader } from '../components/layout/PageHeader';
-import { client, ApiError } from '../shared/api';
+import { client } from '../shared/api';
 import type { ImportResult } from '../types/api';
 
 interface Props {
@@ -56,7 +56,7 @@ export function ImportApp({ demoMode }: Props) {
         setAnalyzing(false);
       }
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : (err instanceof Error ? err.message : t('common.error'));
+      const msg = err instanceof Error ? err.message : t('common.error');
       setErrors([msg]);
       setAnalyzing(false);
     }

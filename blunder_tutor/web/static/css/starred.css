@@ -11,15 +11,6 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.starred-table th {
-  font-family: var(--font-ui);
-  font-weight: 400;
-  font-size: var(--text-xs);
-  letter-spacing: var(--ls-wide);
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
 .starred-table tbody tr {
   cursor: pointer;
 }

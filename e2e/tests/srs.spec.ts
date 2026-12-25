@@ -37,7 +37,8 @@ function runSql(sql: string): void {
     execFileSync('docker', ['exec', DOCKER_CONTAINER, 'python3', '-c', script]);
     return;
   }
-  const db = new DatabaseSync(DB_PATH);
+  // The app writes to this file too; node:sqlite fails at once on a lock by default.
+  const db = new DatabaseSync(DB_PATH, { timeout: 5000 });
   try {
     db.exec(sql);
   } finally {

@@ -4,7 +4,7 @@ from http import HTTPStatus
 import pytest
 
 from blunder_tutor.web.api._settings_schemas import DEFAULT_THEME
-from tests.helpers.settings import write_settings
+from tests.helpers.settings import read_feature_flags, write_settings
 
 """Tests for settings and stats API endpoints."""
 
@@ -76,18 +76,17 @@ class TestThemeSettings:
         assert response.json()["primary"] == DEFAULT_THEME["primary"]
 
 
-def test_post_features_persists(app):
+def test_post_features_persists(app, db_path):
     response = app.post(
         "/api/settings/features",
         json={"features": {"page.dashboard": False, "trainer.threats": False}},
     )
     assert response.status_code == HTTPStatus.OK
 
-    response = app.get("/api/settings/features")
-    data = response.json()
-    assert data["features"]["page.dashboard"] is False
-    assert data["features"]["trainer.threats"] is False
-    assert data["features"]["page.management"] is True
+    features = asyncio.run(read_feature_flags(db_path))
+    assert features["page.dashboard"] is False
+    assert features["trainer.threats"] is False
+    assert features["page.management"] is True
 
 
 def test_setup_complete_stops_the_redirect_to_setup(app):

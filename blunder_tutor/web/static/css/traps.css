@@ -45,27 +45,6 @@
   margin-bottom: var(--s-md);
 }
 
-.traps-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.traps-table th,
-.traps-table td {
-  padding: var(--s-sm) var(--s-md);
-  text-align: left;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.traps-table th {
-  font-family: var(--font-ui);
-  font-weight: 400;
-  font-size: var(--text-xs);
-  letter-spacing: var(--ls-wide);
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
 .traps-table tbody tr {
   cursor: pointer;
   transition: background 0.15s ease;

@@ -11,7 +11,7 @@ export interface LinePosition {
 }
 
 export type FeedbackType = 'correct' | 'blunder' | 'good' | 'not-quite' | null;
-type EmptyStateType = 'no-puzzles' | 'no_games' | 'no_blunders' | 'no_matching' | 'analyzing' | null;
+type EmptyStateType = 'no_games' | 'no_blunders' | 'no_matching' | 'analyzing' | null;
 
 export interface TrainerState {
   puzzle: PuzzleData | null;
@@ -33,7 +33,6 @@ export interface TrainerState {
   resultVisible: boolean;
   feedbackType: FeedbackType;
   shortcutsVisible: boolean;
-  loading: boolean;
   error: string | null;
   emptyState: EmptyStateType;
 }
@@ -45,7 +44,6 @@ export type TrainerAction =
   | { type: 'REVEAL_BEST' }
   | { type: 'PUSH_MOVE'; san: string }
   | { type: 'POP_MOVE' }
-  | { type: 'SET_LOADING'; loading: boolean }
   | { type: 'SET_FEEDBACK'; feedbackType: FeedbackType }
   | { type: 'SET_RESULT_VISIBLE'; visible: boolean }
   | { type: 'SET_ORIENTATION'; orientation: Color }
@@ -79,7 +77,6 @@ export const initialState: TrainerState = {
   resultVisible: false,
   feedbackType: null,
   shortcutsVisible: false,
-  loading: false,
   error: null,
   emptyState: null,
 };
@@ -104,7 +101,6 @@ export function trainerReducer(state: TrainerState, action: TrainerAction): Trai
         preMoveAnimating: action.animatePreMove && hasPreMove(action.puzzle),
         feedbackType: null,
         resultVisible: false,
-        loading: false,
         error: null,
         emptyState: null,
       };
@@ -133,8 +129,6 @@ export function trainerReducer(state: TrainerState, action: TrainerAction): Trai
       return { ...state, moveHistory: [...state.moveHistory, action.san] };
     case 'POP_MOVE':
       return { ...state, moveHistory: state.moveHistory.slice(0, -1) };
-    case 'SET_LOADING':
-      return { ...state, loading: action.loading };
     case 'SET_FEEDBACK':
       return { ...state, feedbackType: action.feedbackType };
     case 'SET_RESULT_VISIBLE':

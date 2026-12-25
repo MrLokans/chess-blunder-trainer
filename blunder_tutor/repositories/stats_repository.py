@@ -76,12 +76,6 @@ class _NormalizedBucketRow(_BucketRow[int | None]):
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
-class _BlunderSummary:
-    count: int
-    avg_cp_loss: float | None
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
 class _GameCounts:
     total: int
     analyzed: int
@@ -185,63 +179,6 @@ class StatsRepository(BaseDbRepository):
 
         rows = await self._fetch_rows(query, params)
         return tuple(_row_to_breakdown_item(row) for row in rows)
-
-    async def get_blunder_breakdown(
-        self,
-        filters: StatsFilter | None = None,
-    ) -> stats_types.BlunderBreakdown:
-        criteria = filters or StatsFilter()
-        params: list[object] = []
-        query = criteria.append_to(
-            f"""
-            SELECT
-                COUNT(*) as count,
-                AVG(am.cp_loss) as avg_cp_loss
-            FROM analysis_moves am
-            JOIN game_index_cache g ON am.game_id = g.game_id
-            WHERE am.classification = 3
-            {PLAYER_SIDE_FILTER}
-            """,
-            params,
-        )
-        summary = _row_to_summary(await self._fetch_one(query, params))
-
-        date_params: list[object] = []
-        date_query = criteria.append_to(
-            f"""
-            SELECT
-                DATE(g.end_time_utc) as date,
-                COUNT(*) as count
-            FROM analysis_moves am
-            JOIN game_index_cache g ON am.game_id = g.game_id
-            WHERE am.classification = 3
-            AND g.end_time_utc IS NOT NULL
-            {PLAYER_SIDE_FILTER}
-            """,
-            date_params,
-        )
-        date_query += " GROUP BY DATE(g.end_time_utc) ORDER BY date DESC LIMIT 30"
-        date_rows = await self._fetch_rows(date_query, date_params)
-
-        return stats_types.BlunderBreakdown(
-            total_blunders=summary.count,
-            avg_cp_loss=summary.avg_cp_loss or 0.0,
-            blunders_by_date=tuple(_row_to_date_count(row) for row in date_rows),
-        )
-
-    async def get_analysis_progress(self) -> stats_types.AnalysisProgress:
-        row = await self._fetch_one(
-            """
-            SELECT
-                COUNT(*) as total,
-                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
-                SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed,
-                SUM(CASE WHEN status = 'running' THEN 1 ELSE 0 END) as in_progress
-            FROM background_jobs
-            """,
-            [],
-        )
-        return _row_to_job_progress(row)
 
     async def get_blunders_by_eco(
         self,
@@ -422,7 +359,6 @@ class StatsRepository(BaseDbRepository):
     async def get_blunders_by_phase_filtered(
         self,
         filters: StatsFilter | None = None,
-        player_colors: list[int] | None = None,
     ) -> stats_types.BlundersByPhase:
         criteria = filters or StatsFilter()
         params: list[object] = []
@@ -439,10 +375,6 @@ class StatsRepository(BaseDbRepository):
             """,
             params,
         )
-        if player_colors:
-            placeholders = ",".join("?" * len(player_colors))
-            query += f" AND am.player IN ({placeholders})"
-            params.extend(player_colors)
         query += " GROUP BY am.game_phase ORDER BY am.game_phase"
 
         rows = [_row_to_bucket(row) for row in await self._fetch_rows(query, params)]
@@ -596,8 +528,7 @@ class StatsRepository(BaseDbRepository):
                 COUNT(CASE WHEN am.classification = 3 THEN 1 END) as blunder_count,
                 AVG(am.cp_loss) as avg_cpl,
                 AVG(CASE WHEN am.classification = 3 THEN am.cp_loss END) as avg_blunder_cpl,
-                COUNT(CASE WHEN am.classification = 3 AND am.cp_loss > {CATASTROPHIC_CP_LOSS} THEN 1 END) as catastrophic_count,
-                COUNT(CASE WHEN am.classification = 3 THEN 1 END) as total_blunders_for_rate
+                COUNT(CASE WHEN am.classification = 3 AND am.cp_loss > {CATASTROPHIC_CP_LOSS} THEN 1 END) as catastrophic_count
             FROM analysis_moves am
             JOIN game_index_cache g ON am.game_id = g.game_id
             WHERE g.analyzed = 1
@@ -700,34 +631,11 @@ def _row_to_breakdown_item(row: aiosqlite.Row) -> stats_types.GameBreakdownItem:
     )
 
 
-def _row_to_summary(row: aiosqlite.Row | None) -> _BlunderSummary:
-    if row is None:
-        return _BlunderSummary(count=0, avg_cp_loss=None)
-    return _BlunderSummary(count=row["count"], avg_cp_loss=row["avg_cp_loss"])
-
-
-def _row_to_date_count(row: aiosqlite.Row) -> stats_types.DateBlunderCount:
-    return stats_types.DateBlunderCount(date=row["date"], count=row["count"])
-
-
 def _row_to_color_date_count(row: aiosqlite.Row) -> stats_types.ColorDateBlunderItem:
     return stats_types.ColorDateBlunderItem(
         date=row["date"],
         color=_label(COLOR_LABELS, row["user_color"]),
         count=row["count"],
-    )
-
-
-def _row_to_job_progress(row: aiosqlite.Row | None) -> stats_types.AnalysisProgress:
-    if row is None:
-        return stats_types.AnalysisProgress(
-            total_jobs=0, completed_jobs=0, failed_jobs=0, in_progress_jobs=0
-        )
-    return stats_types.AnalysisProgress(
-        total_jobs=row["total"],
-        completed_jobs=_safe_int(row["completed"]),
-        failed_jobs=_safe_int(row["failed"]),
-        in_progress_jobs=_safe_int(row["in_progress"]),
     )
 
 
@@ -803,7 +711,6 @@ def _row_to_growth_entry(row: aiosqlite.Row) -> stats_types.GameGrowthEntry:
         avg_cpl=_round_or_zero(row["avg_cpl"]),
         avg_blunder_cpl=_round_or_zero(row["avg_blunder_cpl"]),
         catastrophic_count=row["catastrophic_count"],
-        total_blunders=row["total_blunders_for_rate"],
     )
 
 

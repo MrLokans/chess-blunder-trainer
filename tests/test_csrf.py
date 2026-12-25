@@ -4,11 +4,13 @@ import argparse as _ap
 import os as _os
 from http import HTTPStatus
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import httpx2
 import pytest
 from httpx2 import ASGITransport
 
+from blunder_tutor.fetchers import ExistenceCheck
 from blunder_tutor.web.app import create_app
 from blunder_tutor.web.config import config_factory
 from blunder_tutor.web.host_policy import _is_loopback_or_ip_host
@@ -80,6 +82,10 @@ async def app_client(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("VITE_DEV", "true")
     monkeypatch.setenv("AUTH_MODE", "none")
     monkeypatch.setenv("ALLOWED_HOSTS", "testserver")
+    monkeypatch.setattr(
+        "blunder_tutor.web.api._profile_helpers.check_username_existence",
+        AsyncMock(return_value=ExistenceCheck(exists=True, rate_limited=False)),
+    )
 
     ns = _ap.Namespace(engine_path="/fake/stockfish", depth=20)
     config = config_factory(ns, dict(_os.environ))

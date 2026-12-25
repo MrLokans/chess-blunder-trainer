@@ -1,5 +1,5 @@
 import { useCallback } from 'preact/hooks';
-import type { SyncSettings as SyncSettingsData } from './types';
+import type { SyncSettings as SyncSettingsData } from '../types/settings';
 
 interface SyncSettingsProps {
   settings: SyncSettingsData;

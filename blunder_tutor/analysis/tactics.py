@@ -108,7 +108,6 @@ def _count_attacked_valuable_pieces(
     board: chess.Board,
     attacker_square: chess.Square,
     attacker_color: chess.Color,
-    min_value: int = 0,
 ) -> list[tuple[chess.Square, chess.PieceType, int]]:
     attacks = board.attacks(attacker_square)
     enemy_color = not attacker_color
@@ -118,9 +117,7 @@ def _count_attacked_valuable_pieces(
             continue
         piece = board.piece_at(sq)
         if piece and piece.color == enemy_color:
-            value = _get_piece_value(piece.piece_type)
-            if value >= min_value:
-                attacked.append((sq, piece.piece_type, value))
+            attacked.append((sq, piece.piece_type, _get_piece_value(piece.piece_type)))
     return attacked
 
 
@@ -662,7 +659,6 @@ def classify_blunder_tactics(
     board_before: chess.Board,
     blunder_move: chess.Move,
     best_move: chess.Move | None,
-    opponent_reply: chess.Move | None = None,
 ) -> BlunderTactics:
     result = BlunderTactics()
     reasons: list[str] = []
@@ -683,7 +679,6 @@ def classify_blunder_tactics(
         board_before,
         board_after_blunder,
         best_move,
-        opponent_reply,
         player_color,
     )
 
@@ -699,16 +694,8 @@ def _attach_allowed_tactic(
     board_before: chess.Board,
     board_after_blunder: chess.Board,
     best_move: chess.Move | None,
-    opponent_reply: chess.Move | None,
     player_color: chess.Color,
 ) -> None:
-    if opponent_reply:
-        allowed = analyze_move_tactics(board_after_blunder, opponent_reply)
-        if allowed:
-            result.allowed_tactic = allowed
-            reasons.append(f"Allowed {allowed.description.lower()}")
-        return
-
     before = analyze_position_weaknesses(board_before, player_color)
     new_weaknesses = _created_weaknesses(before, board_after_blunder, player_color)
     if best_move:

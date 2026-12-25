@@ -18,7 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blunder_tutor.fetchers import ExistenceCheck
-from blunder_tutor.repositories.profile import (
+from blunder_tutor.repositories.profile_demo import (
     reset_demo_profile_repository,
 )
 from blunder_tutor.web.config import AppConfig, DataConfig, EngineConfig
@@ -37,7 +37,7 @@ def demo_config(db_path: Path) -> AppConfig:
     return AppConfig(
         username="demo",
         engine_path="/usr/bin/stockfish",
-        engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
+        engine=EngineConfig(time_limit=1.0),
         data=DataConfig(
             db_path=db_path,
             template_dir=Path(__file__).parent.parent.parent / "templates",

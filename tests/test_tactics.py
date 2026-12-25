@@ -137,22 +137,6 @@ class TestClassifyBlunderTactics:
         assert result.missed_tactic.pattern == TacticalPattern.FORK
         assert "fork" in result.blunder_reason.lower()
 
-    def test_allowed_fork(self):
-        """Blunder that allows opponent to fork us."""
-        # Position where Nxe5?? allows Nxc2+ forking king and rook
-        board = chess.Board(
-            "r1bqkb1r/pppp1ppp/2n5/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1"
-        )
-        blunder = chess.Move.from_uci("f3e5")  # Nxe5?? bad
-        best_move = chess.Move.from_uci("c4d5")  # Some other move
-        opponent_reply = chess.Move.from_uci("d4c2")  # Nxc2+ fork!
-
-        result = classify_blunder_tactics(board, blunder, best_move, opponent_reply)
-
-        assert result.allowed_tactic is not None
-        assert result.allowed_tactic.pattern == TacticalPattern.FORK
-        assert "allowed" in result.blunder_reason.lower()
-
     def test_blunder_with_no_obvious_tactic(self):
         """Blunder that doesn't have obvious tactical explanation."""
         board = chess.Board(
@@ -161,7 +145,7 @@ class TestClassifyBlunderTactics:
         blunder = chess.Move.from_uci("g8f6")  # Normal move
         best_move = chess.Move.from_uci("e7e5")  # Also normal
 
-        result = classify_blunder_tactics(board, blunder, best_move, None)
+        result = classify_blunder_tactics(board, blunder, best_move)
 
         # Should handle gracefully even without obvious tactics
         assert result.primary_pattern == TacticalPattern.NONE or result.blunder_reason

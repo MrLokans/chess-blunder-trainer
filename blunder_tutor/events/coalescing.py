@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from blunder_tutor.events.event_types import SCOPE_KEY, Event, EventType
 
 # Only the latest per key matters within a window. Discrete events (job.status_changed,
-# job.completed, cache.invalidated) pass through: each carries independent meaning.
+# cache.invalidated) pass through: each carries independent meaning.
 COALESCED_TYPES: frozenset[EventType] = frozenset(
     (
         EventType.STATS_UPDATED,

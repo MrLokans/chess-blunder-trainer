@@ -16,10 +16,6 @@ class AnalysisStep(ABC):
     def depends_on(self) -> frozenset[str]:
         return frozenset()
 
-    @property
-    def produces(self) -> frozenset[str]:
-        return frozenset((self.step_id,))
-
     @abstractmethod
     async def execute(self, ctx: StepContext) -> StepResult: ...
 

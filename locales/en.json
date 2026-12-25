@@ -139,7 +139,7 @@
   "dashboard.chart.no_hourly_data": "No game data available yet. Import and analyze some games to see your hourly accuracy patterns.",
   "dashboard.chart.no_opening_data": "No opening data available yet. Analyze some games to see your opening breakdown.",
   "dashboard.chart.no_phase_data": "No blunder data available yet. Analyze some games to see your phase breakdown.",
-  "dashboard.chart.no_tactical_data": "No tactical pattern data available yet. Run a backfill to analyze existing blunders for tactical patterns.",
+  "dashboard.chart.no_tactical_data": "No tactical pattern data available yet. Analyze some games to see your tactical breakdown.",
   "dashboard.chart.pending": "Pending",
   "dashboard.chart.puzzle_activity": "Puzzle Activity",
   "dashboard.chart.puzzle_activity_desc": "Your puzzle solving activity over the past year.",

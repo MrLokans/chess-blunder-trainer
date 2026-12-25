@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'preact/hooks';
 import { client } from '../shared/api';
-import { useFeature } from '../hooks/useFeature';
+import { hasFeature } from '../shared/features';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { AsyncBoundary } from '../components/feedback/AsyncBoundary';
@@ -41,7 +41,7 @@ import type {
   ConversionResilienceData,
   GameBreakdownItem,
   GrowthData,
-} from './types';
+} from '../types/dashboard';
 import type { TrapStatsResponse } from '../types/api';
 
 interface DashboardData {
@@ -94,19 +94,19 @@ export function DashboardApp() {
 
   const filters = useDashboardFilters();
   const features: DashboardFeatures = {
-    hasAccuracy: useFeature('dashboard.accuracy'),
-    hasPhase: useFeature('dashboard.phase_breakdown'),
-    hasOpening: useFeature('dashboard.opening_breakdown'),
-    hasDifficulty: useFeature('dashboard.difficulty_breakdown'),
-    hasTactical: useFeature('dashboard.tactical_breakdown'),
-    hasCollapse: useFeature('dashboard.collapse_point'),
-    hasConversion: useFeature('dashboard.conversion_resilience'),
-    hasTraps: useFeature('dashboard.traps'),
-    hasGrowth: useFeature('dashboard.growth'),
-    hasHeatmap: useFeature('dashboard.heatmap'),
+    hasAccuracy: hasFeature('dashboard.accuracy'),
+    hasPhase: hasFeature('dashboard.phase_breakdown'),
+    hasOpening: hasFeature('dashboard.opening_breakdown'),
+    hasDifficulty: hasFeature('dashboard.difficulty_breakdown'),
+    hasTactical: hasFeature('dashboard.tactical_breakdown'),
+    hasCollapse: hasFeature('dashboard.collapse_point'),
+    hasConversion: hasFeature('dashboard.conversion_resilience'),
+    hasTraps: hasFeature('dashboard.traps'),
+    hasGrowth: hasFeature('dashboard.growth'),
+    hasHeatmap: hasFeature('dashboard.heatmap'),
   };
 
-  const ws = useWebSocket(['stats.updated', 'job.completed', 'job.progress_updated', 'job.status_changed']);
+  const ws = useWebSocket(['stats.updated', 'job.progress_updated', 'job.status_changed']);
 
   const getParams = filters.getParams;
   const { hasAccuracy, hasPhase, hasOpening, hasDifficulty, hasTactical, hasCollapse, hasConversion, hasTraps, hasGrowth } = features;
@@ -176,10 +176,9 @@ export function DashboardApp() {
 
   useEffect(() => {
     const unsub1 = ws.on('stats.updated', () => { reload(); });
-    const unsub2 = ws.on('job.completed', () => { reload(); });
-    const unsub3 = ws.on('job.progress_updated', () => { debouncedReload(); });
-    const unsub4 = ws.on('job.status_changed', () => { reload(); });
-    return () => { unsub1(); unsub2(); unsub3(); unsub4(); };
+    const unsub2 = ws.on('job.progress_updated', () => { debouncedReload(); });
+    const unsub3 = ws.on('job.status_changed', () => { reload(); });
+    return () => { unsub1(); unsub2(); unsub3(); };
   }, [ws, reload, debouncedReload]);
 
   const handleRetryAnalysis = useCallback(async () => {

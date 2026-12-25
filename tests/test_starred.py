@@ -14,7 +14,7 @@ class TestStarredPuzzleRepository:
     async def test_unstar(self, starred_repo: StarredPuzzleRepository):
         await starred_repo.star("game1", 10)
         assert await starred_repo.unstar("game1", 10)
-        assert not await starred_repo.is_starred("game1", 10)
+        assert await starred_repo.count_starred() == 0
 
     async def test_star_replaces_existing(self, starred_repo: StarredPuzzleRepository):
         await starred_repo.star("game1", 10, note="first")
@@ -41,16 +41,10 @@ class TestStarredPuzzleRepository:
 
 
 class TestStarredAPI:
-    def test_check_starred(self, app):
-        app.put("/api/starred/game1/10", json={})
-        resp = app.get("/api/starred/game1/10")
+    def test_star_puzzle(self, app):
+        resp = app.put("/api/starred/game1/10", json={})
         assert resp.status_code == HTTPStatus.OK
         assert resp.json()["starred"] is True
-
-    def test_check_not_starred(self, app):
-        resp = app.get("/api/starred/game1/10")
-        assert resp.status_code == HTTPStatus.OK
-        assert resp.json()["starred"] is False
 
     def test_unstar_puzzle(self, app):
         app.put("/api/starred/game1/10", json={})
@@ -105,10 +99,6 @@ class TestStarredDemoMode:
 
     def test_demo_allows_list(self, demo_app):
         resp = demo_app.get("/api/starred")
-        assert resp.status_code == HTTPStatus.OK
-
-    def test_demo_allows_check(self, demo_app):
-        resp = demo_app.get("/api/starred/game1/10")
         assert resp.status_code == HTTPStatus.OK
 
 

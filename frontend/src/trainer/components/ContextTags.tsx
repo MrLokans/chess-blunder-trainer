@@ -1,12 +1,10 @@
 import type { PuzzleData } from '../context';
 
 interface ContextTagsProps {
-  puzzle: PuzzleData | null;
+  puzzle: PuzzleData;
 }
 
-export function ContextTags({ puzzle }: ContextTagsProps): preact.JSX.Element | null {
-  if (!puzzle) return null;
-
+export function ContextTags({ puzzle }: ContextTagsProps): preact.JSX.Element {
   const colorClass = puzzle.player_color === 'white' ? 'white-piece' : 'black-piece';
   const colorText = puzzle.player_color === 'white' ? t('chess.color.white') : t('chess.color.black');
   const phase = puzzle.game_phase;

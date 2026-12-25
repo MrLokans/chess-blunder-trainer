@@ -76,14 +76,14 @@ class TestWebSocketLifecycleInstrumentation:
         self, recorder: FacadeCallRecorder
     ) -> None:
         manager = ConnectionManager(event_bus=MagicMock())
-        await manager.broadcast_event(_make_event(EventType.JOB_COMPLETED))
+        await manager.broadcast_event(_make_event(EventType.JOB_STATUS_CHANGED))
 
         broadcasts = [c for c in recorder.counts if c["name"] == "ws.broadcast.sent"]
         assert broadcasts == [
             {
                 "name": "ws.broadcast.sent",
                 "value": 1.0,
-                "tags": {"event_type": "job.completed"},
+                "tags": {"event_type": "job.status_changed"},
             }
         ]
 
@@ -94,9 +94,9 @@ class TestWebSocketLifecycleInstrumentation:
         ws = _make_ws()
         ws.send_json = AsyncMock(side_effect=RuntimeError("dead pipe"))
         conn_id = await manager.connect(ws)
-        await manager.subscribe(conn_id, [EventType.JOB_COMPLETED.value])
+        await manager.subscribe(conn_id, [EventType.JOB_STATUS_CHANGED.value])
 
-        await manager.broadcast_event(_make_event(EventType.JOB_COMPLETED))
+        await manager.broadcast_event(_make_event(EventType.JOB_STATUS_CHANGED))
 
         closes = [c for c in recorder.counts if c["name"] == "ws.connection.closed"]
         assert len(closes) == 1

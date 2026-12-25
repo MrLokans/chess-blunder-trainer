@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { BoardEditor } from '../../src/settings/BoardEditor';
-import type { PieceSet, BoardColorPreset, BoardSettings } from '../../src/settings/types';
+import type { PieceSet, BoardColorPreset, BoardSettings } from '../../src/types/settings';
 
 const PIECE_SETS: PieceSet[] = [
   { id: 'gioco', name: 'Gioco' },

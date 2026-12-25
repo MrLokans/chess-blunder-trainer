@@ -170,23 +170,14 @@ class TestImportPerProfile:
 
         assert captured["max_games"] == 200
 
-    async def test_legacy_payload_without_profile_id_still_works(
+    async def test_dispatch_without_profile_id_fails_the_job(
         self,
         profile_repo: SqliteProfileRepository,
         settings_repo: SettingsRepository,
         game_repo: GameRepository,
         job_service: JobService,
         job_id: str,
-        db_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
     ):
-        captured: dict[str, Any] = {}
-        games = [_make_game("g-legacy", source="lichess", username="bob")]
-        monkeypatch.setattr(
-            "blunder_tutor.background.jobs.import_games.lichess.fetch",
-            _stub_fetcher(captured, games),
-        )
-
         job = ImportGamesJob(
             job_service=job_service,
             settings_repo=settings_repo,
@@ -194,15 +185,12 @@ class TestImportPerProfile:
             profile_repo=profile_repo,
             user_id=TEST_USER_ID,
         )
-        result = await job.execute(
-            job_id=job_id, source="lichess", username="bob", max_games=50
-        )
+        with pytest.raises(ValueError, match="profile_id"):
+            await job.execute(job_id=job_id)
 
-        assert result == {"stored": 1, "skipped": 0}
-        assert captured["username"] == "bob"
-        # Legacy path leaves `profile_id` NULL on inserted rows.
-        rows = _read_game_rows(db_path)
-        assert rows == [("g-legacy", "lichess", "bob", None)]
+        stored = await job_service.get_job(job_id)
+        assert stored is not None
+        assert stored.status == JOB_STATUS_FAILED
 
     async def test_missing_profile_completes_job(
         self,

@@ -12,7 +12,7 @@ catch (err: any)                  → catch (err: unknown) + type narrowing
 as SomeType                       → type guard or satisfies
 // @ts-ignore                     → fix the type error
 process.env.X                     → import.meta.env.VITE_X
-new WebSocket(url)                → use shared/websocket-client.ts
+new WebSocket(url)                → use hooks/useWebSocket.ts
 fetch('/api/...')                  → use shared/api.ts client
 any                               → unknown, then narrow
 e.target as HTMLElement            → e.currentTarget (already typed)
@@ -20,7 +20,7 @@ e.target as HTMLElement            → e.currentTarget (already typed)
 {} as SomeType (initial state)    → null + render guard
 DOM side effects in handlers      → useEffect synced on state
 'Hardcoded English'               → t('i18n.key')
-<div class="btn..."> / className="btn-..."  → use <Button> from components/Button
+<div class="btn..."> / className="btn-..."  → use <Button> from components/primitives/Button
 ```
 
 **Canonical patterns:**
@@ -28,10 +28,6 @@ DOM side effects in handlers      → useEffect synced on state
 // API call
 import { client } from '../shared/api';
 const puzzle = await client.trainer.getPuzzle({ color: 'white' });
-
-// Event bus (typed)
-import { bus } from '../shared/event-bus';
-bus.emit('puzzle:loaded', { fen, moveIndex, gameId });
 
 // Feature check
 import { hasFeature } from '../shared/features';

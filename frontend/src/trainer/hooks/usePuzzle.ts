@@ -1,7 +1,7 @@
 import { useCallback, useRef, useContext } from 'preact/hooks';
 import { client, ApiError } from '../../shared/api';
 import { TrainerContext } from '../context';
-import { useFeature } from '../../hooks/useFeature';
+import { hasFeature } from '../../shared/features';
 import type { SubmitMoveResponse } from '../../types/api';
 import type { QueryParams } from './useFilters';
 
@@ -25,7 +25,7 @@ async function hasActiveJobs(): Promise<boolean> {
 
 export function usePuzzle(): PuzzleAPI {
   const { state, dispatch } = useContext(TrainerContext);
-  const animatePreMove = useFeature('trainer.pre_move');
+  const animatePreMove = hasFeature('trainer.pre_move');
   const cooldownRef = useRef(false);
 
   // The cooldown absorbs repeated "next" presses; a filter change forces its load through.
@@ -35,7 +35,6 @@ export function usePuzzle(): PuzzleAPI {
     setTimeout(() => { cooldownRef.current = false; }, 500);
 
     dispatch({ type: 'RESET_FOR_NEW_PUZZLE' });
-    dispatch({ type: 'SET_LOADING', loading: true });
 
     try {
       const data = await client.trainer.getPuzzle(filterParams);
@@ -49,7 +48,6 @@ export function usePuzzle(): PuzzleAPI {
         tactical_pattern: data.tactical_pattern || '',
       });
     } catch (err) {
-      dispatch({ type: 'SET_LOADING', loading: false });
       if (err instanceof ApiError) {
         const msg = err.message.toLowerCase();
         if (msg.includes('no games found')) {
@@ -71,7 +69,6 @@ export function usePuzzle(): PuzzleAPI {
 
   const loadSpecificPuzzle = useCallback(async (gameId: string, ply: string) => {
     dispatch({ type: 'RESET_FOR_NEW_PUZZLE' });
-    dispatch({ type: 'SET_LOADING', loading: true });
 
     try {
       const data = await client.trainer.getSpecificPuzzle(gameId, parseInt(ply, 10));
@@ -81,13 +78,11 @@ export function usePuzzle(): PuzzleAPI {
     } catch (err) {
       console.error('Failed to load specific puzzle:', err);
       dispatch({ type: 'SET_ERROR', error: t('common.error') });
-      dispatch({ type: 'SET_LOADING', loading: false });
     }
   }, [dispatch, animatePreMove]);
 
   const loadReviewPuzzle = useCallback(async (): Promise<boolean> => {
     dispatch({ type: 'RESET_FOR_NEW_PUZZLE' });
-    dispatch({ type: 'SET_LOADING', loading: true });
 
     try {
       const data = await client.srs.next();
@@ -96,7 +91,6 @@ export function usePuzzle(): PuzzleAPI {
       dispatch({ type: 'SET_ORIENTATION', orientation: data.player_color === 'black' ? 'black' : 'white' });
       return true;
     } catch {
-      dispatch({ type: 'SET_LOADING', loading: false });
       return false;
     }
   }, [dispatch, animatePreMove]);

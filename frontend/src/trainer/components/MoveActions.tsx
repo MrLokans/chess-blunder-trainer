@@ -1,7 +1,6 @@
 import { Button } from '../../components/primitives/Button';
 
 interface MoveActionsProps {
-  hasPuzzle: boolean;
   bestRevealed: boolean;
   onReset: () => void;
   onReveal: () => void;
@@ -9,10 +8,8 @@ interface MoveActionsProps {
 }
 
 export function MoveActions({
-  hasPuzzle, bestRevealed, onReset, onReveal, onNext,
-}: MoveActionsProps): preact.JSX.Element | null {
-  if (!hasPuzzle) return null;
-
+  bestRevealed, onReset, onReveal, onNext,
+}: MoveActionsProps): preact.JSX.Element {
   return (
     <div class="move-actions">
       <Button variant="secondary" size="sm" testId="reset" onClick={onReset}>

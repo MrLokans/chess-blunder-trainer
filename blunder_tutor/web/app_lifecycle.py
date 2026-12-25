@@ -344,12 +344,10 @@ async def lifespan(app: FastAPI):
 
 def _register_template_globals(
     template_globals: MutableMapping[str, Any],
-    i18n: TranslationManager,
     config: AppConfig,
 ) -> None:
     # A parameter, not a local alias: ty infers the unannotated Environment.globals
     # from Jinja's defaults and keeps that narrow type through an assignment.
-    template_globals["available_locales"] = i18n.available_locales
     template_globals["vite_asset"] = partial(vite_asset, dev_mode=config.vite_dev)
     template_globals["demo_mode"] = config.demo_mode
     template_globals["analytics_enabled"] = config.analytics.enabled
@@ -357,12 +355,12 @@ def _register_template_globals(
     template_globals["plausible_script_url"] = config.analytics.plausible_script_url
 
 
-def _build_templates(config: AppConfig, i18n: TranslationManager) -> Jinja2Templates:
+def _build_templates(config: AppConfig) -> Jinja2Templates:
     templates = Jinja2Templates(
         directory=str(config.data.template_dir),
         context_processors=[i18n_context, user_context],
     )
-    _register_template_globals(templates.env.globals, i18n, config)
+    _register_template_globals(templates.env.globals, config)
     return templates
 
 
@@ -413,7 +411,7 @@ def build_resources(config: AppConfig) -> AppResources:
         connection_manager=ConnectionManager(event_bus),
         work_coordinator=WorkCoordinator(engine_path=config.engine_path),
         i18n=i18n,
-        templates=_build_templates(config, i18n),
+        templates=_build_templates(config),
         cache=CacheRuntime(
             InMemoryCacheBackend() if config.cache.enabled else NullCacheBackend(),
             config.cache.default_ttl,
@@ -477,7 +475,7 @@ def _register_middleware(app: FastAPI, config: AppConfig) -> None:
     app.add_middleware(SecurityHeadersMiddleware)
 
 
-def build_app(config: AppConfig) -> FastAPI:
+def create_app(config: AppConfig) -> FastAPI:
     if config.auth.mode == AUTH_MODE_NONE:
         run_migrations(config.data.db_path)
     app = FastAPI(lifespan=lifespan)

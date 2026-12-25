@@ -163,30 +163,6 @@ class GameBreakdownItem:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
-class DateBlunderCount:
-    __pydantic_config__ = _DOCSTRINGS
-
-    date: str | None
-    """Game date, YYYY-MM-DD; null when the end time could not be parsed."""
-    count: int
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class BlunderBreakdown:
-    total_blunders: int
-    avg_cp_loss: float
-    blunders_by_date: tuple[DateBlunderCount, ...]
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class AnalysisProgress:
-    total_jobs: int
-    completed_jobs: int
-    failed_jobs: int
-    in_progress_jobs: int
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
 class GamesByDateItem:
     __pydantic_config__ = _DOCSTRINGS
 
@@ -250,19 +226,6 @@ class GameGrowthEntry:
     avg_cpl: float
     avg_blunder_cpl: float
     catastrophic_count: int
-    total_blunders: int
-
-
-@dataclasses.dataclass(frozen=True, slots=True)
-class TrainingStats:
-    __pydantic_config__ = _DOCSTRINGS
-
-    total_attempts: int
-    correct_attempts: int
-    incorrect_attempts: int
-    unique_puzzles: int
-    accuracy: float
-    """Percentage of correct attempts, 0 to 100, rounded to one decimal."""
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

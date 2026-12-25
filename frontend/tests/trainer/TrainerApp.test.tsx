@@ -33,7 +33,6 @@ vi.mock('../../src/shared/api', () => ({
     },
     settings: { getBoard: vi.fn().mockResolvedValue({ piece_set: 'cburnett', board_light: '#f0d9b5', board_dark: '#b58863' }) },
     jobs: { list: vi.fn().mockResolvedValue([]) },
-    starred: { isStarred: vi.fn().mockResolvedValue({ starred: false }) },
     debug: { gameInfo: vi.fn() },
     srs: { status: vi.fn() },
   },
