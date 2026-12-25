@@ -12,9 +12,7 @@ class CacheBackend(Protocol):
     async def set(
         self, key: str, value: Any, ttl: int | None = None, tags: Set[str] | None = None
     ) -> None: ...
-    async def delete(self, key: str) -> None: ...
     async def invalidate_tag(self, tag: str) -> None: ...
-    async def clear(self) -> None: ...
 
 
 @dataclass
@@ -56,17 +54,10 @@ class InMemoryCacheBackend:
             for tag in tags:
                 self._tag_index.setdefault(tag, set()).add(key)
 
-    async def delete(self, key: str) -> None:
-        self._remove_key(key)
-
     async def invalidate_tag(self, tag: str) -> None:
         keys = self._tag_index.pop(tag, set())
         for key in keys:
             self._store.pop(key, None)
-
-    async def clear(self) -> None:
-        self._store.clear()
-        self._tag_index.clear()
 
     def _remove_key(self, key: str) -> None:
         self._store.pop(key, None)
@@ -86,11 +77,5 @@ class NullCacheBackend:
     ) -> None:
         pass
 
-    async def delete(self, key: str) -> None:
-        pass
-
     async def invalidate_tag(self, tag: str) -> None:
-        pass
-
-    async def clear(self) -> None:
         pass

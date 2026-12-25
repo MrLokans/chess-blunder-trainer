@@ -77,7 +77,9 @@ def set_app_resources(app: Starlette, app_res: AppResources) -> None:
 def app_resources(app: Starlette) -> AppResources:
     found = read_slot(app.state, "resources", AppResources)
     if found is None:
-        raise RuntimeError("app.state.resources is unset; build the app with build_app")
+        raise RuntimeError(
+            "app.state.resources is unset; build the app with create_app"
+        )
     return found
 
 

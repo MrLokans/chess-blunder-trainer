@@ -136,19 +136,6 @@ def _min_optional(current: int | None, candidate: int | None) -> int | None:
     return min(current, candidate)
 
 
-async def validate_username(username: str) -> bool:
-    url = LICHESS_USER_URL.format(username=username)
-    async with httpx2.AsyncClient(
-        timeout=10,
-        headers={_USER_AGENT_HEADER_KEY: USER_AGENT},
-    ) as client:
-        try:
-            response = await client.get(url)
-            return response.status_code == HTTPStatus.OK
-        except httpx2.HTTPError:
-            return False
-
-
 async def fetch_user_perfs(username: str) -> list[ProfileStatSnapshot]:
     url = LICHESS_USER_URL.format(username=username)
     async with httpx2.AsyncClient(

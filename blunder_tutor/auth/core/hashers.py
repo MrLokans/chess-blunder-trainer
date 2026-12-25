@@ -2,12 +2,8 @@ from __future__ import annotations
 
 import bcrypt
 
-from blunder_tutor.auth.core.types import (
-    CorruptCredentialError,
-    InvalidPasswordError,
-    PasswordHash,
-    ValidationRules,
-)
+from blunder_tutor.auth.core.errors import CorruptCredentialError, InvalidPasswordError
+from blunder_tutor.auth.core.types import PasswordHash, ValidationRules
 
 _DUMMY_RAW = b"dummy-password-for-timing-equalization"
 

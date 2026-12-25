@@ -97,7 +97,7 @@ def import_app(db_path: Path) -> Generator[TestClient]:
     config = AppConfig(
         username="testuser",
         engine_path="/usr/bin/stockfish",
-        engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
+        engine=EngineConfig(time_limit=1.0),
         data=DataConfig(
             db_path=db_path,
             template_dir=Path(__file__).parent.parent / "templates",
@@ -152,7 +152,7 @@ class TestImportEndpoint:
         config = AppConfig(
             username="testuser",
             engine_path="/usr/bin/stockfish",
-            engine=EngineConfig(path="/usr/bin/stockfish", depth=10, time_limit=1.0),
+            engine=EngineConfig(time_limit=1.0),
             data=DataConfig(
                 db_path=db_path,
                 template_dir=Path(__file__).parent.parent / "templates",

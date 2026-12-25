@@ -1,24 +1,7 @@
 from __future__ import annotations
 
-import tempfile
-from pathlib import Path
-
-import pytest
-
 from blunder_tutor.features import DEFAULTS, Feature
 from blunder_tutor.repositories.settings import SettingsRepository
-
-
-@pytest.fixture
-async def settings_repo():
-    with tempfile.TemporaryDirectory() as tmpdir:
-        db_path = Path(tmpdir) / "test.db"
-        repo = SettingsRepository(db_path=db_path)
-        await repo.ensure_settings_table()
-        try:
-            yield repo
-        finally:
-            await repo.close()
 
 
 async def test_defaults_all_enabled(settings_repo: SettingsRepository):

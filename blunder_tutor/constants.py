@@ -38,8 +38,6 @@ PHASE_ENDGAME = 2
 PHASE_LABELS = frozendict({0: "opening", 1: "middlegame", 2: "endgame"})
 PHASE_FROM_STRING = frozendict({"opening": 0, "middlegame": 1, "endgame": 2})
 
-COLOR_WHITE = 0
-COLOR_BLACK = 1
 
 COLOR_LABELS = frozendict({0: "white", 1: "black"})
 

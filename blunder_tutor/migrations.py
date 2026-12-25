@@ -34,14 +34,6 @@ def _table_exists(conn: sqlite3.Connection, table_name: str) -> bool:
     return cursor.fetchone() is not None
 
 
-def _has_alembic_version(conn: sqlite3.Connection) -> bool:
-    return _table_exists(conn, "alembic_version")
-
-
-def _has_existing_schema(conn: sqlite3.Connection) -> bool:
-    return _table_exists(conn, "game_index_cache")
-
-
 def run_migrations(db_path: Path) -> None:
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -52,8 +44,8 @@ def run_migrations(db_path: Path) -> None:
     with restrict_umask():
         if db_path.exists():
             with closing(sqlite3.connect(str(db_path))) as conn:
-                has_alembic = _has_alembic_version(conn)
-                has_schema = _has_existing_schema(conn)
+                has_alembic = _table_exists(conn, "alembic_version")
+                has_schema = _table_exists(conn, "game_index_cache")
 
                 if not has_alembic and has_schema:
                     logger.info(

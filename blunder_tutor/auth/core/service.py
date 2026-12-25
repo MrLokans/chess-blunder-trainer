@@ -9,6 +9,11 @@ from typing import TYPE_CHECKING, NoReturn
 
 import aiosqlite
 
+from blunder_tutor.auth.core.errors import (
+    DuplicateEmailError,
+    DuplicateUsernameError,
+    UserCapReachedError,
+)
 from blunder_tutor.auth.core.protocols import (
     InvitePolicy,
     PasswordHasher,
@@ -17,10 +22,7 @@ from blunder_tutor.auth.core.protocols import (
 )
 from blunder_tutor.auth.core.types import (
     CREDENTIALS_PROVIDER_NAME,
-    DuplicateEmailError,
-    DuplicateUsernameError,
     SessionToken,
-    UserCapReachedError,
     UserContext,
     make_identity_id,
     make_session_token,

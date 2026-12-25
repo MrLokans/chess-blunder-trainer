@@ -26,6 +26,6 @@ def get_cache_runtime(conn: HTTPConnection) -> CacheRuntime:
     found = read_slot(conn.app.state, "cache_runtime", CacheRuntime)
     if found is None:
         raise RuntimeError(
-            "app.state.cache_runtime is unset; build the app with build_app"
+            "app.state.cache_runtime is unset; build the app with create_app"
         )
     return found

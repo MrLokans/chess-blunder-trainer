@@ -37,7 +37,7 @@ EVENT_TAG_MAPPING: frozendict[EventType, str] = frozendict(
 
 
 async def clear_user_cache(backend: CacheBackend, scope: str) -> list[str]:
-    """Invalidate only `scope`'s entries for every tag. Never `backend.clear()`, which
+    """Invalidate only `scope`'s entries for every tag. Never the whole store, which
     would wipe other tenants."""
     cleared: list[str] = []
     for tag in CACHE_TAGS:

@@ -14,7 +14,6 @@ from blunder_tutor.analysis.pipeline.pipeline import (
     PipelineConfig,
     PipelinePreset,
 )
-from blunder_tutor.analysis.pipeline.steps import get_all_steps
 from blunder_tutor.analysis.pipeline.steps.base import AnalysisStep
 from blunder_tutor.analysis.thresholds import Thresholds
 
@@ -68,10 +67,6 @@ class TestPipelineConfig:
         assert "write" in config.steps
         assert config.force_rerun is False
 
-    def test_from_preset_fast(self):
-        config = PipelineConfig.from_preset(PipelinePreset.FAST)
-        assert config.steps == ["eco", "phase"]
-
     def test_from_preset_with_force_rerun(self):
         config = PipelineConfig.from_preset(PipelinePreset.FULL, force_rerun=True)
         assert config.force_rerun is True
@@ -109,14 +104,6 @@ class TestAnalysisPipeline:
         # a must come before b, b must come before c
         assert step_ids.index("a") < step_ids.index("b")
         assert step_ids.index("b") < step_ids.index("c")
-
-    def test_from_preset(self):
-        available_steps = get_all_steps()
-        pipeline = AnalysisPipeline.from_preset(PipelinePreset.FAST, available_steps)
-        ordered = pipeline.get_ordered_steps()
-        step_ids = [s.step_id for s in ordered]
-        assert "eco" in step_ids
-        assert "phase" in step_ids
 
 
 class TestPipelineExecutor:

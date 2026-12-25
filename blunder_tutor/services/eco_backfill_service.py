@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from blunder_tutor.analysis.eco import classify_opening
@@ -35,21 +34,3 @@ class ECOBackfillService:
 
         await self.analysis_repo.update_game_eco(game_id, eco_code, eco_name)
         return eco is not None
-
-    async def backfill_all(
-        self,
-        progress_callback: Callable[[int, int], None] | None = None,
-    ) -> dict[str, int]:
-        game_ids = await self.get_games_needing_backfill()
-        total_games = len(game_ids)
-        classified = 0
-
-        for i, game_id in enumerate(game_ids):
-            was_classified = await self.backfill_game(game_id)
-            if was_classified:
-                classified += 1
-
-            if progress_callback:
-                progress_callback(i + 1, total_games)
-
-        return {"games_processed": total_games, "games_classified": classified}

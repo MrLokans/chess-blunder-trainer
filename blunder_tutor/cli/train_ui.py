@@ -4,7 +4,8 @@ import uvicorn
 
 from blunder_tutor.cli.base import CLICommand
 from blunder_tutor.constants import DEFAULT_ENGINE_DEPTH
-from blunder_tutor.web.app import AppConfig, create_app
+from blunder_tutor.web.app import create_app
+from blunder_tutor.web.config import AppConfig
 
 DEFAULT_TRAINER_PORT = 8000
 

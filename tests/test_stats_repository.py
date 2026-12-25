@@ -298,7 +298,7 @@ class TestGetBlundersByTacticalPattern:
 
 
 class TestGetBlundersByPhaseFiltered:
-    async def test_with_color_filter(self, stats_repo):
+    async def test_counts_both_colors(self, stats_repo):
         await _seed_blunder_game(
             stats_repo,
             game_id="g1",
@@ -315,8 +315,8 @@ class TestGetBlundersByPhaseFiltered:
             blunder_ply=6,
             end_time_utc="2025-01-16T10:00:00Z",
         )
-        result = await stats_repo.get_blunders_by_phase_filtered(player_colors=[0])
-        assert result.total_blunders == 1
+        result = await stats_repo.get_blunders_by_phase_filtered()
+        assert result.total_blunders == 2
 
 
 class TestGetBlundersByDifficulty:

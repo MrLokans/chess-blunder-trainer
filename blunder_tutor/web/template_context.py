@@ -74,7 +74,6 @@ def i18n_context(request: Request) -> dict[str, Any]:
         "features": features,
         "has_feature": lambda key: bool(features.get(key, False)),
         "features_json": context.features_json,
-        "locale_display_names": LOCALE_DISPLAY_NAMES,
     }
 
 

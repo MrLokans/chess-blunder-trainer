@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, ClassVar
+from typing import Any
 
 from blunder_tutor.auth import UserId
 from blunder_tutor.background.base import BaseJob
@@ -59,8 +59,6 @@ async def _fetch_games(
 
 
 class SyncGamesJob(BaseJob):
-    job_identifier: ClassVar[str] = "sync"
-
     def __init__(  # noqa: WPS211 — DI surface; each repo is a separate dependency.
         self,
         job_service: JobService,

@@ -20,7 +20,6 @@ def _make_game_data(
         avg_cpl=avg_cpl,
         avg_blunder_cpl=avg_blunder_cpl,
         catastrophic_count=catastrophic_count,
-        total_blunders=blunder_count,
     )
 
 

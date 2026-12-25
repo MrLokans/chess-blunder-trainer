@@ -359,7 +359,6 @@ class StatsRepository(BaseDbRepository):
     async def get_blunders_by_phase_filtered(
         self,
         filters: StatsFilter | None = None,
-        player_colors: list[int] | None = None,
     ) -> stats_types.BlundersByPhase:
         criteria = filters or StatsFilter()
         params: list[object] = []
@@ -376,10 +375,6 @@ class StatsRepository(BaseDbRepository):
             """,
             params,
         )
-        if player_colors:
-            placeholders = ",".join("?" * len(player_colors))
-            query += f" AND am.player IN ({placeholders})"
-            params.extend(player_colors)
         query += " GROUP BY am.game_phase ORDER BY am.game_phase"
 
         rows = [_row_to_bucket(row) for row in await self._fetch_rows(query, params)]
@@ -533,8 +528,7 @@ class StatsRepository(BaseDbRepository):
                 COUNT(CASE WHEN am.classification = 3 THEN 1 END) as blunder_count,
                 AVG(am.cp_loss) as avg_cpl,
                 AVG(CASE WHEN am.classification = 3 THEN am.cp_loss END) as avg_blunder_cpl,
-                COUNT(CASE WHEN am.classification = 3 AND am.cp_loss > {CATASTROPHIC_CP_LOSS} THEN 1 END) as catastrophic_count,
-                COUNT(CASE WHEN am.classification = 3 THEN 1 END) as total_blunders_for_rate
+                COUNT(CASE WHEN am.classification = 3 AND am.cp_loss > {CATASTROPHIC_CP_LOSS} THEN 1 END) as catastrophic_count
             FROM analysis_moves am
             JOIN game_index_cache g ON am.game_id = g.game_id
             WHERE g.analyzed = 1
@@ -717,7 +711,6 @@ def _row_to_growth_entry(row: aiosqlite.Row) -> stats_types.GameGrowthEntry:
         avg_cpl=_round_or_zero(row["avg_cpl"]),
         avg_blunder_cpl=_round_or_zero(row["avg_blunder_cpl"]),
         catastrophic_count=row["catastrophic_count"],
-        total_blunders=row["total_blunders_for_rate"],
     )
 
 

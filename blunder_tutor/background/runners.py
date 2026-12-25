@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from typing import Any
 
 from fast_depends import Depends, inject
@@ -49,8 +48,6 @@ from blunder_tutor.repositories.settings import SettingsRepository
 from blunder_tutor.repositories.trap_repository import TrapRepository
 from blunder_tutor.services.job_service import JobService
 
-logger = logging.getLogger(__name__)
-
 
 @inject
 async def run_import_job(  # noqa: WPS211 — FastDepends @inject signature; each dependency is a parameter, the framework resolves them.
@@ -71,10 +68,7 @@ async def run_import_job(  # noqa: WPS211 — FastDepends @inject signature; eac
         user_id=ctx.user_id,
         event_bus=event_bus,
     )
-    payload: dict[str, Any] = {}
-    if profile_id is not None:
-        payload["profile_id"] = profile_id
-    return await job.execute(job_id=job_id, **payload)
+    return await job.execute(job_id=job_id, profile_id=profile_id)
 
 
 @inject
@@ -96,10 +90,7 @@ async def run_sync_job(
         user_id=ctx.user_id,
         event_bus=event_bus,
     )
-    payload: dict[str, Any] = {}
-    if profile_id is not None:
-        payload["profile_id"] = profile_id
-    return await job.execute(job_id=job_id, **payload)
+    return await job.execute(job_id=job_id, profile_id=profile_id)
 
 
 @inject
@@ -224,13 +215,11 @@ async def run_import_pgn_job(
     username: str = "",
 ) -> dict[str, Any] | None:
     coordinator = get_work_coordinator()
-    event_bus = get_event_bus()
     job = ImportPgnJob(
         job_service=job_service,
         game_repo=game_repo,
         analysis_repo=analysis_repo,
         analyzer=analyzer,
-        event_bus=event_bus,
         coordinator=coordinator,
     )
     return await job.execute(job_id=job_id, game_id=game_id, username=username)

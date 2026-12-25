@@ -226,7 +226,6 @@ class GameGrowthEntry:
     avg_cpl: float
     avg_blunder_cpl: float
     catastrophic_count: int
-    total_blunders: int
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

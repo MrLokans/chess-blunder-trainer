@@ -133,10 +133,6 @@ class TranslationManager:
     def available_locales(self) -> list[str]:
         return sorted(self._translations.keys())
 
-    def reload(self) -> None:
-        self._translations.clear()
-        self._load_all()
-
     def _load_all(self) -> None:
         if not self._locales_dir.exists():
             return

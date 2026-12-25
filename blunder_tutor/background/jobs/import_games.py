@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 from blunder_tutor.auth import UserId
 from blunder_tutor.background.base import BaseJob
@@ -53,8 +53,6 @@ async def _fetch_games(
 
 
 class ImportGamesJob(BaseJob):
-    job_identifier: ClassVar[str] = "import"
-
     def __init__(  # noqa: WPS211 — DI surface; each repo is a separate dependency.
         self,
         job_service: JobService,

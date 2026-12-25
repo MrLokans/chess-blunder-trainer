@@ -11,28 +11,23 @@ from blunder_tutor.web.template_context import (
 ui_router = APIRouter()
 
 
-def _page(
-    request: Request, template: str, title: str | None = None, **extra
-) -> HTMLResponse:
-    context: dict[str, object] = dict(extra)
-    if title is not None:
-        context["title"] = title
-    return resources(request).templates.TemplateResponse(request, template, context)
+def _page(request: Request, template: str, **extra: object) -> HTMLResponse:
+    return resources(request).templates.TemplateResponse(request, template, extra)
 
 
 @ui_router.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
-    return _page(request, "trainer.html", "Blunder Trainer")
+    return _page(request, "trainer.html")
 
 
 @ui_router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request) -> HTMLResponse:
-    return _page(request, "dashboard.html", "Dashboard")
+    return _page(request, "dashboard.html")
 
 
 @ui_router.get("/management", response_class=HTMLResponse)
 async def management(request: Request) -> HTMLResponse:
-    return _page(request, "management.html", "Management")
+    return _page(request, "management.html")
 
 
 @ui_router.get("/settings", response_class=HTMLResponse)
@@ -78,24 +73,24 @@ async def settings(request: Request) -> HTMLResponse:
 
 @ui_router.get("/traps", response_class=HTMLResponse)
 async def traps_page(request: Request) -> HTMLResponse:
-    return _page(request, "traps.html", "Traps & Attacks")
+    return _page(request, "traps.html")
 
 
 @ui_router.get("/import", response_class=HTMLResponse)
 async def import_page(request: Request) -> HTMLResponse:
-    return _page(request, "import.html", "Import PGN")
+    return _page(request, "import.html")
 
 
 @ui_router.get("/game/{game_id}", response_class=HTMLResponse)
 async def game_review_page(request: Request, game_id: str) -> HTMLResponse:
-    return _page(request, "game_review.html", "Game Review", game_id=game_id)
+    return _page(request, "game_review.html")
 
 
 @ui_router.get("/starred", response_class=HTMLResponse)
 async def starred_page(request: Request) -> HTMLResponse:
-    return _page(request, "starred.html", "Starred Puzzles")
+    return _page(request, "starred.html")
 
 
 @ui_router.get("/profiles", response_class=HTMLResponse)
 async def profiles_page(request: Request) -> HTMLResponse:
-    return _page(request, "profiles.html", "Profiles")
+    return _page(request, "profiles.html")

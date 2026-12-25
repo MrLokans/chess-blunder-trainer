@@ -42,12 +42,10 @@ class GameAnalyzer:
         analysis_repo: AnalysisRepository,
         games_repo: GameRepository,
         engine_path: str,
-        coordinator: WorkCoordinator | None = None,
     ) -> None:
         self.analysis_repo = analysis_repo
         self.games_repo = games_repo
         self.engine_path = engine_path
-        self._coordinator = coordinator
         self._log = logging.getLogger("GameAnalyzer")
         self._executor = PipelineExecutor(
             analysis_repo=analysis_repo,
@@ -106,20 +104,15 @@ class GameAnalyzer:
             options.concurrency,
         )
 
-        owns_coordinator = self._coordinator is None
-        coordinator = self._coordinator or WorkCoordinator(
-            self.engine_path, options.concurrency
-        )
-        if owns_coordinator:
-            await coordinator.start()
+        coordinator = WorkCoordinator(self.engine_path, options.concurrency)
+        await coordinator.start()
 
         results = {"processed": 0, "analyzed": 0, "skipped": 0, "failed": 0}
 
-        try:  # noqa: WPS501 — conditional cleanup (`if owns_coordinator: shutdown`); not a single-resource context manager.
+        try:  # noqa: WPS501 — `WorkCoordinator` is not a context manager.
             await self._submit_all(coordinator, game_ids, options, results)
         finally:
-            if owns_coordinator:
-                await coordinator.shutdown()
+            await coordinator.shutdown()
 
         return results
 

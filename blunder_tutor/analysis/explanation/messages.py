@@ -5,18 +5,6 @@ from dataclasses import dataclass, field
 
 import chess
 
-PIECE_NAMES = frozendict(
-    {
-        chess.PAWN: "pawn",
-        chess.KNIGHT: "knight",
-        chess.BISHOP: "bishop",
-        chess.ROOK: "rook",
-        chess.QUEEN: "queen",
-        chess.KING: "king",
-    }
-)
-
-
 PIECE_I18N_KEYS = {
     chess.PAWN: "chess.piece.pawn",
     chess.KNIGHT: "chess.piece.knight",
