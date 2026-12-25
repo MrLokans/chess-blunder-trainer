@@ -20,9 +20,6 @@ from blunder_tutor.web.dependencies import (
     set_request_scope,
 )
 
-# 5 min trades freshness against recomputing aggregations over full tables.
-STATS_CACHE_TTL_SECONDS = 300
-
 # Heatmap window bounds. 30-day floor keeps the view non-empty for new
 # users; 365-day ceiling caps the SQL window.
 HEATMAP_DAYS_MIN = 30
@@ -161,7 +158,7 @@ stats_router = APIRouter(dependencies=[Depends(set_request_scope)])
     summary="Get dashboard statistics",
     description="Returns overall dashboard statistics including total games, analyzed games, blunders, and pending analysis.",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_dashboard_stats(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -176,7 +173,7 @@ async def get_dashboard_stats(
     summary="Get game breakdown",
     description="Returns game statistics grouped by source and/or username with optional filtering.",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["source"])
+@cached(tag="stats", version=1, key_params=["source"])
 async def get_game_breakdown(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -195,7 +192,7 @@ async def get_game_breakdown(
     summary="Get blunder breakdown",
     description="Returns blunder statistics with optional filtering by date range.",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_blunder_breakdown(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -222,7 +219,7 @@ async def get_analysis_progress(
     summary="Get training statistics",
     description="Returns puzzle training statistics including attempts and accuracy.",
 )
-@cached(tag="training", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=[])
+@cached(tag="training", version=1, key_params=[])
 async def get_training_stats(
     request: Request,
     attempt_repo: PuzzleAttemptRepoDep,
@@ -236,7 +233,7 @@ async def get_training_stats(
     summary="Get puzzle activity heatmap data",
     description="Returns daily puzzle attempt counts for rendering a GitHub-style activity heatmap.",
 )
-@cached(tag="training", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["days"])
+@cached(tag="training", version=1, key_params=["days"])
 async def get_activity_heatmap(
     request: Request,
     attempt_repo: PuzzleAttemptRepoDep,
@@ -265,7 +262,7 @@ async def get_activity_heatmap(
     summary="Get blunders by game phase",
     description="Returns blunder statistics grouped by game phase (opening, middlegame, endgame).",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_blunders_by_phase(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -280,9 +277,7 @@ async def get_blunders_by_phase(
     summary="Get blunders by ECO opening code",
     description="Returns blunder statistics grouped by ECO opening code.",
 )
-@cached(
-    tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=2, key_params=["filters", "limit"]
-)
+@cached(tag="stats", version=2, key_params=["filters", "limit"])
 async def get_blunders_by_eco(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -305,7 +300,7 @@ async def get_blunders_by_eco(
     summary="Get blunders by player color",
     description="Returns blunder statistics grouped by the color the user was playing (white/black). Only counts the user's own blunders, not opponent blunders.",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=3, key_params=["filters"])
+@cached(tag="stats", version=3, key_params=["filters"])
 async def get_blunders_by_color(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -333,7 +328,7 @@ class GamesByHour(BaseModel):
     summary="Get game accuracy by date",
     description="Returns daily game counts and average accuracy for the user's moves.",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_games_by_date(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -351,7 +346,6 @@ async def get_games_by_date(
 )
 @cached(
     tag="stats",
-    ttl=STATS_CACHE_TTL_SECONDS,
     version=2,
     key_params=["filters", "timezone"],
 )
@@ -371,7 +365,7 @@ async def get_games_by_hour(
     summary="Get blunders by tactical pattern",
     description="Returns blunder statistics grouped by tactical pattern (Fork, Pin, Skewer, etc.).",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_blunders_by_tactical_pattern(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -386,7 +380,7 @@ async def get_blunders_by_tactical_pattern(
     summary="Get blunders by game type",
     description="Returns blunder statistics grouped by game type (bullet, blitz, rapid, classical).",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=3, key_params=["filters"])
+@cached(tag="stats", version=3, key_params=["filters"])
 async def get_blunders_by_game_type(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -401,7 +395,7 @@ async def get_blunders_by_game_type(
     summary="Get blunders by difficulty",
     description="Returns blunder statistics grouped by difficulty bucket (easy, medium, hard).",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_blunders_by_difficulty(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -416,7 +410,7 @@ async def get_blunders_by_difficulty(
     summary="Get collapse point statistics",
     description="Returns the typical move number where the user makes their first blunder in a game.",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_collapse_point(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -431,7 +425,7 @@ async def get_collapse_point(
     summary="Get conversion and resilience rates",
     description="Returns how well the user converts winning positions and saves losing positions.",
 )
-@cached(tag="stats", ttl=STATS_CACHE_TTL_SECONDS, version=1, key_params=["filters"])
+@cached(tag="stats", version=1, key_params=["filters"])
 async def get_conversion_resilience(
     request: Request,
     stats_repo: StatsRepoDep,
@@ -448,7 +442,6 @@ async def get_conversion_resilience(
 )
 @cached(
     tag="stats",
-    ttl=STATS_CACHE_TTL_SECONDS,
     version=2,
     key_params=["filters", "window_size"],
 )

@@ -98,19 +98,25 @@ interface MoveListProps {
 }
 
 function MoveList({ moves, activeIndex, onSelect }: MoveListProps) {
-  const activeRef = useRef<HTMLSpanElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   // `moves` is stable for the game's lifetime, but the parent re-renders on every
   // engine tick — memoize so the pairs aren't rebuilt over all moves each time.
   const pairs = useMemo(() => buildMovePairs(moves), [moves]);
 
   useEffect(() => {
-    if (activeRef.current) {
-      activeRef.current.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
-    }
+    const list = listRef.current;
+    if (!list) return;
+    // Not scrollIntoView: it would also scroll the page on narrow screens.
+    const listBox = list.getBoundingClientRect();
+    const cellBox = list.querySelector(`[data-index="${String(activeIndex)}"]`)?.getBoundingClientRect();
+    const delta = cellBox
+      ? Math.min(0, cellBox.top - listBox.top) + Math.max(0, cellBox.bottom - listBox.bottom)
+      : -list.scrollTop;
+    if (delta) list.scrollBy({ top: delta, behavior: scrollBehavior() });
   }, [activeIndex]);
 
   return (
-    <div class="review-move-list" id="reviewMoveList">
+    <div class="review-move-list" id="reviewMoveList" ref={listRef}>
       {Array.from(pairs.entries()).map(([num, pair]) => (
         <div key={num} class="review-move-row">
           <span class="review-move-num">{num}.</span>

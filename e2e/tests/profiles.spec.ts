@@ -1,12 +1,8 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/app.fixture';
 
-// `DrNykterstein` is Magnus Carlsen's Lichess account — well-known stable
-// public profile, used here so the create flow's upstream existence check
-// (`ensure_upstream_username_exists`) hits a real, always-existing user.
-// Playwright's `page.route()` can only intercept browser requests, not the
-// Python backend's outbound Lichess calls, so a real username is the
-// pragmatic way to keep the test deterministic for create.
+// Must exist on Lichess: `scripts/e2e_app.py` stubs the server's existence check
+// locally and on PRs, but runs against the Docker image still ask Lichess.
 const REAL_USER = 'DrNykterstein';
 
 interface ValidateResponse {
@@ -27,9 +23,7 @@ async function deleteAllProfiles(request: APIRequestContext) {
 
 /**
  * Mock just the front-end-facing /api/profiles/validate so the test doesn't
- * depend on Lichess timing for the validation step. The create endpoint
- * still hits real Lichess (no way to intercept from Playwright) but that's
- * fine because `DrNykterstein` is a stable real user.
+ * depend on Lichess timing for the validation step.
  */
 async function mockValidate(
   page: Page,

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/preact';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/preact';
 import { ManagementApp } from '../../src/management/ManagementApp';
 
 vi.mock('../../src/shared/api', async (importActual) => {
@@ -40,15 +40,31 @@ vi.mock('../../src/shared/api', async (importActual) => {
   };
 });
 
+const ws = vi.hoisted(() => {
+  const handlers = new Map<string, (data: unknown) => void>();
+  return {
+    handlers,
+    on: (type: string, handler: (data: unknown) => void) => {
+      handlers.set(type, handler);
+      return () => { handlers.delete(type); };
+    },
+  };
+});
+
 vi.mock('../../src/hooks/useWebSocket', () => ({
-  useWebSocket: vi.fn().mockReturnValue({ on: vi.fn().mockReturnValue(() => {}) }),
+  useWebSocket: () => ({ on: ws.on }),
 }));
+
+function emit(type: string, data: unknown): Promise<void> {
+  return act(() => { ws.handlers.get(type)?.(data); });
+}
 
 vi.mock('../../src/shared/debounce', () => ({
   debounce: (fn: (...args: unknown[]) => unknown) => fn,
 }));
 
 import { client } from '../../src/shared/api';
+import { ALL_STORAGE_KEYS } from '../../src/shared/storage-keys';
 
 describe('ManagementApp', () => {
   beforeEach(() => {
@@ -231,7 +247,94 @@ describe('ManagementApp', () => {
     });
   });
 
+  describe('Live job updates', () => {
+    async function startPhases(): Promise<void> {
+      render(<ManagementApp demoMode={false} />);
+      fireEvent.click(await screen.findByRole('button', { name: t('management.backfill_phases.start') }));
+      await screen.findByText(t('management.backfill_phases.started'));
+    }
+
+    test('shows progress and completion of a started job', async () => {
+      await startPhases();
+      await emit('job.progress_updated', { job_id: 'phases-job-1', current: 3, total: 12 });
+      expect(await screen.findByText(/3\/12/)).toBeDefined();
+
+      await emit('job.status_changed', { job_id: 'phases-job-1', status: 'completed', error_message: null });
+      expect(await screen.findByText(t('management.backfill_phases.completed'))).toBeDefined();
+      expect(screen.getByRole('button', { name: t('management.backfill_phases.start') })).toBeDefined();
+    });
+
+    test('ignores events of other jobs', async () => {
+      await startPhases();
+      vi.mocked(client.backfill.phasesStatus).mockClear();
+      await emit('job.progress_updated', { job_id: 'other-job', current: 1, total: 2 });
+      await emit('job.status_changed', { job_id: 'other-job', status: 'completed', error_message: null });
+      expect(client.backfill.phasesStatus).not.toHaveBeenCalled();
+      expect(screen.queryByText(t('management.backfill_phases.completed'))).toBeNull();
+    });
+
+    test('picks up a job that was started elsewhere', async () => {
+      render(<ManagementApp demoMode={false} />);
+      await screen.findByRole('button', { name: t('management.analysis.start') });
+      vi.mocked(client.analysis.status).mockResolvedValueOnce({
+        status: 'running', job_id: 'auto-job', progress_current: 5, progress_total: 9,
+      });
+      await emit('job.status_changed', { job_id: 'auto-job', status: 'running', error_message: null });
+      expect(await screen.findByText(/5\/9/)).toBeDefined();
+    });
+
+    test('switches to a second running job when the first one completes', async () => {
+      const running = (job_id: string, current: number) => ({
+        status: 'running' as const, job_id, progress_current: current, progress_total: 9,
+      });
+      vi.mocked(client.analysis.status).mockResolvedValueOnce(running('job-a', 4));
+      render(<ManagementApp demoMode={false} />);
+      await screen.findByText(/4\/9/);
+
+      await emit('job.status_changed', { job_id: 'job-b', status: 'running', error_message: null });
+      vi.mocked(client.analysis.status).mockResolvedValueOnce(running('job-b', 6));
+      await emit('job.status_changed', { job_id: 'job-a', status: 'completed', error_message: null });
+      expect(await screen.findByText(/6\/9/)).toBeDefined();
+    });
+
+    test('completes a job whose events all arrive before the start response', async () => {
+      let respond: (value: { job_id: string }) => void = () => {};
+      vi.mocked(client.backfill.startPhases).mockReturnValueOnce(new Promise(resolve => { respond = resolve; }));
+      render(<ManagementApp demoMode={false} />);
+      fireEvent.click(await screen.findByRole('button', { name: t('management.backfill_phases.start') }));
+
+      await emit('job.status_changed', { job_id: 'fast-job', status: 'completed', error_message: null });
+      await emit('job.progress_updated', { job_id: 'fast-job', current: 1, total: 2 });
+      await act(() => { respond({ job_id: 'fast-job' }); });
+
+      expect(await screen.findByText(t('management.backfill_phases.completed'))).toBeDefined();
+    });
+  });
+
   describe('Danger zone', () => {
+    test('clears app storage and reloads once all data is deleted', async () => {
+      const reload = vi.fn();
+      const realLocation = window.location;
+      vi.stubGlobal('location', { reload });
+      const [storageKey] = ALL_STORAGE_KEYS;
+      localStorage.setItem(storageKey, 'x');
+      render(<ManagementApp demoMode={false} />);
+      fireEvent.click(await screen.findByRole('button', { name: t('management.danger.button') }));
+      await screen.findByText(t('management.danger.started'));
+
+      vi.useFakeTimers();
+      try {
+        await emit('job.status_changed', { job_id: 'delete-job-1', status: 'completed', error_message: null });
+        expect(screen.getByText(t('management.danger.completed'))).toBeDefined();
+        expect(localStorage.getItem(storageKey)).toBeNull();
+        vi.advanceTimersByTime(2000);
+        expect(reload).toHaveBeenCalledOnce();
+      } finally {
+        vi.useRealTimers();
+        vi.stubGlobal('location', realLocation);
+      }
+    });
+
     test('renders delete all button when not in demo mode', async () => {
       render(<ManagementApp demoMode={false} />);
       await waitFor(() => {

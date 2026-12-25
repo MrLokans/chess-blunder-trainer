@@ -106,7 +106,7 @@ export function DashboardApp() {
     hasHeatmap: useFeature('dashboard.heatmap'),
   };
 
-  const ws = useWebSocket(['stats.updated', 'job.completed', 'job.progress_updated', 'job.status_changed']);
+  const ws = useWebSocket(['stats.updated', 'job.progress_updated', 'job.status_changed']);
 
   const getParams = filters.getParams;
   const { hasAccuracy, hasPhase, hasOpening, hasDifficulty, hasTactical, hasCollapse, hasConversion, hasTraps, hasGrowth } = features;
@@ -176,10 +176,9 @@ export function DashboardApp() {
 
   useEffect(() => {
     const unsub1 = ws.on('stats.updated', () => { reload(); });
-    const unsub2 = ws.on('job.completed', () => { reload(); });
-    const unsub3 = ws.on('job.progress_updated', () => { debouncedReload(); });
-    const unsub4 = ws.on('job.status_changed', () => { reload(); });
-    return () => { unsub1(); unsub2(); unsub3(); unsub4(); };
+    const unsub2 = ws.on('job.progress_updated', () => { debouncedReload(); });
+    const unsub3 = ws.on('job.status_changed', () => { reload(); });
+    return () => { unsub1(); unsub2(); unsub3(); };
   }, [ws, reload, debouncedReload]);
 
   const handleRetryAnalysis = useCallback(async () => {
